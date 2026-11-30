@@ -454,7 +454,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(prefers-reduced-motion:reduce){.tm-cabin,.tm-stage,.tm-flip,.tm-stop{transition:none}.tm-cabin.shake{animation:none}}
 
 #tm .tm-face img{border-radius:6px}
-</style><link rel="stylesheet" href="assets/motion/motion.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+</style><link rel="stylesheet" href="assets/motion/motion.css"><link rel="stylesheet" href="assets/collect/collect.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
 <style id="archive-v2">
 /* ===== 穿越服裝史 ARCHIVE v2（時間軸導覽／全部一覽）===== */
 #history-experience{margin:10px 0 56px;border:0;background:transparent}
@@ -2340,5 +2340,6 @@ const GATE_FX={
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rafId)cancelAnimationFrame(rafId);rafId=0}else measure()});
 })();
 </script>
-<script>document.querySelectorAll('.ai-video video').forEach(v=>{v.loop=true;v.muted=true;v.play().catch(()=>{})})</script><script src="assets/motion/motion.js" defer></script>
+<script>document.querySelectorAll('.ai-video video').forEach(v=>{v.loop=true;v.muted=true;v.play().catch(()=>{})})</script><script src="assets/collect/collect.js" defer></script>
+<script src="assets/motion/motion.js" defer></script>
 </body></html>

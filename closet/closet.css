@@ -249,3 +249,7 @@ footer{max-width:1240px;margin:0 auto;padding:30px 22px 60px;color:var(--muted);
 .profile-chip b,.profile-chip span{white-space:nowrap}
 .profile-chip span:not(.est){color:var(--muted);font-size:13px}
 .profile-chip .btn{padding:4px 14px;font-size:13px}
+.reco-link{position:absolute;inset:0;z-index:1;border-radius:inherit}
+.reco-card .reco-save{position:absolute;right:12px;bottom:12px;z-index:2}
+.reco-card .match{right:auto;left:auto;right:16px}
+.reco-card:focus-within{outline:2px solid #25332b55;outline-offset:2px}

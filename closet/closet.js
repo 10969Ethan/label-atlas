@@ -375,15 +375,23 @@ async function renderReco() {
   await brandsReady;
   const list = recommendBrands(brands, cur.styles || {}, { category: cur.category, material: cur.material, region: $('#region').value, limit: 8 });
   $('#reco').innerHTML = recoCards(list);
+  addSaveButtons($('#reco'));
+}
+function addSaveButtons(scope) {
+  if (!window.LACollect) return;
+  scope.querySelectorAll('.reco-card[data-brand]').forEach(c => {
+    c.appendChild(window.LACollect.button({ id: 'brand:' + c.dataset.brand, type: 'brand', title: c.dataset.brand, sub: c.dataset.sub + '｜品牌研究書' }, { compact: true, className: 'reco-save' }));
+  });
 }
 function recoCards(list) {
   if (!list.length) return '<p class="hint">書庫資料載入失敗。</p>';
   const max = list[0].score || 1;
-  return list.map((b, i) => `<a class="reco-card" href="../?q=${encodeURIComponent(b.name)}" style="--i:${i}" data-reveal>
+  return list.map((b, i) => `<article class="reco-card" style="--i:${i}" data-reveal data-brand="${esc(b.name)}" data-sub="${esc(b.regions.map(r => REGION_LABELS[r]).join('・'))}">
+    <a class="reco-link" href="../?q=${encodeURIComponent(b.name)}" aria-label="翻開 ${esc(b.name)} 研究書"></a>
     <span class="match">${Math.round(Math.min(0.97, b.score / max * 0.94) * 100)}%</span>
     <div class="logo">${b.logo ? `<img src="../${b.logo}" alt="${esc(b.name)}" loading="lazy">` : `<span>${esc(b.name)}</span>`}</div>
     <div><h4>${esc(b.name)}</h4><p>${b.regions.map(r => REGION_LABELS[r]).join('・')}｜${b.styles.map(s => STYLE_LABELS[s] || '選品').join('、')}</p>
-    <p>${b.why ? `因為你的衣服偏「${STYLE_LABELS[b.why]}」` : ''}</p><span class="go">翻開研究書 ↗</span></div></a>`).join('');
+    <p>${b.why ? `因為你的衣服偏「${STYLE_LABELS[b.why]}」` : ''}</p><span class="go">翻開研究書 ↗</span></div></article>`).join('');
 }
 
 $('#save-form').addEventListener('submit', e => {

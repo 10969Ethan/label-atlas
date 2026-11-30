@@ -113,7 +113,7 @@ footer{border-top:1px solid var(--line);padding:26px 22px;color:var(--muted);fon
 @media(max-width:860px){.hero,.decoder,.stain-wrap,.two{grid-template-columns:1fr}.panel{position:static}.stain-list{flex-direction:row;flex-wrap:wrap}}
 @media print{header.top,.filter,.quiz,.panel .btn{display:none}.card{break-inside:avoid}}
 </style>
-<link rel="stylesheet" href="../assets/motion/motion.css"></head>
+<link rel="stylesheet" href="../assets/motion/motion.css"><link rel="stylesheet" href="../assets/collect/collect.css"></head>
 <body>
 <header class="top"><div class="in">
  <a class="brand" href="../">LABEL ATLAS</a>
@@ -409,6 +409,7 @@ drawQuiz();
 /* ---------- 影片（若 assets/care/care-intro.mp4 存在就顯示） ---------- */
 fetch('../assets/care/care-intro.mp4',{method:'HEAD'}).then(r=>{if(!r.ok)return;const v=$('#video-slot');v.hidden=false;v.innerHTML='<video src="../assets/care/care-intro.mp4" autoplay muted loop playsinline preload="auto" aria-label="洗滌保養影片：檢查洗標並平放晾乾毛衣"></video><div><div class="mini">Video</div><p>一件毛衣的保養：先看洗標，再平放晾乾。</p></div>';const vid=v.querySelector('video');vid.muted=true;vid.play().catch(()=>{})}).catch(()=>{});
 </script>
+<script src="../assets/collect/collect.js" defer></script>
 <script src="../assets/motion/motion.js" defer></script>
 </body>
 </html>

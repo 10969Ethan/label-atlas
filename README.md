@@ -48,3 +48,8 @@ GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡�
 - `assets/vendor/three-bundle.min.js`：three.js r187 + OrbitControls（MIT）。
 - `data/brands.json`：推薦用的品牌標籤，由 `python3 tools/extract_brands.py` 從 `index.html` 的 `libraryBooks` 產生；新增品牌後重跑。
 - 衣櫃、身形與尺寸表都只存在瀏覽器 localStorage，可在頁面上匯出／匯入 JSON。
+
+## 收藏
+- `assets/collect/`：全站收藏。右下角「收藏」按鈕打開收藏面板（可依類型篩選、移除、匯出／匯入），首頁頂部「我的收藏」也會打開同一個面板。
+- 品牌仍存在原本的 `localStorage['label-atlas']`（品牌名稱陣列），舊收藏不受影響；設計師、服裝史、洗滌保養等存在 `la-collection-v1`。
+- 收藏按鈕：首頁服裝史（時間軸導覽與全部一覽）、設計師人物誌與書庫導覽、洗滌保養各章節標題、衣櫃頁推薦品牌卡片；其他頁面可用 `LACollect.button({id, type, title, sub, url, image})` 加上。
