@@ -56,7 +56,7 @@ D. 首頁 index.html
    不需要：tools/、.github/、docs/、README.md。
 2. 影片已經在 repo 裡並接好，不需要另外寫程式：
    - 洗滌保養頁：assets/care/care-intro.mp4（晾曬收納段落，自動靜音、無限循環）。
-   - 首頁時光機區塊開頭：assets/time-machine/warp.mp4（.tm-video，自動靜音、無限循環）。
+   - 首頁時光機區塊開頭：assets/time-machine/fashion-history-journey.mp4（.tm-video.tm-cinema：完整畫面不裁切、周圍環境光與光束動態、可開聲音）。
    - 設計師頁標題下方：assets/designers-universe/universe-journey-loop.mp4（封面圖 universe-journey-loop.jpg）。
    三支都是自動靜音播放、無限循環，不顯示額外說明文字。
 3. 不要改寫 Claude 寫好的內容與程式；只有下面的檢查失敗時才修正，並說明改了哪裡。

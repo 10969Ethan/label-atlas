@@ -454,6 +454,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @media(prefers-reduced-motion:reduce){.tm-cabin,.tm-stage,.tm-flip,.tm-stop{transition:none}.tm-cabin.shake{animation:none}}
 
 #tm .tm-face img{border-radius:6px}
+</style><style id="tm-cinema-fx">
+/* time machine film: full frame (no crop) on a moving stage */
+.tm-cinema{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 50%,#101828 0,#05070d 70%);padding:clamp(26px,5vw,70px) clamp(14px,7vw,110px);border-radius:20px;box-shadow:0 0 0 1px #d8d3c7}
+.tm-cinema .tm-ambient{position:absolute;left:-15%;top:-25%;width:130%;height:150%;z-index:0;filter:blur(70px) saturate(1.6) brightness(.95);opacity:.85;transition:opacity 1s}
+.tm-cinema .tm-frame{position:relative;z-index:3;max-width:1120px;margin:auto;aspect-ratio:1280/704;border-radius:12px;background:#000;box-shadow:0 40px 90px -30px #000,0 0 0 1px #ffffff1f}
+.tm-cinema .tm-frame video{position:relative;z-index:1;width:100%;height:100%;max-height:none;object-fit:contain;border-radius:12px;background:#000}
+.tm-cinema .tm-glow{position:absolute;inset:-2px;z-index:0;border-radius:14px;background:conic-gradient(from var(--tm-a,0deg),#d6b67300 0deg,#d6b673 40deg,#8fb6ff 90deg,#d6b67300 150deg,#d6b67300 210deg,#f3d9a4 260deg,#d6b67300 320deg);filter:blur(6px);opacity:.9;animation:tm-spin 9s linear infinite}
+@property --tm-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes tm-spin{to{--tm-a:360deg}}
+.tm-cinema .tm-streaks{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.tm-cinema .tm-streaks i{position:absolute;left:0;height:2px;width:34%;border-radius:2px;background:linear-gradient(90deg,transparent,#ffd99a 60%,#fff6e0);box-shadow:0 0 12px 2px #f2b45a88;opacity:0;animation:tm-streak 3.6s cubic-bezier(.55,0,.35,1) infinite}
+.tm-cinema .tm-streaks i:nth-child(1){top:8%;animation-delay:0s}
+.tm-cinema .tm-streaks i:nth-child(2){top:16%;animation-delay:1.2s;animation-duration:2.8s}
+.tm-cinema .tm-streaks i:nth-child(3){top:26%;animation-delay:2.1s;width:22%}
+.tm-cinema .tm-streaks i:nth-child(4){top:37%;animation-delay:.6s;animation-duration:4.4s}
+.tm-cinema .tm-streaks i:nth-child(5){top:48%;animation-delay:2.7s;width:40%}
+.tm-cinema .tm-streaks i:nth-child(6){top:58%;animation-delay:1.6s;animation-duration:3.1s}
+.tm-cinema .tm-streaks i:nth-child(7){top:67%;animation-delay:.3s;width:26%}
+.tm-cinema .tm-streaks i:nth-child(8){top:76%;animation-delay:3.2s;animation-duration:2.6s}
+.tm-cinema .tm-streaks i:nth-child(9){top:85%;animation-delay:1s;width:30%}
+.tm-cinema .tm-streaks i:nth-child(10){top:93%;animation-delay:2.4s;animation-duration:4s}
+.tm-cinema .tm-streaks i:nth-child(11){top:31%;animation-delay:3.6s;width:18%;background:linear-gradient(90deg,transparent,#a9c6ff 60%,#eef4ff);box-shadow:0 0 12px 2px #7aa2ff77}
+.tm-cinema .tm-streaks i:nth-child(12){top:72%;animation-delay:1.9s;width:20%;background:linear-gradient(90deg,transparent,#a9c6ff 60%,#eef4ff);box-shadow:0 0 12px 2px #7aa2ff77}
+@keyframes tm-streak{0%{transform:translateX(-110%) scaleX(.4);opacity:0}15%{opacity:.95}70%{opacity:.8}100%{transform:translateX(330%) scaleX(1.2);opacity:0}}
+.tm-cinema .tm-dust{position:absolute;inset:-50%;z-index:1;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 30% 70%,#fff8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 55% 35%,#ffe2a9aa 50%,transparent 51%),radial-gradient(1px 1px at 75% 85%,#fff7 50%,transparent 51%),radial-gradient(2px 2px at 90% 15%,#ffd99a88 50%,transparent 51%),radial-gradient(1px 1px at 45% 90%,#fff6 50%,transparent 51%);background-size:340px 240px;animation:tm-drift 40s linear infinite;opacity:.7}
+@keyframes tm-drift{to{transform:translate3d(340px,120px,0)}}
+.tm-cinema .tm-sound{position:absolute;right:14px;bottom:14px;z-index:4;display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border:1px solid #ffffff40;border-radius:99px;background:#0b0f18b3;backdrop-filter:blur(8px);color:#f4efe4;font:500 13px/1 "Noto Sans TC",system-ui,sans-serif;cursor:pointer;transition:background .3s,transform .3s}
+.tm-cinema .tm-sound:hover{background:#0b0f18e6;transform:translateY(-2px)}
+.tm-cinema .tm-sound svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tm-cinema .tm-sound svg path:first-child{fill:currentColor}
+.tm-cinema .tm-sound .w1,.tm-cinema .tm-sound .w2{display:none}
+.tm-cinema .tm-sound[aria-pressed=true] .w1,.tm-cinema .tm-sound[aria-pressed=true] .w2{display:block}
+.tm-cinema .tm-sound[aria-pressed=true] .x{display:none}
+.tm-cinema.is-paused .tm-glow,.tm-cinema.is-paused .tm-streaks i,.tm-cinema.is-paused .tm-dust{animation-play-state:paused}
+@media (max-width:700px){.tm-cinema{padding:22px 10px;border-radius:14px}.tm-cinema .tm-sound span{display:none}.tm-cinema .tm-sound{padding:8px}}
+@media (prefers-reduced-motion:reduce){.tm-cinema .tm-glow,.tm-cinema .tm-streaks i,.tm-cinema .tm-dust{animation:none}.tm-cinema .tm-streaks{display:none}}
 </style><link rel="stylesheet" href="assets/motion/motion.css"><link rel="stylesheet" href="assets/collect/collect.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
 <style id="archive-v2">
 /* ===== 穿越服裝史 ARCHIVE v2（時間軸導覽／全部一覽）===== */
@@ -828,7 +864,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="gate-stage"><canvas class="gate-canvas"></canvas><div class="gate-vignette"></div><div class="gate-ring"></div><div class="gate-flash"></div><div class="gate-copy"><span class="gate-kicker">WARP TRANSIT</span><strong class="gate-year">2026</strong><span class="gate-message"></span></div></div>
 </section>
 <button class="gate-skip" type="button" data-gate-skip="#time-machine" hidden>略過轉場 ↓</button>
-<section id="time-machine" aria-label="時光機"><figure class="ai-video tm-video"><video src="assets/time-machine/warp.mp4" autoplay muted loop playsinline preload="auto" aria-label="時光機影片：人台上的服裝隨光束穿越不同年代"></video></figure><div id="tm">
+<section id="time-machine" aria-label="時光機"><figure class="ai-video tm-video tm-cinema" id="tm-cinema"><canvas class="tm-ambient" width="48" height="27" aria-hidden="true"></canvas><div class="tm-streaks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="tm-dust" aria-hidden="true"></div><div class="tm-frame"><span class="tm-glow" aria-hidden="true"></span><video src="assets/time-machine/fashion-history-journey.mp4" poster="assets/time-machine/fashion-history-journey.jpg" autoplay muted loop playsinline preload="auto" aria-label="時光機影片：穿越不同年代的城市與服裝"></video><button type="button" class="tm-sound" aria-pressed="false" aria-label="開啟影片聲音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w1" d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M19 7a7 7 0 0 1 0 10"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg><span>開啟聲音</span></button></div></figure><div id="tm">
   <div class="tm-top">
     <div>
       <h2 class="tm-h">坐上時光車，穿越時尚。</h2>
@@ -2340,6 +2376,13 @@ const GATE_FX={
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rafId)cancelAnimationFrame(rafId);rafId=0}else measure()});
 })();
 </script>
-<script>document.querySelectorAll('.ai-video video').forEach(v=>{v.loop=true;v.muted=true;v.play().catch(()=>{})})</script><script src="assets/collect/collect.js" defer></script>
+<script>document.querySelectorAll('.ai-video video').forEach(v=>{v.loop=true;v.muted=true;v.play().catch(()=>{})})</script><script>
+// time machine film: ambient colour spill, sound toggle, pause effects when off screen
+(function(){var fig=document.getElementById('tm-cinema');if(!fig)return;var v=fig.querySelector('video'),cv=fig.querySelector('.tm-ambient'),cx=cv.getContext('2d'),btn=fig.querySelector('.tm-sound'),onScreen=false,t=0;
+function paint(){if(!onScreen)return;try{if(v.readyState>=2)cx.drawImage(v,0,0,cv.width,cv.height)}catch(e){}t=setTimeout(function(){requestAnimationFrame(paint)},120)}
+try{var img=new Image();img.onload=function(){cx.drawImage(img,0,0,cv.width,cv.height)};img.src=v.getAttribute('poster')}catch(e){}
+new IntersectionObserver(function(es){onScreen=es[0].isIntersecting;fig.classList.toggle('is-paused',!onScreen);clearTimeout(t);if(onScreen){v.play().catch(function(){});paint()}else v.pause()},{rootMargin:'120px'}).observe(fig);
+btn.addEventListener('click',function(){var on=v.muted;v.muted=!on;if(on){v.volume=.8;v.play().catch(function(){})}btn.setAttribute('aria-pressed',on);btn.setAttribute('aria-label',on?'關閉影片聲音':'開啟影片聲音');btn.querySelector('span').textContent=on?'關閉聲音':'開啟聲音'})})();
+</script><script src="assets/collect/collect.js" defer></script>
 <script src="assets/motion/motion.js" defer></script>
 </body></html>
