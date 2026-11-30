@@ -43,7 +43,7 @@ GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡�
 
 ## 動態效果與試穿間
 - `assets/motion/`：全站共用動態層（捲動淡入、標題遮罩、圖片展開、捲動進度線、游標、跨頁轉場）。`prefers-reduced-motion` 時全部關閉。首頁的「向下捲動以旋轉」區塊（`#fitting-room`）也在這裡驅動。
-- `assets/fit/fit3d.js`：依身形數字生成人台、依尺寸表（平量）生成衣服，計算鬆份並畫熱圖。是示意，不是布料模擬。
+- `assets/fit/fit3d.js`：依身形數字生成人台、依尺寸表（平量）生成衣服，計算鬆份並畫熱圖。也包含身高體重估算身形（`estimateBody`）、尺寸推薦（`recommendSize`，合身／標準／寬鬆，會辨識寬鬆版型設計）、貼上尺寸表解析（`parseSizeChart`，自動判斷一圈或平量、支援腰圍拉伸）。是示意，不是布料模擬。
 - `assets/fit/vision.js`：照片主色（k-means）＋ CLIP zero-shot（transformers.js，模型在使用者瀏覽器下載與執行，第一次約 150 MB）。
 - `assets/vendor/three-bundle.min.js`：three.js r187 + OrbitControls（MIT）。
 - `data/brands.json`：推薦用的品牌標籤，由 `python3 tools/extract_brands.py` 從 `index.html` 的 `libraryBooks` 產生；新增品牌後重跑。

@@ -92,6 +92,7 @@
  <p class="lead">用軟尺量一次，之後每件衣服都能拿來比。數字只存在這台裝置的瀏覽器。</p>
  <div class="body-grid">
   <form id="body-form" class="measure">
+   <div class="estimate"><label>身高<input type="number" id="est-h" min="130" max="210"></label><label>體重<input type="number" id="est-w" min="30" max="180" step="0.5"></label><div class="seg" id="est-sex"><button type="button" data-sex="m">男</button><button type="button" data-sex="f">女</button></div><button type="button" class="btn" id="est-go">用身高體重估算</button></div>
    <div class="presets" id="presets"></div>
    <div class="fields" id="body-fields"></div>
    <details class="howto"><summary>怎麼量？</summary>
@@ -115,24 +116,60 @@
 <section class="block" id="fitting">
  <p class="mini">03 / TRY IT ON</p>
  <h2 data-split>3D 試穿間</h2>
- <p class="lead">選一件衣櫃裡的衣服，或從通用尺寸表開始。切換尺寸看上身差異，打開「比較」會用線框疊上另一個尺寸。</p>
+ <p class="lead">輸入身高體重，就會推薦尺寸。可以把商品頁的尺寸表整張貼進來，也可以在「比較」裡和你已經有的衣服對照，看看差幾公分。</p>
  <div class="fit-grid">
   <div class="viewer-wrap">
-   <div class="viewer" id="viewer"><p class="viewer-fallback" id="viewer-fallback" hidden>這台裝置無法顯示 3D（WebGL 未啟用），仍可查看右側的合身報告。</p></div>
+   <div class="viewer" id="viewer">
+    <p class="viewer-fallback" id="viewer-fallback" hidden>這台裝置無法顯示 3D（WebGL 未啟用），仍可查看右側的推薦與合身報告。</p>
+    <div class="viewer-top">
+     <label class="switch"><span>3D</span><input type="checkbox" id="view3d" checked><i aria-hidden="true"></i></label>
+     <button type="button" class="round" id="profile-btn" aria-label="修改身形" title="修改身形"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.4"/><path d="M5 21v-3.5C5 14 8 12 12 12s7 2 7 5.5V21"/></svg></button>
+    </div>
+    <button type="button" class="rot rot-l" data-rot="1" aria-label="向左旋轉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M6.5 2.8v4h4"/></svg></button>
+    <button type="button" class="rot rot-r" data-rot="-1" aria-label="向右旋轉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M17.5 2.8v4h-4"/></svg></button>
+    <div class="product-row" id="product-row"></div>
+   </div>
    <div class="viewer-bar">
     <div class="seg" role="group" aria-label="顯示方式"><button type="button" data-mode="fabric" aria-pressed="true">布料</button><button type="button" data-mode="heat" aria-pressed="false">鬆份熱圖</button></div>
     <label class="toggle"><input type="checkbox" id="auto-rotate" checked> 自動旋轉</label>
     <label class="color-pick">布料顏色<input type="color" id="fabric-color" value="#e9c8c0"></label>
    </div>
   </div>
-  <div class="fit-panel">
+  <div class="fit-panel uni">
+   <div class="uni-tabs" role="tablist" aria-label="試穿或比較">
+    <button type="button" role="tab" data-tab="try" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.4"/><path d="M5 21v-3.5C5 14 8 12 12 12s7 2 7 5.5V21"/></svg>試穿</button>
+    <button type="button" role="tab" data-tab="compare" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3c0 2-1.8 3-4 3S8 5 8 3Z"/></svg>比較</button>
+   </div>
+   <div class="profile-chip" id="profile-chip"></div>
+   <form class="quick-body" id="quick-body" hidden>
+    <div class="qb-row">
+     <label>身高<input type="number" name="height" min="130" max="210" step="1" required><small>cm</small></label>
+     <label>體重<input type="number" name="weight" min="30" max="180" step="0.5" required><small>kg</small></label>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="體型"><button type="button" data-sex="m">男性體型</button><button type="button" data-sex="f">女性體型</button></div>
+    <div class="seg" role="radiogroup" aria-label="喜歡的穿法"><button type="button" data-pref="fitted">合身</button><button type="button" data-pref="regular">標準</button><button type="button" data-pref="relaxed">寬鬆</button></div>
+    <p class="hint">只填身高體重，會自動估算胸圍、腰圍等數字；量過的話可以到<a href="#body">「我的身形」</a>改成實際值。</p>
+    <button class="btn solid" type="submit">套用</button>
+   </form>
    <label class="select wide">衣服<select id="garment-pick"></select></label>
-   <label class="select wide">類型<select id="garment-type"></select></label>
-   <div class="sizes"><span class="mini">尺寸</span><div id="size-tabs" class="seg sizes-seg" role="tablist" aria-label="尺寸"></div></div>
-   <label class="toggle"><input type="checkbox" id="compare-on"> 比較另一個尺寸 <select id="compare-size"></select></label>
-   <div class="report" id="report" aria-live="polite"></div>
-   <details class="chart-edit" id="chart-edit"><summary>編輯尺寸表 <small id="chart-source">通用參考尺寸</small></summary>
-    <p class="hint">輸入品牌官網的「平量」數字（cm）。修改會套用到目前選的尺寸。</p>
+   <label class="select wide" id="type-wrap">類型<select id="garment-type"></select></label>
+   <div class="rec">
+    <p class="rec-label">推薦</p>
+    <div class="rec-row"><button type="button" class="chev" data-step="-1" aria-label="上一個尺寸">‹</button><div id="size-tabs" class="size-tabs" role="tablist" aria-label="尺寸"></div><button type="button" class="chev" data-step="1" aria-label="下一個尺寸">›</button></div>
+    <p class="rec-why" id="rec-why"></p>
+   </div>
+   <div id="tab-try" class="report" aria-live="polite"></div>
+   <div id="tab-compare" hidden>
+    <label class="select wide">和誰比<select id="compare-source"></select></label>
+    <div id="compare-table" class="compare-table" aria-live="polite"></div>
+   </div>
+   <details class="chart-edit" id="chart-edit"><summary>尺寸表 <small id="chart-source">通用參考尺寸</small></summary>
+    <div class="paste">
+     <label for="paste-chart">從商品頁複製整張尺寸表貼上（含 S／M／L 那一列）</label>
+     <textarea id="paste-chart" rows="5" placeholder="S M L&#10;腰圍 68.0 71.5 75.0&#10;臀圍 111.5 116.5 121.0&#10;內長 69.0 71.0 73.0"></textarea>
+     <button type="button" class="btn" id="parse-chart">讀取尺寸表</button>
+    </div>
+    <p class="hint">也可以逐項修改目前尺寸。標示「圍」的數字會自動判斷是一圈還是平量。</p>
     <div class="fields small" id="chart-fields"></div>
     <div class="chart-actions"><button type="button" class="btn" id="add-size">＋ 新增尺寸</button><button type="button" class="btn" id="save-chart">存到這件衣服</button></div>
    </details>

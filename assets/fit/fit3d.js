@@ -21,12 +21,12 @@ export const GARMENT_TYPES = {
   shirt:  { label: '襯衫／襯衫外套', kind: 'top', fields: ['shoulder', 'chest', 'length', 'sleeve', 'sleeveWidth', 'cuff'] },
   jacket: { label: '外套', kind: 'top',   fields: ['shoulder', 'chest', 'hem', 'length', 'sleeve', 'sleeveWidth', 'cuff'] },
   hoodie: { label: '帽 T／大學 T', kind: 'top', fields: ['shoulder', 'chest', 'length', 'sleeve', 'sleeveWidth', 'cuff'] },
-  pants:  { label: '長褲', kind: 'bottom', fields: ['waist', 'hip', 'thigh', 'hemWidth', 'rise', 'inseam'] },
-  shorts: { label: '短褲', kind: 'bottom', fields: ['waist', 'hip', 'thigh', 'hemWidth', 'rise', 'inseam'] }
+  pants:  { label: '長褲', kind: 'bottom', fields: ['waist', 'waistStretch', 'hip', 'thigh', 'hemWidth', 'rise', 'inseam'] },
+  shorts: { label: '短褲', kind: 'bottom', fields: ['waist', 'waistStretch', 'hip', 'thigh', 'hemWidth', 'rise', 'inseam'] }
 };
 export const FIELD_LABELS = {
   shoulder: '肩寬', chest: '胸寬（平量）', hem: '下襬寬（平量）', length: '衣長', sleeve: '袖長', sleeveWidth: '袖寬（平量）', cuff: '袖口（平量）',
-  waist: '腰寬（平量）', hip: '臀寬（平量）', thigh: '大腿寬（平量）', hemWidth: '褲口寬（平量）', rise: '前檔', inseam: '內側褲長'
+  waist: '腰寬（平量）', waistStretch: '腰寬拉伸（選填）', hip: '臀寬（平量）', thigh: '大腿寬（平量）', hemWidth: '褲口寬（平量）', rise: '前檔', inseam: '內側褲長'
 };
 export const SIZE_TEMPLATES = {
   tee:    { S: { shoulder: 44, chest: 50, length: 68, sleeve: 20, sleeveWidth: 19 }, M: { shoulder: 46, chest: 53, length: 70, sleeve: 21, sleeveWidth: 20 }, L: { shoulder: 48, chest: 56, length: 72, sleeve: 22, sleeveWidth: 21 }, XL: { shoulder: 50, chest: 59, length: 74, sleeve: 23, sleeveWidth: 22 } },
@@ -289,7 +289,7 @@ export function easeVerdict(ease) { return EASE_SCALE.find(e => ease < e.max) ||
 export function normalizeGarment(type, g = {}) {
   const tpl = SIZE_TEMPLATES[type]?.M || SIZE_TEMPLATES.tee.M;
   const out = { type, kind: GARMENT_TYPES[type]?.kind || 'top' };
-  for (const k of GARMENT_TYPES[type]?.fields || []) out[k] = num(g[k], tpl[k]);
+  for (const k of GARMENT_TYPES[type]?.fields || []) { const v = num(g[k], tpl[k]); if (v !== undefined) out[k] = v; }
   if (out.kind === 'top') {
     out.hem = num(g.hem, out.chest);
     out.sleeveWidth = num(g.sleeveWidth, out.chest * 0.4);
@@ -439,7 +439,10 @@ export function analyzeFit(mRaw, type, gRaw) {
     const rings = torsoRings(m);
     const waistY = Math.min(L.crotch + g.rise * 0.88, L.waist + 4);
     const bw = bodyAt(rings, waistY);
-    push('waist', '腰圍鬆份', g.waist * 2 - circOf(bw.a, bw.b), `褲頭 ${g.waist * 2} cm，落在${waistY > L.waist - 3 ? '自然腰' : '低腰'}位置`);
+    const bodyW = circOf(bw.a, bw.b), wEase = g.waist * 2 - bodyW;
+    if (wEase < 0 && g.waistStretch && g.waistStretch * 2 >= bodyW + 1) {
+      rows.push({ key: 'waist', label: '腰圍鬆份', ease: Math.round(wEase * 10) / 10, verdict: EASE_SCALE[1], note: `鬆緊褲頭：平放 ${g.waist * 2} cm、拉伸 ${g.waistStretch * 2} cm，穿得上，腰部會收緊` });
+    } else push('waist', '腰圍鬆份', wEase, `褲頭 ${g.waist * 2} cm，落在${waistY > L.waist - 3 ? '自然腰' : '低腰'}位置${g.waistStretch ? '（有鬆緊）' : ''}`);
     push('hip', '臀圍鬆份', g.hip * 2 - m.hip, `褲子臀圍 ${g.hip * 2} cm／身體 ${m.hip} cm`);
     push('thigh', '大腿鬆份', g.thigh * 2 - m.hip * 0.6, '');
     const diff = g.inseam - m.inseam;
@@ -474,11 +477,20 @@ export function createFitViewer(container, opts = {}) {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002; scene.add(shadow);
 
+  if (opts.grid) {
+    const grid = new THREE.GridHelper(6, 48, 0xc9c2b2, 0xdcd6c8);
+    grid.material.transparent = true; grid.material.opacity = 0.55; grid.position.y = 0.001; scene.add(grid);
+  }
   const root = new THREE.Group(); scene.add(root);
   const bodyMat = new THREE.MeshStandardMaterial({ color: opts.bodyColor || 0xe7e1d5, roughness: 0.72, metalness: 0 });
   const fabricMat = new THREE.MeshStandardMaterial({ color: opts.fabric || 0xe9c8c0, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
   const heatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
   const ghostMat = new THREE.MeshBasicMaterial({ color: 0x25332b, wireframe: true, transparent: true, opacity: 0.22 });
+  const ghostOwnMat = new THREE.MeshBasicMaterial({ color: 0x9a7b3c, wireframe: true, transparent: true, opacity: 0.4 });
+  const flatBody = new THREE.MeshBasicMaterial({ color: 0xe4dfd4 });
+  const flatFabric = new THREE.MeshBasicMaterial({ color: 0xe9c8c0, side: THREE.DoubleSide });
+  const flatGhost = new THREE.MeshBasicMaterial({ color: 0xc9a24f, transparent: true, opacity: 0.38, side: THREE.FrontSide, depthWrite: false });
+  let view2d = false, autoWanted = !!opts.autoRotate, tween = null;
 
   let body = DEFAULT_BODY, garment = null, compare = null, mode = 'fabric', showBody = true;
   let manGroup = null, garGroup = null, cmpGroup = null;
@@ -509,13 +521,17 @@ export function createFitViewer(container, opts = {}) {
 
   function rebuild() {
     clear(manGroup); clear(garGroup); clear(cmpGroup);
-    manGroup = buildMannequin(body, bodyMat); manGroup.visible = showBody; root.add(manGroup);
-    if (garment) { garGroup = garmentGroup(garment.type, garment.size, mode === 'heat' ? heatMat : fabricMat, mode === 'heat'); root.add(garGroup); }
-    if (compare) { cmpGroup = garmentGroup(compare.type, compare.size, ghostMat, false); cmpGroup.scale.setScalar(1.004); root.add(cmpGroup); }
+    manGroup = buildMannequin(body, view2d ? flatBody : bodyMat); manGroup.visible = showBody; root.add(manGroup);
+    if (garment) { garGroup = garmentGroup(garment.type, garment.size, mode === 'heat' ? heatMat : view2d ? flatFabric : fabricMat, mode === 'heat'); root.add(garGroup); }
+    if (compare) {
+      cmpGroup = garmentGroup(compare.type, compare.size, view2d ? flatGhost : compare.own ? ghostOwnMat : ghostMat, false);
+      cmpGroup.scale.setScalar(1.004); if (view2d) cmpGroup.position.z = 0.25; root.add(cmpGroup);
+    }
     const H = normalizeBody(body).height * CM;
     const full = opts.framing === 'full';
-    controls.target.set(0, H * (full ? 0.5 : garment?.type && GARMENT_TYPES[garment.type]?.kind === 'bottom' ? 0.36 : 0.56), 0);
+    controls.target.set(0, H * (full ? 0.5 : garment?.type && GARMENT_TYPES[garment.type]?.kind === 'bottom' ? 0.46 : 0.56), 0);
     if (!opts.keepCamera) { camera.position.set(0, H * (full ? 0.55 : 0.6), H * (full ? 2.7 : 2.05)); opts.keepCamera = true; }
+    if (view2d) frame2d();
     controls.update();
   }
 
@@ -528,7 +544,25 @@ export function createFitViewer(container, opts = {}) {
   let raf = 0, visible = true, running = true;
   const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '100px' });
   io.observe(container);
-  function loop() { raf = requestAnimationFrame(loop); if (!visible || !running) return; controls.update(); renderer.render(scene, camera); }
+  function loop() {
+    raf = requestAnimationFrame(loop); if (!visible || !running) return;
+    if (tween) {
+      const t = Math.min(1, (performance.now() - tween.t0) / tween.dur), e = 1 - Math.pow(1 - t, 3);
+      root.rotation.y = tween.from + (tween.to - tween.from) * e;
+      if (t >= 1) tween = null;
+    }
+    controls.update(); renderer.render(scene, camera);
+  }
+  function frame2d() {
+    const H = normalizeBody(body).height * CM;
+    if (view2d) {
+      controls.maxDistance = 60; controls.minDistance = 1; camera.fov = 7; camera.position.set(0, H * 0.5, H * 9.6); controls.target.set(0, H * 0.5, 0);
+      root.rotation.y = 0; tween = null; controls.enableRotate = false; controls.autoRotate = false;
+    } else {
+      controls.maxDistance = 7; controls.minDistance = 1.6; camera.fov = opts.fov || 30; camera.position.set(0, H * 0.6, H * 2.05); controls.enableRotate = true; controls.autoRotate = autoWanted;
+    }
+    camera.updateProjectionMatrix(); controls.update();
+  }
   loop();
 
   rebuild();
@@ -536,13 +570,134 @@ export function createFitViewer(container, opts = {}) {
     THREE, scene, camera, controls, renderer, root,
     setBody(m) { body = normalizeBody(m); rebuild(); },
     setGarment(type, size) { garment = type ? { type, size } : null; rebuild(); },
-    setCompare(type, size) { compare = type && size ? { type, size } : null; rebuild(); },
+    setCompare(type, size, own = false) { compare = type && size ? { type, size, own } : null; rebuild(); },
+    setView2D(v) { view2d = !!v; rebuild(); frame2d(); },
+    rotateBy(rad) { if (view2d) return; controls.autoRotate = false; autoWanted = false; tween = { from: root.rotation.y, to: (tween ? tween.to : root.rotation.y) + rad, t0: performance.now(), dur: 650 }; },
     setMode(m) { mode = m; rebuild(); },
-    setFabricColor(hex) { fabricMat.color.set(hex); },
+    setFabricColor(hex) { fabricMat.color.set(hex); flatFabric.color.set(hex); },
     showBody(v) { showBody = v; if (manGroup) manGroup.visible = v; },
     setRotation(rad) { root.rotation.y = rad; },
-    setAutoRotate(v) { controls.autoRotate = v; },
+    setAutoRotate(v) { autoWanted = v; controls.autoRotate = v && !view2d; },
     pause(v) { running = !v; },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
   };
+}
+
+// --- quick body estimate ---------------------------------------------------
+// Rough girths from height + weight. Proportions are tuned so 172 cm / 65 kg (male)
+// reproduces DEFAULT_BODY; girths scale with BMI. Users can overwrite any number.
+export function estimateBody(height, weight, sex = 'm') {
+  const H = Math.min(Math.max(+height || 170, 130), 210), W = Math.min(Math.max(+weight || 60, 30), 180);
+  const f = (W / (H / 100) ** 2) / 22;
+  const P = sex === 'f'
+    ? { chest: .525, waist: .415, hip: .575, shoulder: .238, neck: .2, inseam: .452, arm: .326 }
+    : { chest: .535, waist: .453, hip: .55, shoulder: .256, neck: .215, inseam: .455, arm: .337 };
+  const r = v => Math.round(v * 2) / 2;
+  return {
+    height: H,
+    chest: r(H * P.chest * f ** 0.55), waist: r(H * P.waist * f ** 1.0), hip: r(H * P.hip * f ** 0.6),
+    shoulder: r(H * P.shoulder * f ** 0.2), neck: r(H * P.neck * f ** 0.5), inseam: r(H * P.inseam), arm: r(H * P.arm)
+  };
+}
+
+// --- size recommendation ---------------------------------------------------
+// pref: 'fitted' | 'regular' | 'relaxed'. Returns sizes ranked best first with a reason.
+const PREF_INDEX = { fitted: 0, regular: 1, relaxed: 2 };
+const TARGET = {
+  tee: { chest: [6, 12, 22] }, shirt: { chest: [8, 16, 28] }, jacket: { chest: [10, 18, 28] }, hoodie: { chest: [10, 18, 30] },
+  pants: { waist: [1, 3, 6], hip: [4, 9, 16] }, shorts: { waist: [1, 3, 6], hip: [5, 10, 18] }
+};
+export const PREF_LABELS = { fitted: '合身', regular: '標準', relaxed: '寬鬆' };
+export function recommendSize(bodyRaw, type, sizes, pref = 'regular') {
+  const m = normalizeBody(bodyRaw), i = PREF_INDEX[pref] ?? 1, tg = TARGET[type] || TARGET.tee;
+  const L = landmarks(m), rings = torsoRings(m);
+  // A cut that is roomy even in its smallest size is oversized by design:
+  // judge it mostly by what still has to fit (shoulders, waist, length), not by extra room.
+  const all = Object.values(sizes || {}).map(raw => normalizeGarment(type, raw));
+  const kind = GARMENT_TYPES[type]?.kind || 'top';
+  const minEase = Math.min(...all.map(g => kind === 'top' ? g.chest * 2 - m.chest : g.hip * 2 - m.hip));
+  const oversized = minEase > (kind === 'top' ? tg.chest[2] : tg.hip[2]);
+  const w = oversized ? 0.3 : 1;
+  const res = Object.entries(sizes || {}).map(([size, raw]) => {
+    const g = normalizeGarment(type, raw);
+    let score = 0; const why = [];
+    if (g.kind === 'top') {
+      const e = g.chest * 2 - m.chest;
+      score += Math.abs(e - tg.chest[i]) * w;
+      if (e < 2) score += (2 - e) * 3;
+      const sh = g.shoulder - m.shoulder;
+      if (sh < -1.5) score += (-1.5 - sh) * 4;
+      if (g.sleeve > 35) { const d = g.sleeve - (m.arm - Math.max(0, sh / 2)); if (d < -4) score += (-4 - d) * 0.8; if (d > 6) score += (d - 6) * 0.4; }
+      why.push(`胸圍鬆份 ${e > 0 ? '+' : ''}${Math.round(e)} cm`);
+    } else {
+      const waistY = Math.min(L.crotch + g.rise * 0.88, L.waist + 4);
+      const bw = bodyAt(rings, waistY), bodyW = circOf(bw.a, bw.b);
+      let we = g.waist * 2 - bodyW;
+      if (we < 0 && g.waistStretch && g.waistStretch * 2 >= bodyW + 1) we = 1.5; // elastic waist fits
+      score += Math.abs(we - tg.waist[i]) * 1.4;
+      if (we < 0) score += -we * 4;
+      const he = g.hip * 2 - m.hip;
+      score += Math.abs(he - tg.hip[i]) * 0.6 * w;
+      if (he < 0) score += -he * 3;
+      if (g.inseam > 35) { const d = g.inseam - m.inseam; score += Math.max(0, Math.abs(d) - 3) * (oversized ? 0.8 : 0.35); }
+      why.push(`腰圍鬆份 ${we > 0 ? '+' : ''}${Math.round(we)} cm`, `臀圍 ${he > 0 ? '+' : ''}${Math.round(he)} cm`);
+    }
+    if (oversized) why.push('寬鬆版型設計');
+    return { size, score, why, oversized };
+  }).sort((a, b) => a.score - b.score);
+  if (res.length) {
+    const gap = res[1] ? res[1].score - res[0].score : 99;
+    res[0].confidence = gap > 6 ? '高' : gap > 2 ? '中' : '介於兩個尺寸之間';
+  }
+  return res;
+}
+
+// --- size chart paste parser -------------------------------------------------
+// Understands tables copied from shop pages, e.g.
+//   S M L / 腰圍 68.0 71.5 75.0 / 臀圍 111.5 116.5 121.0 ...
+// Circumference vs flat is decided from the numbers, since shops label both as 「圍」.
+const FIELD_SYNONYMS = [
+  ['waistStretch', /腰.*(拉伸|伸展|最大)|waist.*(stretch|max)/i],
+  ['shoulder', /肩/i], ['sleeveWidth', /袖(寬|肥|圍)|bicep/i], ['cuff', /袖口|cuff/i], ['sleeve', /袖長|sleeve/i],
+  ['chest', /胸|身寬|身幅|bust|chest|pit/i], ['hem', /下(襬|擺)寬?(?!.*褲)|衣襬|hem(?!.*leg)/i],
+  ['waist', /腰|waist/i], ['hip', /臀|hip|seat/i], ['thigh', /腿|渡|thigh/i],
+  ['hemWidth', /褲(口|腳|管)|下(襬|擺)寬|leg opening|hem/i], ['rise', /襠|股上|rise/i],
+  ['inseam', /內長|股下|內側|inseam/i], ['outseam', /總長|褲長|outseam/i], ['length', /衣長|身長|後長|length/i]
+];
+const CIRC_OVER = { chest: 80, hem: 80, waist: 56, waistStretch: 60, hip: 72, thigh: 48, hemWidth: 40, sleeveWidth: 34, cuff: 26 };
+const SIZE_TOKEN = /^(XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|F|FREE|[0-9]{1,2}|[0-9]{1,2}(\.5)?)$/i;
+export function parseSizeChart(text) {
+  const lines = String(text).split(/\r?\n/).map(l => l.replace(/\(cm\)|cm|（cm）/gi, ' ').trim()).filter(Boolean);
+  let sizes = null; const rows = {};
+  // header: a line made only of size tokens
+  for (const l of lines) {
+    const toks = l.split(/[\s,|\t\/]+/).filter(Boolean);
+    if (!sizes && toks.length >= 2 && toks.every(t => SIZE_TOKEN.test(t)) && toks.some(t => /[A-Z]/i.test(t))) { sizes = toks.map(t => t.toUpperCase()); continue; }
+    const label = (l.match(/^[^0-9.]+/) || [''])[0].trim();
+    const nums = (l.match(/[0-9]+(?:\.[0-9]+)?/g) || []).map(Number);
+    if (!label || !nums.length) continue;
+    const hit = FIELD_SYNONYMS.find(([, re]) => re.test(label));
+    if (hit && !rows[hit[0]]) rows[hit[0]] = nums;
+  }
+  // a header copied as one size per line ("S", "M", "L")
+  if (!sizes) { const solo = lines.filter(l => SIZE_TOKEN.test(l) && /[A-Z]/i.test(l)); if (solo.length >= 2) sizes = solo.map(t => t.toUpperCase()); }
+  const n = Math.max(0, ...Object.values(rows).map(r => r.length));
+  if (!n) return null;
+  if (!sizes || sizes.length !== n) sizes = ['S', 'M', 'L', 'XL', 'XXL', '3XL'].slice(0, n);
+  const isBottom = ['hip', 'thigh', 'rise', 'inseam', 'outseam', 'hemWidth'].filter(k => rows[k]).length >= 2;
+  if (isBottom && rows.hem && !rows.hemWidth) { rows.hemWidth = rows.hem; delete rows.hem; }
+  const type = isBottom ? ((rows.inseam && Math.max(...rows.inseam) < 40) ? 'shorts' : 'pants') : (rows.sleeve && Math.max(...rows.sleeve) < 35 ? 'tee' : 'shirt');
+  const out = {};
+  sizes.forEach((sz, j) => {
+    const g = {};
+    for (const [k, arr] of Object.entries(rows)) {
+      let v = arr[j]; if (v === undefined) continue;
+      if (CIRC_OVER[k] && v > CIRC_OVER[k]) v = v / 2;
+      g[k] = Math.round(v * 10) / 10;
+    }
+    if (isBottom && !g.inseam && g.outseam && g.rise) g.inseam = Math.round((g.outseam - g.rise - 3) * 10) / 10;
+    delete g.outseam;
+    out[sz] = g;
+  });
+  return { type, sizes: out, fields: Object.keys(rows) };
 }
