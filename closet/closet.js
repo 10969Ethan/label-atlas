@@ -1,0 +1,502 @@
+import {
+  createFitViewer, analyzeFit, normalizeBody, normalizeGarment, DEFAULT_BODY, BODY_PRESETS, GARMENT_TYPES, FIELD_LABELS, SIZE_TEMPLATES, EASE_SCALE,
+  estimateBody, recommendSize, parseSizeChart, PREF_LABELS
+} from '../assets/fit/fit3d.js';
+import {
+  loadClip, classifyImage, clipLoaded, dominantColors, recommendBrands,
+  CATEGORY_LABELS, CATEGORY_TO_TYPE, STYLE_LABELS, MATERIAL_LABELS, PATTERN_LABELS
+} from '../assets/fit/vision.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = 'la-closet-v1', LS_AI = 'la-clip-ready';
+const REGION_LABELS = { japanese: '日本', korean: '韓國', asian: '亞洲', european: '歐洲', american: '美洲' };
+const BODY_FIELDS = { height: '身高', chest: '胸圍', waist: '腰圍', hip: '臀圍', shoulder: '肩寬', inseam: '內側腿長', arm: '手臂長', neck: '頸圍' };
+const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
+
+// ---------- storage ----------
+function loadState() {
+  try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.items)) return s; } catch {}
+  return { body: { ...DEFAULT_BODY }, items: [] };
+}
+let state = loadState();
+function save() {
+  try { localStorage.setItem(LS, JSON.stringify(state)); return true; }
+  catch { toast('瀏覽器儲存空間已滿，請先刪除或匯出幾件衣服'); return false; }
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); }
+
+// ---------- brands ----------
+let brands = [];
+const brandsReady = fetch('../data/brands.json').then(r => r.json()).then(b => {
+  brands = b;
+  $('#brand-list').innerHTML = b.map(x => `<option value="${esc(x.name)}">`).join('');
+}).catch(() => { brands = []; });
+
+// ---------- 3D viewers ----------
+function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let viewer = null, heroViewer = null;
+if (webglOK()) {
+  heroViewer = createFitViewer($('#hero-stage'), { autoRotate: !reduceMotion });
+  heroViewer.controls.enableZoom = false;
+  heroViewer.setBody(state.body);
+  heroViewer.setGarment('shirt', SIZE_TEMPLATES.shirt.L);
+  viewer = createFitViewer($('#viewer'), { autoRotate: !reduceMotion, grid: true });
+  if (reduceMotion) $('#auto-rotate').checked = false;
+} else {
+  $('#viewer-fallback').hidden = false;
+  $('#hero-stage').innerHTML = '';
+}
+
+// ---------- legend ----------
+$('#legend').innerHTML = EASE_SCALE.map((e, i) => {
+  const ranges = ['< 0 cm', '0–6 cm', '6–14 cm', '14–26 cm', '> 26 cm'];
+  return `<div><i style="background:${e.color}"></i><b>${e.label}</b><span>${ranges[i]} 鬆份</span></div>`;
+}).join('');
+
+// ---------- body form ----------
+function renderBody() {
+  $('#presets').innerHTML = Object.keys(BODY_PRESETS).map(k => `<button type="button" class="chip" data-preset="${esc(k)}" aria-checked="false">${esc(k)}</button>`).join('');
+  $('#body-fields').innerHTML = Object.entries(BODY_FIELDS).map(([k, l]) =>
+    `<label><span>${l}<small>cm</small></span><input type="number" inputmode="decimal" step="0.5" min="20" max="230" name="${k}" value="${state.body[k] ?? DEFAULT_BODY[k]}"></label>`).join('');
+}
+renderBody();
+$('#presets').addEventListener('click', e => {
+  const k = e.target.closest('[data-preset]')?.dataset.preset; if (!k) return;
+  state.body = { ...BODY_PRESETS[k] }; state.profile.estimated = false; save(); renderBody(); renderProfileChip(); bodyChanged(); refreshRecommendation(false);
+  toast(`已套用「${k}」身形，可以再微調`);
+});
+let bodyT;
+$('#body-fields').addEventListener('input', e => {
+  const k = e.target.name; if (!k) return;
+  const v = parseFloat(e.target.value);
+  if (Number.isFinite(v) && v > 0) state.body[k] = v;
+  clearTimeout(bodyT); bodyT = setTimeout(() => { if (state.profile) state.profile.estimated = false; save(); renderProfileChip(); bodyChanged(); refreshRecommendation(false); }, 180);
+});
+function bodyChanged() {
+  heroViewer?.setBody(state.body);
+  viewer?.setBody(state.body);
+}
+
+// ---------- profile (height / weight / fit preference) ----------
+state.profile = state.profile || { height: state.body.height, weight: 65, sex: 'm', pref: 'regular', estimated: false };
+const prof = () => state.profile;
+function renderProfileChip() {
+  const p = prof();
+  $('#profile-chip').innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="3.4"/><path d="M5 21v-3.5C5 14 8 12 12 12s7 2 7 5.5V21"/></svg>
+    <b>${esc(state.body.height)}cm / ${esc(p.weight)}kg</b><span>${p.sex === 'f' ? '女性體型' : '男性體型'}・${PREF_LABELS[p.pref]}</span>${p.estimated ? '<span class="est">估算</span>' : ''}
+    <button type="button" class="btn" id="chip-edit">修改</button>`;
+  const f = $('#quick-body');
+  if (f.hidden) { f.height.value = state.body.height; f.weight.value = p.weight; }
+  f.querySelectorAll('[data-sex]').forEach(b => b.setAttribute('aria-checked', b.dataset.sex === p.sex));
+  f.querySelectorAll('[data-pref]').forEach(b => b.setAttribute('aria-checked', b.dataset.pref === p.pref));
+  if (document.activeElement?.closest?.('.estimate') == null) { $('#est-h').value = state.body.height; $('#est-w').value = p.weight; }
+  document.querySelectorAll('#est-sex [data-sex]').forEach(b => b.setAttribute('aria-checked', b.dataset.sex === p.sex));
+}
+function toggleQuick(show) { const f = $('#quick-body'); f.hidden = show === undefined ? !f.hidden : !show; if (!f.hidden) f.height.focus(); }
+$('#profile-chip').addEventListener('click', e => { if (e.target.closest('#chip-edit')) toggleQuick(); });
+$('#profile-btn').addEventListener('click', () => { toggleQuick(true); $('#quick-body').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+$('#quick-body').addEventListener('click', e => {
+  const s = e.target.closest('[data-sex]'), pr = e.target.closest('[data-pref]');
+  if (s) { prof().sex = s.dataset.sex; renderProfileChip(); }
+  if (pr) { prof().pref = pr.dataset.pref; save(); renderProfileChip(); refreshRecommendation(true); }
+});
+$('#quick-body').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target; applyEstimate(+f.height.value, +f.weight.value, prof().sex);
+  toggleQuick(false);
+});
+$('#est-sex').addEventListener('click', e => { const s = e.target.closest('[data-sex]'); if (s) { prof().sex = s.dataset.sex; renderProfileChip(); } });
+$('#est-go').addEventListener('click', () => applyEstimate(+$('#est-h').value, +$('#est-w').value, prof().sex));
+function applyEstimate(h, w, sex) {
+  if (!(h > 120 && w > 25)) { toast('請輸入身高（cm）和體重（kg）'); return; }
+  state.body = { ...state.body, ...estimateBody(h, w, sex) };
+  Object.assign(prof(), { weight: w, sex, estimated: true });
+  save(); renderBody(); renderProfileChip(); bodyChanged(); refreshRecommendation(true);
+  toast(`已依 ${h}cm / ${w}kg 估算身形`);
+}
+
+// ---------- fitting room ----------
+const fit = { itemId: '', type: 'shirt', sizes: clone(SIZE_TEMPLATES.shirt), active: 'M', tab: 'try', compareKey: '', rec: null };
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+const fitItem = () => state.items.find(i => i.id === fit.itemId);
+const kindOf = t => GARMENT_TYPES[t]?.kind;
+
+function renderGarmentPick() {
+  const fittable = state.items.filter(i => i.type && GARMENT_TYPES[i.type]);
+  $('#garment-pick').innerHTML = `<option value="">通用尺寸表（範本）</option>` +
+    fittable.map(i => `<option value="${i.id}" ${i.id === fit.itemId ? 'selected' : ''}>${esc(i.name)}${i.brand ? '・' + esc(i.brand) : ''}</option>`).join('');
+  $('#garment-type').innerHTML = Object.entries(GARMENT_TYPES).map(([k, t]) => `<option value="${k}" ${k === fit.type ? 'selected' : ''}>${t.label}</option>`).join('');
+  $('#type-wrap').hidden = !!fit.itemId;
+}
+function sortSizes(keys) { return keys.sort((a, b) => { const ia = SIZE_ORDER.indexOf(a.toUpperCase()), ib = SIZE_ORDER.indexOf(b.toUpperCase()); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, undefined, { numeric: true }); }); }
+function refreshRecommendation(jump) {
+  const r = recommendSize(state.body, fit.type, fit.sizes, prof().pref);
+  fit.rec = r[0] || null;
+  if (jump && fit.rec) fit.active = fit.rec.size;
+  renderSizes(); applyFit();
+}
+function renderSizes() {
+  const keys = sortSizes(Object.keys(fit.sizes));
+  if (!fit.sizes[fit.active]) fit.active = fit.rec?.size || keys[0];
+  $('#size-tabs').innerHTML = keys.map(k => `<button type="button" role="tab" data-size="${esc(k)}" aria-selected="${k === fit.active}" class="${fit.rec?.size === k ? 'is-rec' : ''}">${esc(k)}</button>`).join('');
+  const r = fit.rec;
+  $('#rec-why').textContent = r ? `${prof().estimated ? '依身高體重估算，' : ''}${PREF_LABELS[prof().pref]}穿法推薦 ${r.size}（${r.why.join('、')}）${r.confidence === '介於兩個尺寸之間' ? '・介於兩個尺寸之間' : ''}` : '';
+  renderChartFields(); renderCompareSource();
+}
+function renderChartFields() {
+  const g = fit.sizes[fit.active] || {};
+  $('#chart-fields').innerHTML = GARMENT_TYPES[fit.type].fields.map(k =>
+    `<label><span>${FIELD_LABELS[k]}</span><input type="number" step="0.5" min="1" max="200" name="${k}" value="${g[k] ?? ''}"></label>`).join('');
+  const it = fitItem();
+  $('#chart-source').textContent = it ? (it.chartEdited ? `${it.name} 的尺寸表` : '尚未填寫，先用通用參考') : (fit.pasted ? '貼上的尺寸表' : '通用參考尺寸');
+  $('#save-chart').disabled = !it;
+  $('#save-chart').title = it ? '' : '先從「衣服」選一件衣櫃裡的衣服';
+}
+function renderProductRow() {
+  const it = fitItem();
+  $('#product-row').innerHTML = (it?.photo ? `<img src="${it.photo}" alt="">` : '<span class="ph0"></span>') +
+    `<span><b>${esc(it ? it.name : (fit.pasted ? '貼上的尺寸表' : '通用尺寸表'))}</b>${it?.brand ? '｜' + esc(it.brand) : ''}<br><small>${GARMENT_TYPES[fit.type].label}</small></span><span class="sz">${esc(fit.active)}</span>`;
+}
+// compare: other sizes of this garment, or clothes already in the wardrobe
+function renderCompareSource() {
+  const others = sortSizes(Object.keys(fit.sizes)).filter(k => k !== fit.active).map(k => ({ key: 'size:' + k, label: `同款 ${k}` }));
+  const own = state.items.filter(i => i.id !== fit.itemId && i.type && kindOf(i.type) === kindOf(fit.type))
+    .map(i => ({ key: 'item:' + i.id, label: `我的：${i.name}${i.size ? '（' + i.size + '）' : ''}` }));
+  const opts = [...own, ...others];
+  if (!opts.find(o => o.key === fit.compareKey)) fit.compareKey = (own[0] || others[0])?.key || '';
+  $('#compare-source').innerHTML = (own.length ? `<optgroup label="我的衣櫃">${own.map(o => `<option value="${o.key}" ${o.key === fit.compareKey ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</optgroup>` : '') +
+    (others.length ? `<optgroup label="同款其他尺寸">${others.map(o => `<option value="${o.key}" ${o.key === fit.compareKey ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</optgroup>` : '');
+}
+function compareTarget() {
+  const [kind, id] = (fit.compareKey || '').split(':');
+  if (kind === 'size' && fit.sizes[id]) return { type: fit.type, size: fit.sizes[id], name: `同款 ${id}`, own: false };
+  if (kind === 'item') {
+    const it = state.items.find(i => i.id === id); if (!it) return null;
+    const sz = (it.sizes && (it.sizes[it.size] || it.sizes.M)) || SIZE_TEMPLATES[it.type].M;
+    return { type: it.type, size: sz, name: it.name + (it.size ? `（${it.size}）` : ''), own: true, estimated: !it.chartEdited };
+  }
+  return null;
+}
+function renderCompareTable(ct) {
+  const el = $('#compare-table');
+  if (!ct) { el.innerHTML = '<p class="hint">衣櫃裡還沒有同類型的衣服。先存一件你穿起來剛好的衣服，就能拿它來比較。</p>'; return; }
+  const a = normalizeGarment(fit.type, fit.sizes[fit.active]), b = normalizeGarment(ct.type, ct.size);
+  const keys = GARMENT_TYPES[fit.type].fields.filter(k => a[k] !== undefined && b[k] !== undefined);
+  let bigger = 0, smaller = 0;
+  const rows = keys.map(k => {
+    const d = Math.round((a[k] - b[k]) * 10) / 10;
+    if (d >= 1) bigger++; if (d <= -1) smaller++;
+    return `<tr><td>${FIELD_LABELS[k].replace('（平量）', '')}</td><td>${a[k]}</td><td>${b[k]}</td><td class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d}</td></tr>`;
+  }).join('');
+  const main = kindOf(fit.type) === 'top' ? 'chest' : 'waist';
+  const dm = Math.round((a[main] - b[main]) * 2 * 10) / 10;
+  el.innerHTML = `<table><thead><tr><th>項目</th><th>這件 ${esc(fit.active)}</th><th>${ct.own ? '你的' : esc(ct.name)}</th><th>差</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="sum">和「${esc(ct.name)}」相比，${main === 'chest' ? '胸圍' : '腰圍'}一圈${dm === 0 ? '一樣' : dm > 0 ? `大 ${dm} cm` : `小 ${-dm} cm`}，有 ${bigger} 項比較大、${smaller} 項比較小。${ct.estimated ? '（你的那件還沒填尺寸表，目前用通用數字）' : ''}金色線框就是它。</p>`;
+}
+function applyFit() {
+  const g = fit.sizes[fit.active]; if (!g) return;
+  viewer?.setGarment(fit.type, g);
+  const ct = fit.tab === 'compare' ? compareTarget() : null;
+  viewer?.setCompare(ct ? ct.type : null, ct?.size, ct?.own);
+  const it = fitItem();
+  if (it?.color) { viewer?.setFabricColor(it.color); $('#fabric-color').value = it.color; }
+  renderProductRow();
+  if (fit.tab === 'compare') renderCompareTable(ct); else renderReport();
+}
+function renderReport() {
+  const g = fit.sizes[fit.active]; if (!g) return;
+  const rows = analyzeFit(state.body, fit.type, g);
+  $('#tab-try').innerHTML = `<p class="mini">FIT REPORT · ${esc(fit.active)}</p>` + rows.map((r, i) => {
+    const val = r.key === 'length' ? '' : `${r.ease > 0 ? '+' : ''}${r.ease} cm`;
+    return `<div class="rep" style="animation-delay:${i * 60}ms"><b>${r.label}</b><span class="val">${val}</span><span class="tag" style="background:${r.verdict.color}">${r.verdict.label}</span><small>${esc(r.note)}</small></div>`;
+  }).join('') + `<p class="note">鬆份 = 衣服一圈 − 身體一圈。依尺寸表計算，彈性布料與剪裁弧度會讓實際感受不同。</p>`;
+}
+function loadItemIntoFit(id) {
+  const it = state.items.find(i => i.id === id);
+  if (!it || !GARMENT_TYPES[it.type]) { fit.itemId = ''; }
+  else {
+    fit.itemId = it.id; fit.type = it.type; fit.pasted = false; fit.compareKey = '';
+    fit.sizes = it.sizes && Object.keys(it.sizes).length ? clone(it.sizes) : clone(SIZE_TEMPLATES[it.type]);
+    if (it.size && !fit.sizes[it.size]) fit.sizes[it.size] = clone(SIZE_TEMPLATES[it.type].M);
+    fit.active = it.size || 'M';
+  }
+  renderGarmentPick(); refreshRecommendation(!it?.size);
+}
+function setTab(t) {
+  fit.tab = t;
+  document.querySelectorAll('.uni-tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $('#tab-try').hidden = t !== 'try'; $('#tab-compare').hidden = t !== 'compare';
+  applyFit();
+}
+document.querySelector('.uni-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+$('#compare-source').addEventListener('change', e => { fit.compareKey = e.target.value; applyFit(); });
+$('#garment-pick').addEventListener('change', e => {
+  if (e.target.value) loadItemIntoFit(e.target.value);
+  else { fit.itemId = ''; fit.pasted = false; fit.compareKey = ''; fit.sizes = clone(SIZE_TEMPLATES[fit.type]); renderGarmentPick(); refreshRecommendation(true); }
+});
+$('#garment-type').addEventListener('change', e => { fit.type = e.target.value; fit.pasted = false; fit.compareKey = ''; fit.sizes = clone(SIZE_TEMPLATES[fit.type]); refreshRecommendation(true); });
+$('#size-tabs').addEventListener('click', e => { const s = e.target.closest('[data-size]')?.dataset.size; if (!s) return; fit.active = s; renderSizes(); applyFit(); });
+document.querySelectorAll('.chev').forEach(b => b.addEventListener('click', () => {
+  const keys = sortSizes(Object.keys(fit.sizes)); const i = keys.indexOf(fit.active) + +b.dataset.step;
+  if (keys[i]) { fit.active = keys[i]; renderSizes(); applyFit(); }
+}));
+let chartT;
+$('#chart-fields').addEventListener('input', e => {
+  const k = e.target.name, v = parseFloat(e.target.value); if (!k) return;
+  if (Number.isFinite(v) && v > 0) fit.sizes[fit.active][k] = v; else delete fit.sizes[fit.active][k];
+  clearTimeout(chartT); chartT = setTimeout(() => refreshRecommendation(false), 200);
+});
+$('#parse-chart').addEventListener('click', () => {
+  const r = parseSizeChart($('#paste-chart').value);
+  if (!r) { toast('讀不到尺寸表：請連同「S M L」那一列和各項數字一起貼上'); return; }
+  const it = fitItem();
+  const type = it && kindOf(it.type) === kindOf(r.type) ? it.type : r.type;
+  fit.type = type; fit.sizes = r.sizes; fit.pasted = !it; fit.compareKey = '';
+  if (it) { it.type = type; it.sizes = clone(r.sizes); it.chartEdited = true; save(); renderWardrobe(); }
+  renderGarmentPick(); refreshRecommendation(!it?.size);
+  toast(`讀到 ${Object.keys(r.sizes).length} 個尺寸、${r.fields.length} 個項目（${GARMENT_TYPES[type].label}）${it ? '，已存進這件衣服' : ''}`);
+});
+$('#add-size').addEventListener('click', () => {
+  const keys = sortSizes(Object.keys(fit.sizes)), last = keys[keys.length - 1];
+  const next = SIZE_ORDER.find((s, i) => !keys.includes(s) && i > SIZE_ORDER.indexOf(last)) || `F${keys.length + 1}`;
+  const base = fit.sizes[last] || SIZE_TEMPLATES[fit.type].M;
+  fit.sizes[next] = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, k === 'rise' || k === 'cuff' ? v : Math.round((v + (k === 'length' || k === 'inseam' || k === 'sleeve' ? 2 : 1.5)) * 2) / 2]));
+  fit.active = next; refreshRecommendation(false); toast(`已新增 ${next}，數字是依上一個尺寸推估，記得改成實際值`);
+});
+$('#save-chart').addEventListener('click', () => {
+  const it = fitItem(); if (!it) return;
+  it.sizes = clone(fit.sizes); it.chartEdited = true; save(); renderChartFields(); renderWardrobe(); toast('尺寸表已存進這件衣服');
+});
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  viewer?.setMode(b.dataset.mode);
+}));
+$('#view3d').addEventListener('change', e => { viewer?.setView2D(!e.target.checked); $('#viewer').classList.toggle('is-2d', !e.target.checked); });
+document.querySelectorAll('[data-rot]').forEach(b => b.addEventListener('click', () => { viewer?.rotateBy(+b.dataset.rot * Math.PI / 4); $('#auto-rotate').checked = false; }));
+$('#auto-rotate').addEventListener('change', e => viewer?.setAutoRotate(e.target.checked));
+$('#fabric-color').addEventListener('input', e => viewer?.setFabricColor(e.target.value));
+
+// ---------- upload & analysis ----------
+const cur = { blob: null, photo: null, colors: [], color: null, category: null, styles: null, material: null, pattern: null, ai: null };
+const drop = $('#drop');
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f) handleFile(f); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) handleFile(f); });
+$('#try-sample').addEventListener('click', async () => handleFile(await sampleGarment(), '範例襯衫外套'));
+
+async function handleFile(blob, sampleName) {
+  let img;
+  try { img = await loadImage(blob); }
+  catch { toast('這張照片無法讀取，請換成 JPG 或 PNG'); return; }
+  Object.assign(cur, { blob, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null });
+  $('#preview').src = cur.photo; $('#preview').hidden = false;
+  $('.drop-empty').hidden = true;
+  $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
+  cur.colors = await dominantColors(img);
+  cur.color = cur.colors[0]?.hex || '#cccccc';
+  cur.styles = colorHeuristic(cur.colors);
+  if (sampleName) { $('#save-form').name.value = sampleName; cur.category = 'shirt'; }
+  renderAnalysis();
+  $('#reco-wrap').hidden = false;
+  if (clipLoaded() || localStorage.getItem(LS_AI)) runAI();
+}
+function loadImage(blob) {
+  return new Promise((res, rej) => { const u = URL.createObjectURL(blob); const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+}
+function thumb(img, S = 360) {
+  const c = document.createElement('canvas'); const r = Math.min(1, S / Math.max(img.width, img.height));
+  c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+// Before (or without) AI: a rough style guess from colour alone.
+function colorHeuristic(colors) {
+  const s = { avant: 0.18, street: 0.2, essential: 0.24, luxury: 0.18, outdoor: 0.12 };
+  const n = colors[0]?.name;
+  if (['黑', '炭灰'].includes(n)) { s.avant += 0.14; s.luxury += 0.06; }
+  if (['卡其', '駝色', '橄欖', '咖啡', '墨綠'].includes(n)) { s.essential += 0.1; s.outdoor += 0.08; }
+  if (['紅', '橘', '黃', '藍'].includes(n)) s.street += 0.12;
+  if (['米白', '白', '淺灰', '貝殼粉', '粉紅'].includes(n)) s.essential += 0.08;
+  const t = Object.values(s).reduce((a, b) => a + b, 0); for (const k in s) s[k] /= t;
+  return s;
+}
+async function runAI() {
+  if (!cur.blob) return;
+  const btn = $('#ai-run'), st = $('#ai-status'), pr = $('#ai-progress');
+  btn.disabled = true; drop.classList.add('scanning');
+  st.textContent = clipLoaded() ? '辨識中…' : '下載辨識模型中…（第一次較久，之後會快取）';
+  pr.hidden = clipLoaded();
+  try {
+    const res = await classifyImage(cur.blob, p => { pr.querySelector('i').style.width = Math.round(p.ratio * 100) + '%'; st.textContent = `下載辨識模型 ${Math.round(p.loaded / 1048576)} / ${Math.round(p.total / 1048576)} MB`; });
+    localStorage.setItem(LS_AI, '1');
+    cur.ai = res;
+    cur.category = res.category[0].id;
+    cur.styles = Object.fromEntries(res.style.map(x => [x.id, x.p]));
+    cur.material = res.material[0].p > 0.3 ? res.material[0].id : null;
+    cur.pattern = res.pattern[0].id;
+    st.textContent = `AI 判斷：${CATEGORY_LABELS[cur.category]}（${Math.round(res.category[0].p * 100)}%）。不準的話可以手動改。`;
+    btn.textContent = '重新辨識';
+    const nm = $('#save-form').name; if (!nm.value) nm.value = `${cur.colors[0]?.name || ''}${CATEGORY_LABELS[cur.category]}`;
+    renderAnalysis();
+  } catch (err) {
+    console.warn(err);
+    st.textContent = 'AI 模型載入失敗（可能是網路或瀏覽器不支援）。可以先用手動選擇的類別與風格。';
+  } finally { btn.disabled = false; pr.hidden = true; drop.classList.remove('scanning'); }
+}
+$('#ai-run').addEventListener('click', runAI);
+
+function renderAnalysis() {
+  $('#colors').innerHTML = cur.colors.map(c => `<button type="button" class="swatch" data-hex="${c.hex}" aria-pressed="${c.hex === cur.color}"><i style="background:${c.hex}"></i>${c.name}<small>${Math.round(c.share * 100)}%</small></button>`).join('') || '<span class="hint">無法判斷</span>';
+  const catP = cur.ai ? Object.fromEntries(cur.ai.category.map(x => [x.id, x.p])) : {};
+  const cats = Object.keys(CATEGORY_LABELS);
+  $('#cat-chips').innerHTML = cats.map(k => `<button type="button" class="chip" role="radio" data-cat="${k}" aria-checked="${k === cur.category}">${CATEGORY_LABELS[k]}${catP[k] > 0.05 ? `<small>${Math.round(catP[k] * 100)}%</small>` : ''}</button>`).join('');
+  $('#style-bars').innerHTML = Object.entries(STYLE_LABELS).map(([k, l]) =>
+    `<label class="bar"><span>${l}</span><input type="range" min="0" max="100" value="${Math.round((cur.styles?.[k] || 0) * 100)}" data-style="${k}" aria-label="${l}"><output>${Math.round((cur.styles?.[k] || 0) * 100)}%</output></label>`).join('');
+  if (cur.ai) {
+    $('#detail-facet').hidden = false;
+    const mats = cur.ai.material.slice(0, 2), pat = cur.ai.pattern[0];
+    $('#details').innerHTML = mats.map(m => `<span class="chip">${MATERIAL_LABELS[m.id]}<small>${Math.round(m.p * 100)}%</small></span>`).join('') + `<span class="chip">${PATTERN_LABELS[pat.id]}<small>${Math.round(pat.p * 100)}%</small></span>`;
+  } else $('#detail-facet').hidden = true;
+  renderReco();
+}
+$('#colors').addEventListener('click', e => { const h = e.target.closest('[data-hex]')?.dataset.hex; if (!h) return; cur.color = h; renderAnalysis(); });
+$('#cat-chips').addEventListener('click', e => { const c = e.target.closest('[data-cat]')?.dataset.cat; if (!c) return; cur.category = c; renderAnalysis(); });
+$('#style-bars').addEventListener('input', e => {
+  const k = e.target.dataset.style; if (!k) return;
+  cur.styles[k] = e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value + '%';
+  renderReco();
+});
+$('#region').addEventListener('change', renderReco);
+
+async function renderReco() {
+  await brandsReady;
+  const list = recommendBrands(brands, cur.styles || {}, { category: cur.category, material: cur.material, region: $('#region').value, limit: 8 });
+  $('#reco').innerHTML = recoCards(list);
+  addSaveButtons($('#reco'));
+}
+function addSaveButtons(scope) {
+  if (!window.LACollect) return;
+  scope.querySelectorAll('.reco-card[data-brand]').forEach(c => {
+    c.appendChild(window.LACollect.button({ id: 'brand:' + c.dataset.brand, type: 'brand', title: c.dataset.brand, sub: c.dataset.sub + '｜品牌研究書' }, { compact: true, className: 'reco-save' }));
+  });
+}
+function recoCards(list) {
+  if (!list.length) return '<p class="hint">書庫資料載入失敗。</p>';
+  const max = list[0].score || 1;
+  return list.map((b, i) => `<article class="reco-card" style="--i:${i}" data-reveal data-brand="${esc(b.name)}" data-sub="${esc(b.regions.map(r => REGION_LABELS[r]).join('・'))}">
+    <a class="reco-link" href="../?q=${encodeURIComponent(b.name)}" aria-label="翻開 ${esc(b.name)} 研究書"></a>
+    <span class="match">${Math.round(Math.min(0.97, b.score / max * 0.94) * 100)}%</span>
+    <div class="logo">${b.logo ? `<img src="../${b.logo}" alt="${esc(b.name)}" loading="lazy">` : `<span>${esc(b.name)}</span>`}</div>
+    <div><h4>${esc(b.name)}</h4><p>${b.regions.map(r => REGION_LABELS[r]).join('・')}｜${b.styles.map(s => STYLE_LABELS[s] || '選品').join('、')}</p>
+    <p>${b.why ? `因為你的衣服偏「${STYLE_LABELS[b.why]}」` : ''}</p><span class="go">翻開研究書 ↗</span></div></article>`).join('');
+}
+
+$('#save-form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!cur.photo) return;
+  const f = e.target;
+  const type = CATEGORY_TO_TYPE[cur.category] || null;
+  const size = (f.size.value || '').trim().toUpperCase();
+  const item = {
+    id: 'i' + Date.now().toString(36), name: f.name.value.trim() || '未命名衣服', brand: f.brand.value.trim(),
+    category: cur.category, type, size, photo: cur.photo, color: cur.color, colorName: cur.colors.find(c => c.hex === cur.color)?.name,
+    styles: cur.styles, material: cur.material, pattern: cur.pattern, ai: !!cur.ai, created: Date.now()
+  };
+  if (type) { item.sizes = clone(SIZE_TEMPLATES[type]); if (size && !item.sizes[size]) item.sizes[size] = clone(SIZE_TEMPLATES[type].M); }
+  state.items.unshift(item);
+  if (!save()) { state.items.shift(); return; }
+  f.reset(); renderWardrobe(); renderGarmentPick();
+  if (type) { loadItemIntoFit(item.id); $('#fitting').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); $('#chart-edit').open = true; toast('已存進衣櫃。把官網的尺寸表填進「編輯尺寸表」會更準'); }
+  else { $('#wardrobe').scrollIntoView({ behavior: 'smooth' }); toast(`已存進衣櫃（${CATEGORY_LABELS[cur.category] || '這類衣物'}目前沒有 3D 試穿）`); }
+});
+
+// ---------- wardrobe ----------
+function renderWardrobe() {
+  const items = state.items;
+  $('#wardrobe-count').textContent = `${items.length} 件`;
+  $('#wardrobe-grid').innerHTML = items.length ? items.map(i => {
+    const topStyle = i.styles ? Object.entries(i.styles).sort((a, b) => b[1] - a[1])[0]?.[0] : null;
+    return `<article class="item" data-id="${i.id}"><div class="ph">${i.photo ? `<img src="${i.photo}" alt="${esc(i.name)}" loading="lazy">` : ''}</div>
+      <div class="meta"><h4>${esc(i.name)}</h4><p><span class="dot" style="background:${esc(i.color)}"></span>${esc(i.colorName || '')} ${esc(CATEGORY_LABELS[i.category] || '')}${i.size ? '・' + esc(i.size) : ''}</p>
+      <p>${esc(i.brand || '')}${i.brand && topStyle ? '｜' : ''}${topStyle ? STYLE_LABELS[topStyle] : ''}</p>
+      <div class="acts">${i.type ? '<button type="button" class="btn" data-act="fit">試穿</button>' : ''}<button type="button" class="btn" data-act="reco">相似品牌</button><button type="button" class="btn" data-act="del" aria-label="刪除 ${esc(i.name)}">刪除</button></div></div></article>`;
+  }).join('') : '<p class="empty">衣櫃還是空的。從上面上傳第一件衣服吧。</p>';
+  renderProfile();
+}
+$('#wardrobe-grid').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.closest('[data-id]').dataset.id, it = state.items.find(i => i.id === id);
+  if (b.dataset.act === 'fit') { loadItemIntoFit(id); $('#fitting').scrollIntoView({ behavior: 'smooth' }); }
+  if (b.dataset.act === 'del') {
+    if (!confirm(`從衣櫃刪除「${it.name}」？`)) return;
+    state.items = state.items.filter(i => i.id !== id); save();
+    if (fit.itemId === id) { fit.itemId = ''; renderSizes(); }
+    renderWardrobe(); renderGarmentPick();
+  }
+  if (b.dataset.act === 'reco') {
+    Object.assign(cur, { blob: null, photo: it.photo, colors: it.color ? [{ hex: it.color, name: it.colorName || '', share: 1 }] : [], color: it.color, category: it.category, styles: { ...it.styles }, material: it.material, pattern: it.pattern, ai: null });
+    $('#preview').src = it.photo; $('#preview').hidden = false; $('.drop-empty').hidden = true; $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
+    $('#reco-wrap').hidden = false; renderAnalysis(); $('#upload').scrollIntoView({ behavior: 'smooth' });
+  }
+});
+async function renderProfile() {
+  const el = $('#profile');
+  const withStyles = state.items.filter(i => i.styles);
+  if (withStyles.length < 2) { el.hidden = true; return; }
+  const avg = {};
+  withStyles.forEach(i => { for (const [k, v] of Object.entries(i.styles)) avg[k] = (avg[k] || 0) + v / withStyles.length; });
+  await brandsReady;
+  const owned = state.items.map(i => i.brand).filter(Boolean);
+  const recs = recommendBrands(brands, avg, { exclude: owned, limit: 4 });
+  const colors = { avant: '#25332b', street: '#b8432f', essential: '#b8a27a', luxury: '#9a7b3c', outdoor: '#2f7d86' };
+  const sorted = Object.entries(avg).sort((a, b) => b[1] - a[1]);
+  el.hidden = false;
+  el.innerHTML = `<div><p class="mini">YOUR WARDROBE PROFILE · ${withStyles.length} 件</p><strong style="font:600 22px 'Noto Serif TC',serif">你的衣櫃偏向「${STYLE_LABELS[sorted[0][0]]}」</strong>
+    <div class="bars-inline" style="margin:10px 0 6px">${sorted.map(([k, v]) => `<i style="width:${v * 100}%;background:${colors[k]}" title="${STYLE_LABELS[k]}"></i>`).join('')}</div>
+    <div class="legend-inline">${sorted.map(([k, v]) => `<span><span class="dot" style="background:${colors[k]}"></span>${STYLE_LABELS[k]} ${Math.round(v * 100)}%</span>`).join('')}</div></div>
+    <div><p class="mini">整體推薦（不含已擁有的品牌）</p><p style="margin:4px 0 0">${recs.map(b => `<a href="../?q=${encodeURIComponent(b.name)}">${esc(b.name)}</a>`).join('　')}</p></div>`;
+}
+$('#export').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }));
+  a.download = `label-atlas-closet-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+});
+$('#import').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!Array.isArray(s.items)) throw 0;
+    const ids = new Set(state.items.map(i => i.id));
+    state.items.push(...s.items.filter(i => i && i.id && !ids.has(i.id)));
+    if (s.body) state.body = normalizeBody(s.body);
+    save(); renderBody(); renderWardrobe(); renderGarmentPick(); bodyChanged(); toast(`已匯入 ${s.items.length} 件`);
+  } catch { toast('檔案格式不正確'); }
+  e.target.value = '';
+});
+
+// ---------- sample garment (drawn, so no external image is needed) ----------
+function sampleGarment() {
+  const c = document.createElement('canvas'); c.width = 600; c.height = 720; const x = c.getContext('2d');
+  x.fillStyle = '#f4f2ee'; x.fillRect(0, 0, 600, 720);
+  x.fillStyle = '#e6bfb6'; x.strokeStyle = '#c99d93'; x.lineWidth = 3; x.lineJoin = 'round';
+  x.beginPath();
+  x.moveTo(240, 90); x.lineTo(150, 120); x.lineTo(60, 420); x.lineTo(130, 440); x.lineTo(175, 260);
+  x.lineTo(170, 640); x.lineTo(430, 640); x.lineTo(425, 260); x.lineTo(470, 440); x.lineTo(540, 420);
+  x.lineTo(450, 120); x.lineTo(360, 90); x.quadraticCurveTo(300, 130, 240, 90); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = '#d9aea4'; x.beginPath(); x.moveTo(240, 90); x.lineTo(300, 190); x.lineTo(360, 90); x.lineTo(330, 80); x.lineTo(300, 140); x.lineTo(270, 80); x.closePath(); x.fill();
+  x.strokeStyle = '#c99d93'; x.beginPath(); x.moveTo(300, 190); x.lineTo(300, 640); x.stroke();
+  x.fillStyle = '#f7f3ee'; for (let y = 230; y < 620; y += 70) { x.beginPath(); x.arc(312, y, 6, 0, 7); x.fill(); }
+  x.strokeStyle = '#c99d93'; x.strokeRect(195, 260, 70, 70); x.strokeRect(335, 260, 70, 70);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+}
+
+// ---------- init ----------
+renderProfileChip();
+renderWardrobe();
+renderGarmentPick();
+viewer?.setBody(state.body);
+refreshRecommendation(true);
+if (location.hash === '#fitting' && state.items[0]?.type) loadItemIntoFit(state.items[0].id);

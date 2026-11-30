@@ -18,6 +18,7 @@
 ## 頁面
 - `/`：首頁（品牌圖書館、時光機、服裝歷史、小辭典）
 - `/designers/`：設計師宇宙書庫，91 位設計師的人物誌、職涯經歷與聯名合作
+- `/closet/`：我的衣櫃與 3D 試穿間（上傳衣服→瀏覽器內 CLIP 辨識→推薦相似品牌；身形與尺寸紀錄；參數化 3D 人台比較 S–XL）
 - `/care/`：洗滌保養（洗標解讀、材質保養、去漬速查、洗衣步驟、晾曬熨燙收納、課堂測驗）
 - 交給 GPT 同步到 chatgpt.site：見 `docs/HANDOFF-FOR-GPT.md`（含 Grok 影片提示詞）
 
@@ -39,3 +40,16 @@ GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡�
 - 每筆欄位：`year`、`era`、`category`、`title`（用「：」分隔短標與副標）、`en`、`intro`、`detail`、`piece`、`url`、`source`，有圖片再加 `image`、`imageTitle`、`imageDate`、`credit`、`imageSource`
 - 年代分組（1800 年以前、19 世紀…）依 `year` 開頭的數字自動判斷
 - 版面樣式集中在 `<style id="archive-v2">`
+
+## 動態效果與試穿間
+- `assets/motion/`：全站共用動態層（捲動淡入、標題遮罩、圖片展開、捲動進度線、游標、跨頁轉場）。`prefers-reduced-motion` 時全部關閉。首頁的「向下捲動以旋轉」區塊（`#fitting-room`）也在這裡驅動。
+- `assets/fit/fit3d.js`：依身形數字生成人台、依尺寸表（平量）生成衣服，計算鬆份並畫熱圖。也包含身高體重估算身形（`estimateBody`）、尺寸推薦（`recommendSize`，合身／標準／寬鬆，會辨識寬鬆版型設計）、貼上尺寸表解析（`parseSizeChart`，自動判斷一圈或平量、支援腰圍拉伸）。是示意，不是布料模擬。
+- `assets/fit/vision.js`：照片主色（k-means）＋ CLIP zero-shot（transformers.js，模型在使用者瀏覽器下載與執行，第一次約 150 MB）。
+- `assets/vendor/three-bundle.min.js`：three.js r187 + OrbitControls（MIT）。
+- `data/brands.json`：推薦用的品牌標籤，由 `python3 tools/extract_brands.py` 從 `index.html` 的 `libraryBooks` 產生；新增品牌後重跑。
+- 衣櫃、身形與尺寸表都只存在瀏覽器 localStorage，可在頁面上匯出／匯入 JSON。
+
+## 收藏
+- `assets/collect/`：全站收藏。右下角「收藏」按鈕打開收藏面板（可依類型篩選、移除、匯出／匯入），首頁頂部「我的收藏」也會打開同一個面板。
+- 品牌仍存在原本的 `localStorage['label-atlas']`（品牌名稱陣列），舊收藏不受影響；設計師、服裝史、洗滌保養等存在 `la-collection-v1`。
+- 收藏按鈕：首頁服裝史（時間軸導覽與全部一覽）、設計師人物誌與書庫導覽、洗滌保養各章節標題、衣櫃頁推薦品牌卡片；其他頁面可用 `LACollect.button({id, type, title, sub, url, image})` 加上。
