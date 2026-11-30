@@ -1,3 +1,5 @@
+> 舊版說明（第一輪）。最新、完整的交接請用 `docs/HANDOFF-FOR-GPT.md`，省點數版用 `docs/CODEX-SHORT-PROMPT.md`。
+
 # 給 ChatGPT／Codex 的同步 prompt
 
 把下面整段貼給 chatgpt.site 版 LABEL ATLAS 所在的 Codex 對話，讓它把 GitHub 上的新功能套用到 chatgpt.site。程式碼已經在 GitHub 寫好、測試過，Codex 只需要搬檔案和檢查，不需要重新設計。

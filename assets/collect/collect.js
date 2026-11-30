@@ -12,7 +12,10 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var abs = function (u) { try { return new URL(u || '', ROOT).href; } catch (e) { return ROOT; } };
 
-  function readBrands() { try { var a = JSON.parse(localStorage.getItem(BRAND_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : []; } catch (e) { return []; } }
+  function readBrands() {
+    // on the homepage the page's own list wins: on chatgpt.site it may come from the signed-in account
+    try { var live = window.eval('typeof saved!=="undefined"&&Array.isArray(saved)&&saved'); if (Array.isArray(live)) return live.filter(function (x) { return typeof x === 'string'; }); } catch (e) {}
+    try { var a = JSON.parse(localStorage.getItem(BRAND_KEY) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : []; } catch (e) { return []; } }
   function readOther() { try { var s = JSON.parse(localStorage.getItem(KEY) || '{}'); return Array.isArray(s.items) ? s : { items: [], brandMeta: {} }; } catch (e) { return { items: [], brandMeta: {} }; } }
   function writeBrands(a) {
     try { localStorage.setItem(BRAND_KEY, JSON.stringify(a.slice(0, 100))); } catch (e) {}

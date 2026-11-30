@@ -12,9 +12,11 @@ SRC="$TMP/label-atlas-main"
 for f in index.html designers.json; do
   cp "$SRC/$f" "$DEST/$f"
 done
-for d in designers care data assets/designers assets/care assets/time-machine assets/designers-universe; do
+DIRS="designers care closet data assets/designers assets/care assets/time-machine assets/designers-universe assets/brand-logo assets/motion assets/fit assets/vendor assets/collect"
+for d in $DIRS; do
   mkdir -p "$DEST/$d"
   cp -R "$SRC/$d/." "$DEST/$d/"
 done
 
-echo "同步完成：$(find "$DEST/designers" "$DEST/care" "$DEST/data" "$DEST/assets/designers" "$DEST/assets/care" "$DEST/assets/time-machine" "$DEST/assets/designers-universe" -type f | wc -l) 個檔案 + index.html、designers.json"
+n=0; for d in $DIRS; do n=$((n + $(find "$DEST/$d" -type f | wc -l))); done
+echo "同步完成：$n 個檔案 + index.html、designers.json"

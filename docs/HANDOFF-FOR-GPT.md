@@ -1,77 +1,80 @@
 # 給 ChatGPT／Codex 的完整交接指令
 
-把「交接指令」整段貼給 chatgpt.site 版 LABEL ATLAS 的 Codex 對話。它會先理解 GitHub 版做了哪些修改，再把修改同步到 chatgpt.site，並放上 Grok 生成的影片。
+把「交接指令」整段貼給 chatgpt.site 版 LABEL ATLAS 的 Codex 對話。它會先理解 GitHub 版做了哪些修改，再把修改同步到 chatgpt.site。只想省點數、直接覆蓋檔案的話，用 `docs/CODEX-SHORT-PROMPT.md`。
+
+最後更新：2026-12-01（第二輪：我的衣櫃 3D 試穿間、全站動態效果、全站收藏、兩支新影片）
 
 ---
 
 ## 交接指令（整段複製）
 
 ```text
-你好，這是 LABEL ATLAS 網站的交接說明。另一個 AI（Claude）已經在 GitHub 上完成一輪修改，請你先讀懂，再同步到這個 chatgpt.site 網站。
+你好，這是 LABEL ATLAS 網站的交接說明。另一個 AI（Claude）已經在 GitHub 上完成修改，請你先讀懂，再同步到這個 chatgpt.site 網站。
 
 ━━━━━━━━━━━━━━━━━━
 一、兩個版本的關係
 ━━━━━━━━━━━━━━━━━━
 - chatgpt.site 版（這裡）：有伺服器 API（/api/search、/api/glossary、/api/translate、/api/me、/api/library、/api/designer-profile、/api/collection）。
-- GitHub 版：https://github.com/10969Ethan/label-atlas（main 分支），部署在 https://10969ethan.github.io/label-atlas/，純靜態，沒有伺服器。
-- 前端程式已經是「雙模式」：只在網址是 github.io 時改用靜態資料（判斷式為 location.hostname.endsWith('github.io') 或 window.__staticSite）。在 chatgpt.site 上仍會呼叫原本的 API，所以前端檔案可以直接覆蓋，不需要也不要修改任何 /api 路由與伺服器程式。
+- GitHub 版：https://github.com/10969Ethan/label-atlas（main 分支），部署在 https://10969ethan.github.io/label-atlas/，純靜態。
+- 前端程式是「雙模式」：只在網址是 github.io 時改用靜態資料。在 chatgpt.site 上仍會呼叫原本的 API，所以前端檔案可以直接覆蓋，不要修改任何 /api 路由與伺服器程式。
+- 所有路徑都是相對路徑（例如 assets/...、../data/...），放在網站根目錄就能用。
 
 ━━━━━━━━━━━━━━━━━━
-二、這輪做了什麼（請先理解）
+二、第一輪（如果這個網站還沒同步過，也一起套用）
 ━━━━━━━━━━━━━━━━━━
-A. 設計師資料全部靜態化（designers.json，91 位設計師）
-   - 每位都有 profile：story、context、contributions[]、tags[]、language、country、life、influence、timeline[{year,text}]、links[{id,text}]、method（資料整理說明）。
-   - 新增 profile.career[{years, role, org}]：職涯經歷，例如 Raf Simons → Jil Sander、Dior、Calvin Klein、Prada。
-   - 新增 profile.collabs[{year, partner, note}]：聯名與合作，例如 Virgil Abloh → Nike The Ten、IKEA。
-   - portrait 與 works[]：人像與作品圖已下載到 assets/designers/<id>/，欄位含 src（本地路徑）、url（維基共享資源原頁）、artist、license、licenseUrl，頁面會自動顯示授權。沒有合法授權人像的設計師標記 portraitUnavailable:true，頁面會改顯示姓名縮寫。
-   - 新增 Charles Frederick Worth 與 Hedi Slimane 兩位。
-B. 設計師頁 designers/
-   - atlas.js：人物誌直接讀 designers.json，不再呼叫 /api/designer-profile；新增「職涯經歷：待過哪些品牌」與「聯名與合作」兩個區塊。
-   - media.js：圖片只讀本地資料，不即時呼叫維基 API。
-   - people.js（新檔）：在首頁品牌研究書裡顯示相關設計師卡片。
-   - atlas.css：新增 .career 與 .collabs 樣式。
-   - universe.js（新檔）：設計師宇宙，用 CSS 3D 把 91 位設計師的人像排成兩圈環繞書牆，可拖曳、方向鍵環視、點人像翻開人物誌。原本這個檔案缺少，宇宙區塊是空的。
-C. 新頁面 care/index.html：洗滌保養
-   - 看懂洗標：28 個 ISO 3758 洗標符號（水洗、漂白、乾燥、熨燙、專業清洗），點選後右側組合成洗衣說明。
-   - 依材質保養：19 種材質與單品，每種都有維基共享資源的實物照片（附作者與授權），照片清單在 data/care-images.json、檔案在 assets/care/fabrics/。
-   - 皮革獨立成一類，共 5 種：真皮（光面皮）、麂皮、牛巴戈、漆皮、合成皮（PU／PVC），各有清洗、乾燥、收納、禁忌，以及「怎麼認」與常見問題（發霉、掉色、油漬、水解脫皮）。
-   - 洗標區下方有「實際洗標照片」，讓學生對照符號在真實衣服上的樣子。
-   - 去漬速查：12 種污漬步驟與禁忌；洗衣步驟、洗衣機行程、晾曬、熨燙溫度、收納；8 題測驗。
-   - 影片區塊：若 assets/care/care-intro.mp4 存在會自動顯示，否則隱藏。
-D. 首頁 index.html
-   - 導覽列新增「設計師」(designers/) 與「洗滌保養」(care/)。
-   - 手機版導覽列改成單行、可左右滑動（<style id="ux-fixes">）。
-   - 轉場縮短：warp／landing 由 240vh 改為 150vh，cinema-passage 由 290svh 改為 190svh。
-   - 修正錯誤：時光機區塊裡的 function render() 依 JavaScript 的區塊函式規則覆蓋了品牌研究頁的全域 render()，導致品牌完整頁卡在「正在翻閱…」。已改名為 tmRender()。這個錯誤在 chatgpt.site 版很可能也存在。
-   - 修正網址被重設到網域根目錄的問題（replaceState 改用 location.pathname 與 ./#…）。
-   - 服裝小辭典：額外讀取 data/glossary.json（57 個詞條）；在 github.io 查不到時顯示相近詞與維基連結，在 chatgpt.site 查不到時仍走 /api/glossary。
-   - 時光機人物照片改讀 designers.json，不再即時查維基百科。
-   - 品牌研究：在 github.io 上，有對應設計師的品牌會用人物誌內容；在 chatgpt.site 仍走 /api/search。
+- designers.json：91 位設計師的人物誌（profile）、職涯經歷（profile.career）、聯名合作（profile.collabs）、本地人像與作品圖（assets/designers/）。
+- designers/：設計師宇宙書庫（atlas.js、atlas.css、media.js、people.js、universe.js）。人物誌直接讀 designers.json，不呼叫 /api/designer-profile，這是刻意的。
+- care/index.html：洗滌保養（洗標解讀、材質與皮革保養、去漬、洗衣步驟、晾曬熨燙收納、測驗），圖片在 assets/care/、清單在 data/care-images.json。
+- index.html：導覽列加「設計師」「洗滌保養」；修正時光機的 function render() 覆蓋品牌研究頁 render() 的錯誤（已改名 tmRender）；辭典讀 data/glossary.json。
 
 ━━━━━━━━━━━━━━━━━━
-三、請你做的事
+三、第二輪（2026-12-01，這次的重點）
+━━━━━━━━━━━━━━━━━━
+A. 新頁面 closet/：我的衣櫃與 3D 試穿間（closet/index.html、closet.css、closet.js）
+   - 上傳衣服照片 → 抓主色；按「啟用 AI 辨識」後用 CLIP 在瀏覽器裡判斷類別、風格、材質（transformers.js 從 cdn.jsdelivr.net 載入，模型從 huggingface.co 下載約 150 MB，之後快取）→ 依 data/brands.json 推薦相近品牌，卡片連到 ../?q=品牌名（在 chatgpt.site 會走 /api/search，正常）。
+   - 身高體重估算身形、合身／標準／寬鬆偏好、推薦尺寸（綠色標「推薦」）。
+   - 可以貼上商品頁的尺寸表（自動判斷一圈或平量、支援腰圍拉伸）。
+   - 試穿／比較分頁：和衣櫃裡已有的衣服比較差幾公分；3D／2D 切換、旋轉箭頭。
+   - 3D 用 assets/vendor/three-bundle.min.js（three.js r187，MIT）與 assets/fit/fit3d.js；辨識在 assets/fit/vision.js。
+   - 衣櫃、身形、尺寸表存在 localStorage（la-closet-v1），不需要伺服器。
+B. 全站動態效果 assets/motion/（motion.css、motion.js）
+   - 捲動淡入、標題遮罩、圖片展開、頂部進度線、游標跟隨、跨頁轉場（View Transitions）；系統開「減少動態」時關閉。
+   - 首頁新增「向下捲動以旋轉」區塊（#fitting-room，在 #about 前面），3D 襯衫外套隨捲動旋轉，連到 closet/。
+C. 全站收藏 assets/collect/（collect.css、collect.js）
+   - 每頁右下角「收藏」按鈕打開收藏面板（依類型篩選、移除、匯出／匯入）；首頁頂部「我的收藏」改成打開同一個面板。
+   - 收藏按鈕：首頁服裝史（時間軸導覽與全部一覽）、設計師人物誌與書庫導覽、洗滌保養章節標題、衣櫃推薦品牌。
+   - 品牌仍使用原本的 saved 陣列與 localStorage['label-atlas']：在首頁會優先讀頁面上的 saved（chatgpt.site 登入時來自帳號），透過原本的 persist() 寫回，所以登入帳號的品牌收藏照常同步。設計師、服裝史、保養存在 localStorage['la-collection-v1']（只在這台裝置）。
+D. 影片
+   - 首頁時光機開頭換成 assets/time-machine/fashion-history-journey.mp4（約 1 分 45 秒，有聲音）：完整畫面不裁切，周圍有環境光、旋轉光框、光束與光點動態，右下角「開啟聲音」。舊的 warp.mp4 已不再使用，可以留著或刪除。
+   - 設計師頁標題下方換成 assets/designers-universe/universe-journey-loop.mp4（封面 universe-journey-loop.jpg）。
+E. index.html、care/index.html、designers/index.html 都多載入了 assets/motion 與 assets/collect 的 css／js；導覽列加「我的衣櫃」。
+F. data/brands.json：123 個品牌的地區與風格標籤，給衣櫃推薦用（由 index.html 的 libraryBooks 產生）。
+
+━━━━━━━━━━━━━━━━━━
+四、請你做的事
 ━━━━━━━━━━━━━━━━━━
 1. 從 GitHub repo 取得最新檔案，覆蓋到這個網站（路徑保持不變）：
-   index.html、designers.json、designers/（整個資料夾）、care/index.html、data/glossary.json、data/care-images.json、assets/designers/（整個資料夾，約 16MB）、assets/care/fabrics/（材質照片），以及三支 Grok 影片：assets/care/care-intro.mp4、assets/time-machine/warp.mp4、assets/designers-universe/universe-journey-loop.mp4（封面圖 universe-journey-loop.jpg）。
-   不需要：tools/、.github/、docs/、README.md。
-2. 影片已經在 repo 裡並接好，不需要另外寫程式：
-   - 洗滌保養頁：assets/care/care-intro.mp4（晾曬收納段落，自動靜音、無限循環）。
-   - 首頁時光機區塊開頭：assets/time-machine/fashion-history-journey.mp4（.tm-video.tm-cinema：完整畫面不裁切、周圍環境光與光束動態、可開聲音）。
-   - 設計師頁標題下方：assets/designers-universe/universe-journey-loop.mp4（封面圖 universe-journey-loop.jpg）。
-   三支都是自動靜音播放、無限循環，不顯示額外說明文字。
-3. 不要改寫 Claude 寫好的內容與程式；只有下面的檢查失敗時才修正，並說明改了哪裡。
+   - 檔案：index.html、designers.json
+   - 資料夾：designers/、care/、closet/、data/、assets/designers/、assets/care/、assets/time-machine/、assets/designers-universe/、assets/brand-logo/、assets/motion/、assets/fit/、assets/vendor/、assets/collect/
+   - 不需要：tools/、.github/、docs/、README.md。
+   最快的方法是在網站根目錄執行：
+   curl -fsSL https://raw.githubusercontent.com/10969Ethan/label-atlas/main/tools/sync-to-chatgpt-site.sh | bash -s -- .
+2. 不要改寫 Claude 寫好的內容與程式，不要改 /api。只有下面的檢查失敗時才修正，並說明改了哪裡。
+3. 如果這個網站有 Content-Security-Policy，衣櫃的 AI 辨識需要允許 cdn.jsdelivr.net（script）、huggingface.co 與 cdn-lfs.huggingface.co（connect），以及 'wasm-unsafe-eval'。沒有 CSP 就不用管。
 
 ━━━━━━━━━━━━━━━━━━
-四、完成後逐項檢查並回報
+五、完成後逐項檢查並回報
 ━━━━━━━━━━━━━━━━━━
-1. 首頁導覽列有「設計師」「洗滌保養」，點了能打開。
-2. /designers/#designer/raf-simons 看得到人物誌、職涯經歷、聯名與合作、作品圖。
-3. /care/ 點洗標符號，右側出現說明；材質搜尋「羊毛」有結果；污漬可切換；測驗可作答。
-4. 首頁小辭典查「斜裁」有解釋；查不到的詞仍會呼叫 /api/glossary。
-5. 首頁搜尋 Nike 仍使用 /api/search，研究書能正常打開，完整頁不會卡在「正在翻閱…」。
-6. 手機寬度（390px）導覽列是單行、可左右滑。
-7. 三支影片都能播放：/care/ 晾曬段落、首頁時光機區塊開頭、/designers/ 標題下方。
-8. Console 沒有新的紅色錯誤。
+1. 導覽列有「設計師」「洗滌保養」「我的衣櫃」，點了都能打開。
+2. 首頁往下捲到「主理人與作品」前，3D 襯衫外套會隨捲動旋轉；標題與圖片捲動時會淡入。
+3. 首頁時光機開頭的新影片完整顯示（沒有被裁切），周圍有光的動態，「開啟聲音」可以出聲。
+4. /designers/ 標題下方是新的宇宙影片；/designers/#designer/raf-simons 看得到人物誌、職涯經歷、聯名與合作。
+5. /closet/：按「用範例衣服試試看」會出現顏色、風格和推薦品牌；「3D 試穿間」看得到人台、尺寸按鈕與合身報告；按「啟用 AI 辨識」能下載模型並判斷出「襯衫」。
+6. 收藏：在服裝史、設計師人物誌、洗滌保養按「收藏」，右下角數字會增加，打開面板看得到；首頁頂部「我的收藏」打開的是同一個面板。登入狀態下收藏品牌，重新整理後仍在。
+7. 首頁搜尋 Nike 仍使用 /api/search，研究書能正常打開。
+8. /care/ 洗標、材質搜尋「羊毛」、測驗都正常。
+9. 手機寬度（390px）版面正常，右下角收藏按鈕不擋住主要內容。
+10. Console 沒有新的紅色錯誤（外部圖片載入失敗的警告可以忽略）。
 請回報每一項是「通過」或「失敗＋錯誤訊息」。
 ```
 
@@ -87,7 +90,7 @@ D. 首頁 index.html
 Calm editorial close-up in soft natural daylight. A hand turns a cream knit sweater inside out and reads the small fabric care label, then gently lays the sweater flat on a white towel to dry. Muted palette of cream, oatmeal and deep forest green, slow gentle camera push-in, shallow depth of field, minimal and quiet, no text, no logos, no faces.
 ```
 
-**2. 時光機轉場 → 存成 `assets/time-machine/warp.mp4`（可選）**
+**2. 時光機轉場（已改用 `assets/time-machine/fashion-history-journey.mp4`，這段提示詞保留參考）**
 
 ```text
 A vintage dressmaker's mannequin in a dark studio. Streaks of warm light rush past like time travel as the garment on the mannequin transforms through eras: an 1850s crinoline gown, a 1920s drop-waist dress, a 1947 cinched-waist full skirt, and a 1980s sculptural black asymmetrical piece. Cinematic, deep navy and warm gold, smooth continuous motion, no text, no logos, no real people.
