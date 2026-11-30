@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的衣櫃與試穿間｜LABEL ATLAS</title>
+<meta name="description" content="上傳你買的衣服，在瀏覽器裡辨識風格並推薦相似品牌；記錄身形與尺寸，用 3D 人台比較不同尺寸的上身效果。">
+<meta name="theme-color" content="#25332b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="closet.css">
+<link rel="stylesheet" href="../assets/motion/motion.css">
+<link rel="modulepreload" href="../assets/vendor/three-bundle.min.js">
+</head>
+<body>
+<header class="top"><div class="in">
+ <a class="brand" href="../">LABEL ATLAS</a>
+ <nav aria-label="主選單">
+  <a href="../">首頁</a><a href="../#brand-library">品牌圖書館</a><a href="../designers/">設計師</a><a href="../#fashion-history">服裝歷史</a><a href="../care/">洗滌保養</a><a href="./" aria-current="page">我的衣櫃</a>
+ </nav>
+</div></header>
+
+<main>
+<section class="hero">
+ <div>
+  <p class="mini">THE FITTING ROOM / 試穿間</p>
+  <h1 data-split>把衣櫃，<br>變成一本<em>研究書。</em></h1>
+  <p class="lead">上傳你買的衣服，瀏覽器會讀出它的顏色、類別與風格，替你找到書庫裡氣質相近的品牌。記下身形與尺寸，再讓 3D 人台告訴你 S 到 XL 穿起來差在哪裡。</p>
+  <ol class="steps">
+   <li><a href="#upload"><b>01</b>上傳衣服<span>辨識與推薦</span></a></li>
+   <li><a href="#body"><b>02</b>我的身形<span>尺寸紀錄</span></a></li>
+   <li><a href="#fitting"><b>03</b>3D 試穿<span>比較尺寸</span></a></li>
+   <li><a href="#wardrobe"><b>04</b>我的衣櫃<span id="wardrobe-count">0 件</span></a></li>
+  </ol>
+ </div>
+ <div class="hero-stage" id="hero-stage" aria-hidden="true"><p class="scroll-hint">拖曳旋轉</p></div>
+</section>
+
+<!-- 01 upload -->
+<section class="block" id="upload">
+ <p class="mini">01 / READ THE GARMENT</p>
+ <h2 data-split>上傳一件衣服</h2>
+ <p class="lead">照片只會在你的瀏覽器裡處理，不會上傳到任何伺服器。平拍或掛起來拍、背景單純，辨識最準。</p>
+ <div class="upload-grid">
+  <label class="drop" id="drop">
+   <input type="file" id="file" accept="image/*" hidden>
+   <img id="preview" alt="" hidden>
+   <span class="drop-empty"><b>＋</b>拖曳照片到這裡，或點一下選擇<small>支援 JPG／PNG／HEIC 轉檔後的照片</small></span>
+  </label>
+  <div class="analysis" id="analysis">
+   <div class="placeholder">還沒有照片。<br>也可以直接<button type="button" class="link" id="try-sample">用範例衣服試試看</button>。</div>
+   <div id="analysis-body" hidden>
+    <div class="ai-row">
+     <div>
+      <p class="mini">AI 辨識</p>
+      <p id="ai-status" class="ai-status">尚未啟用：第一次需要下載辨識模型（約 150 MB，之後會快取在瀏覽器）。</p>
+      <div class="progress" id="ai-progress" hidden><i></i></div>
+     </div>
+     <button type="button" class="btn" id="ai-run">啟用 AI 辨識</button>
+    </div>
+    <div class="facet"><h3>顏色</h3><div id="colors" class="swatches"></div></div>
+    <div class="facet"><h3>類別</h3><div id="cat-chips" class="chips" role="radiogroup" aria-label="類別"></div></div>
+    <div class="facet"><h3>風格 <small>可以手動調整，推薦會即時更新</small></h3><div id="style-bars" class="bars"></div></div>
+    <div class="facet" id="detail-facet" hidden><h3>材質與花紋</h3><div id="details" class="chips static"></div></div>
+   </div>
+  </div>
+ </div>
+ <div id="reco-wrap" hidden>
+  <div class="reco-head">
+   <div><p class="mini">FROM THE LIBRARY</p><h3 class="reco-title">氣質相近的品牌</h3></div>
+   <label class="select">地區偏好<select id="region"><option value="">不限地區</option><option value="japanese">日本</option><option value="korean">韓國</option><option value="asian">台灣與亞洲其他</option><option value="european">歐洲</option><option value="american">美洲</option></select></label>
+  </div>
+  <div class="reco" id="reco"></div>
+  <form class="save-form" id="save-form">
+   <h3>加入我的衣櫃</h3>
+   <div class="form-row">
+    <label>名稱<input name="name" placeholder="例如：粉色襯衫外套" required></label>
+    <label>品牌<input name="brand" list="brand-list" placeholder="選填"></label>
+    <label>尺寸<input name="size" placeholder="M" maxlength="8"></label>
+   </div>
+   <p class="hint">尺寸細節（肩寬、胸寬…）可以在下方「3D 試穿」輸入，會一起存進衣櫃。</p>
+   <button class="btn solid" type="submit">存進衣櫃，並到試穿間</button>
+  </form>
+ </div>
+ <datalist id="brand-list"></datalist>
+</section>
+
+<!-- 02 body -->
+<section class="block" id="body">
+ <p class="mini">02 / YOUR MEASUREMENTS</p>
+ <h2 data-split>我的身形</h2>
+ <p class="lead">用軟尺量一次，之後每件衣服都能拿來比。數字只存在這台裝置的瀏覽器。</p>
+ <div class="body-grid">
+  <form id="body-form" class="measure">
+   <div class="presets" id="presets"></div>
+   <div class="fields" id="body-fields"></div>
+   <details class="howto"><summary>怎麼量？</summary>
+    <ul>
+     <li><b>胸圍</b>：腋下最寬處水平繞一圈，自然呼吸。</li>
+     <li><b>腰圍</b>：肚臍上方最細處。<b>臀圍</b>：臀部最寬處。</li>
+     <li><b>肩寬</b>：左右肩點之間，沿背後量。</li>
+     <li><b>內側腿長</b>：胯下到地面。<b>手臂長</b>：肩點到手腕骨。</li>
+    </ul>
+   </details>
+  </form>
+  <div class="body-note">
+   <p class="mini">WHAT THE NUMBERS DO</p>
+   <p>人台會依你輸入的數字變形；衣服的平量數字 × 2 就是一圈的長度。兩者相減就是<b>鬆份</b>——它決定一件衣服是貼身、合身，還是 oversize。</p>
+   <div class="legend" id="legend"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 03 fitting -->
+<section class="block" id="fitting">
+ <p class="mini">03 / TRY IT ON</p>
+ <h2 data-split>3D 試穿間</h2>
+ <p class="lead">選一件衣櫃裡的衣服，或從通用尺寸表開始。切換尺寸看上身差異，打開「比較」會用線框疊上另一個尺寸。</p>
+ <div class="fit-grid">
+  <div class="viewer-wrap">
+   <div class="viewer" id="viewer"><p class="viewer-fallback" id="viewer-fallback" hidden>這台裝置無法顯示 3D（WebGL 未啟用），仍可查看右側的合身報告。</p></div>
+   <div class="viewer-bar">
+    <div class="seg" role="group" aria-label="顯示方式"><button type="button" data-mode="fabric" aria-pressed="true">布料</button><button type="button" data-mode="heat" aria-pressed="false">鬆份熱圖</button></div>
+    <label class="toggle"><input type="checkbox" id="auto-rotate" checked> 自動旋轉</label>
+    <label class="color-pick">布料顏色<input type="color" id="fabric-color" value="#e9c8c0"></label>
+   </div>
+  </div>
+  <div class="fit-panel">
+   <label class="select wide">衣服<select id="garment-pick"></select></label>
+   <label class="select wide">類型<select id="garment-type"></select></label>
+   <div class="sizes"><span class="mini">尺寸</span><div id="size-tabs" class="seg sizes-seg" role="tablist" aria-label="尺寸"></div></div>
+   <label class="toggle"><input type="checkbox" id="compare-on"> 比較另一個尺寸 <select id="compare-size"></select></label>
+   <div class="report" id="report" aria-live="polite"></div>
+   <details class="chart-edit" id="chart-edit"><summary>編輯尺寸表 <small id="chart-source">通用參考尺寸</small></summary>
+    <p class="hint">輸入品牌官網的「平量」數字（cm）。修改會套用到目前選的尺寸。</p>
+    <div class="fields small" id="chart-fields"></div>
+    <div class="chart-actions"><button type="button" class="btn" id="add-size">＋ 新增尺寸</button><button type="button" class="btn" id="save-chart">存到這件衣服</button></div>
+   </details>
+  </div>
+ </div>
+</section>
+
+<!-- 04 wardrobe -->
+<section class="block" id="wardrobe">
+ <p class="mini">04 / THE WARDROBE</p>
+ <h2 data-split>我的衣櫃</h2>
+ <p class="lead">每件衣服都留下顏色、風格與尺寸。衣櫃越完整，「整體風格」推薦越準。</p>
+ <div class="profile" id="profile" hidden></div>
+ <div class="wardrobe" id="wardrobe-grid"></div>
+ <div class="wardrobe-actions"><button type="button" class="btn" id="export">匯出衣櫃（JSON）</button><label class="btn">匯入<input type="file" id="import" accept="application/json" hidden></label></div>
+</section>
+</main>
+<footer>3D 試穿為依尺寸表計算的示意，不是布料模擬；實際版型、彈性與剪裁仍以試穿為準。AI 辨識使用 OpenAI CLIP（透過 transformers.js 在瀏覽器執行）。 · <a href="../">回到 LABEL ATLAS</a></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="closet.js"></script>
+<script src="../assets/motion/motion.js" defer></script>
+</body>
+</html>
