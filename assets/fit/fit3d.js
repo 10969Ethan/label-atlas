@@ -1,3 +1,4 @@
+import {dressDetails,clearDetails} from './garment-details.js';
 // LABEL ATLAS — parametric fit viewer.
 // A mannequin sculpted from body measurements and garments built from a size chart
 // (geometry in sdf-body.js, meshed in mesh-worker.js).
@@ -31,9 +32,9 @@ export const FIELD_LABELS = {
 };
 export const SIZE_TEMPLATES = {
   tee:    { S: { shoulder: 44, chest: 50, length: 68, sleeve: 20, sleeveWidth: 19 }, M: { shoulder: 46, chest: 53, length: 70, sleeve: 21, sleeveWidth: 20 }, L: { shoulder: 48, chest: 56, length: 72, sleeve: 22, sleeveWidth: 21 }, XL: { shoulder: 50, chest: 59, length: 74, sleeve: 23, sleeveWidth: 22 } },
-  shirt:  { S: { shoulder: 50, chest: 58, length: 70, sleeve: 56, sleeveWidth: 23, cuff: 13 }, M: { shoulder: 52, chest: 61, length: 72, sleeve: 57, sleeveWidth: 24, cuff: 13.5 }, L: { shoulder: 54, chest: 64, length: 74, sleeve: 58, sleeveWidth: 25, cuff: 14 }, XL: { shoulder: 56, chest: 67, length: 76, sleeve: 59, sleeveWidth: 26, cuff: 14.5 } },
-  jacket: { S: { shoulder: 47, chest: 57, hem: 55, length: 68, sleeve: 61, sleeveWidth: 22, cuff: 14 }, M: { shoulder: 49, chest: 60, hem: 58, length: 70, sleeve: 62, sleeveWidth: 23, cuff: 14.5 }, L: { shoulder: 51, chest: 63, hem: 61, length: 72, sleeve: 63, sleeveWidth: 24, cuff: 15 }, XL: { shoulder: 53, chest: 66, hem: 64, length: 74, sleeve: 64, sleeveWidth: 25, cuff: 15.5 } },
-  hoodie: { S: { shoulder: 50, chest: 56, length: 66, sleeve: 58, sleeveWidth: 22, cuff: 9 }, M: { shoulder: 52, chest: 59, length: 68, sleeve: 59, sleeveWidth: 23, cuff: 9.5 }, L: { shoulder: 54, chest: 62, length: 70, sleeve: 60, sleeveWidth: 24, cuff: 10 }, XL: { shoulder: 56, chest: 65, length: 72, sleeve: 61, sleeveWidth: 25, cuff: 10.5 } },
+  shirt:  { S: { shoulder: 45, chest: 52, length: 70, sleeve: 56, sleeveWidth: 21, cuff: 13 }, M: { shoulder: 47, chest: 55, length: 72, sleeve: 57, sleeveWidth: 22, cuff: 13.5 }, L: { shoulder: 49, chest: 58, length: 74, sleeve: 58, sleeveWidth: 23, cuff: 14 }, XL: { shoulder: 51, chest: 61, length: 76, sleeve: 59, sleeveWidth: 24, cuff: 14.5 } },
+  jacket: { S: { shoulder: 42, chest: 51, hem: 50, length: 68, sleeve: 61, sleeveWidth: 20, cuff: 14 }, M: { shoulder: 44, chest: 54, hem: 53, length: 70, sleeve: 62, sleeveWidth: 21, cuff: 14.5 }, L: { shoulder: 46, chest: 57, hem: 56, length: 72, sleeve: 63, sleeveWidth: 22, cuff: 15 }, XL: { shoulder: 48, chest: 60, hem: 59, length: 74, sleeve: 64, sleeveWidth: 23, cuff: 15.5 } },
+  hoodie: { S: { shoulder: 45, chest: 50, length: 66, sleeve: 58, sleeveWidth: 20, cuff: 9 }, M: { shoulder: 47, chest: 53, length: 68, sleeve: 59, sleeveWidth: 21, cuff: 9.5 }, L: { shoulder: 49, chest: 56, length: 70, sleeve: 60, sleeveWidth: 22, cuff: 10 }, XL: { shoulder: 51, chest: 59, length: 72, sleeve: 61, sleeveWidth: 23, cuff: 10.5 } },
   pants:  { S: { waist: 37, hip: 50, thigh: 31, hemWidth: 19, rise: 27, inseam: 74 }, M: { waist: 39, hip: 52, thigh: 32, hemWidth: 20, rise: 28, inseam: 76 }, L: { waist: 41, hip: 54, thigh: 33, hemWidth: 21, rise: 29, inseam: 77 }, XL: { waist: 43, hip: 56, thigh: 34, hemWidth: 22, rise: 30, inseam: 78 } },
   shorts: { S: { waist: 37, hip: 52, thigh: 32, hemWidth: 28, rise: 27, inseam: 17 }, M: { waist: 39, hip: 54, thigh: 33, hemWidth: 29, rise: 28, inseam: 18 }, L: { waist: 41, hip: 56, thigh: 34, hemWidth: 30, rise: 29, inseam: 19 }, XL: { waist: 43, hip: 58, thigh: 35, hemWidth: 31, rise: 30, inseam: 20 } }
 };
@@ -256,6 +257,15 @@ export function createFitViewer(container, opts = {}) {
   const bodyMat = new THREE.MeshPhysicalMaterial({ color: opts.bodyColor || 0xd9c3ae, roughness: 0.64, metalness: 0, sheen: 0.3, sheenColor: 0xffe4d2, sheenRoughness: 0.7 });
   const fabricOpts = { roughness: 0.88, metalness: 0, sheen: 0.7, sheenRoughness: 0.55, sheenColor: 0xffffff, side: THREE.DoubleSide };
   const fabricMat = new THREE.MeshPhysicalMaterial({ color: opts.fabric || 0xe9c8c0, ...fabricOpts });
+  let details=null, photoTexture=null, textureKey='', fabricColor='#e9c8c0';
+  const uniforms={photo:{value:null}, enabled:{value:0}, span:{value:new THREE.Vector3(1,0,1)}};
+  fabricMat.onBeforeCompile = shader => {
+    shader.uniforms.lookPhoto=uniforms.photo;shader.uniforms.lookEnabled=uniforms.enabled;shader.uniforms.lookSpan=uniforms.span;
+    shader.vertexShader='varying vec3 lookPos; varying float lookFacing;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlookPos=position;lookFacing=normal.z;');
+    shader.fragmentShader='varying vec3 lookPos; varying float lookFacing;uniform sampler2D lookPhoto;uniform float lookEnabled;uniform vec3 lookSpan;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 lookUV=vec2(.5+lookPos.x/lookSpan.x,(lookPos.y-lookSpan.y)/lookSpan.z);
+      if(lookEnabled>.5 && lookFacing>.2 && lookPos.z>0. && all(greaterThanEqual(lookUV,vec2(0))) && all(lessThanEqual(lookUV,vec2(1)))) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(lookPhoto,lookUV).rgb,smoothstep(.2,.65,lookFacing));`);
+  };
   const heatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0x25332b, roughness: 0.9, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
   const ghostOwnMat = new THREE.MeshStandardMaterial({ color: 0xb08a3e, roughness: 0.9, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
@@ -313,6 +323,12 @@ export function createFitViewer(container, opts = {}) {
     setMesh('body', bodyGeo, view2d ? flatBody : bodyMat); meshes.body.visible = showBody;
     if (oldBody?.userData.temp && oldBody !== bodyGeo) oldBody.dispose();
     setMesh('garment', gg, mode === 'heat' ? heatMat : view2d ? flatFabric : fabricMat);
+    clearDetails(details); details=null;
+    if(gg && mode!=='heat'){
+      gg.computeBoundingBox();const box=gg.boundingBox;
+      uniforms.span.value.set(box.max.x-box.min.x,box.min.y,box.max.y-box.min.y);
+      details=dressDetails(meshes.garment,garment.type,body,fabricColor);root.add(details);
+    }
     meshes.layers.forEach(m => root.remove(m));
     meshes.layers = lgs.map((g, i) => { const m = new THREE.Mesh(g, layerMat(layers[i].color || '#3c4650')); root.add(m); return m; });
     setMesh('compare', cg, view2d ? flatGhost : compare?.own ? ghostOwnMat : ghostMat);
@@ -382,12 +398,18 @@ export function createFitViewer(container, opts = {}) {
     setView2D(v) { view2d = !!v; frame2d(); schedule(); },
     rotateBy(rad) { if (view2d) return; controls.autoRotate = false; autoWanted = false; tween = { from: root.rotation.y, to: (tween ? tween.to : root.rotation.y) + rad, t0: performance.now(), dur: 650 }; },
     setMode(m) { mode = m; schedule(); },
-    setFabricColor(hex) { fabricMat.color.set(hex); flatFabric.color.set(hex); },
+    setFabricColor(hex) { if(hex===fabricColor)return; fabricColor=hex; fabricMat.color.set(hex); flatFabric.color.set(hex); schedule(); },
+    setPhoto(src) {
+      if(textureKey===src)return;textureKey=src; photoTexture?.dispose();photoTexture=null;uniforms.enabled.value=0;uniforms.photo.value=null;
+      if(src) new THREE.TextureLoader().load(src,t=>{
+        if(textureKey!==src){t.dispose();return;}t.colorSpace=THREE.SRGBColorSpace;photoTexture=t;uniforms.photo.value=t;uniforms.enabled.value=1;
+      });
+    },
     showBody(v) { showBody = v; if (meshes.body) meshes.body.visible = v; },
     setRotation(rad) { root.rotation.y = rad; },
     setAutoRotate(v) { autoWanted = v; controls.autoRotate = v && !view2d; },
     pause(v) { running = !v; },
-    dispose() { gen++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
+    dispose() { textureKey=null;photoTexture?.dispose();clearDetails(details);gen++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
   };
 }
 

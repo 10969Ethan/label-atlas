@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="closet.css">
 <link rel="stylesheet" href="../assets/motion/motion.css"><link rel="stylesheet" href="../assets/collect/collect.css">
 <link rel="modulepreload" href="../assets/vendor/three-bundle.min.js">
-</head>
+<link rel="stylesheet" href="../assets/looks/lookbook.css"></head>
 <body>
 <header class="top"><div class="in">
  <a class="brand" href="../">LABEL ATLAS</a>
@@ -41,6 +41,15 @@
  <p class="mini">01 / READ THE GARMENT</p>
  <h2 data-split>上傳衣服或整身穿搭</h2>
  <p class="lead">單件衣服平拍、掛起來拍都可以；整身照（鏡子自拍、街拍）會自動拆成上身、下身、鞋子與包包，一件一件分析。照片只會在你的瀏覽器裡處理，不會上傳到任何伺服器。</p>
+ <button type="button" class="btn primary" id="open-camera">拍照分析</button>
+ <input type="file" accept="image/*" capture="environment" id="native-camera" hidden>
+ <p id="camera-status" role="status"></p>
+ <dialog id="camera-dialog" aria-labelledby="camera-title">
+  <h3 id="camera-title">拍攝衣服或整身穿搭</h3>
+  <video id="camera-video" autoplay muted playsinline></video>
+  <div><button class="btn primary" id="take-photo" disabled>拍下並分析</button> <button class="btn" id="cancel-camera">取消</button></div>
+ </dialog>
+ <style>#camera-dialog{width:min(92vw,35rem);box-sizing:border-box;border:1px solid #cfc9bc;border-radius:16px;padding:1rem;background:#faf9f5}#camera-dialog::backdrop{background:#171712aa}#camera-video{display:block;width:100%;max-height:62vh;background:#222;margin:1rem 0}#camera-status:empty{display:none}#open-camera{margin-bottom:1rem}</style>
  <div class="upload-grid">
   <label class="drop" id="drop">
    <input type="file" id="file" accept="image/*" hidden>
@@ -50,6 +59,8 @@
   <div class="analysis" id="analysis">
    <div class="placeholder">還沒有照片。<br>也可以直接<button type="button" class="link" id="try-sample">用範例衣服試試看</button>。</div>
    <div id="analysis-body" hidden>
+    <section id="style-summary" hidden></section>
+    <p id="retry-note" role="status" hidden>已超過 45 秒。首次下載、裝置記憶體或模型初始化可能需要較久；可繼續等待，或按重新辨識。</p>
     <div class="ai-row">
      <div>
       <p class="mini">AI 辨識</p>
@@ -62,7 +73,7 @@
      <div class="outfit-head"><h3>穿搭拆解 <small id="outfit-sum"></small></h3><button type="button" class="link" id="outfit-single">當成單件衣服</button></div>
      <div id="pieces" class="pieces"></div>
     </div>
-    <div class="facet single-only"><h3>顏色</h3><div id="colors" class="swatches"></div></div>
+    <div class="facet single-only"><h3 id="color-title">初步主色</h3><div id="colors" class="swatches"></div></div>
     <div class="facet single-only"><h3>類別</h3><div id="cat-chips" class="chips" role="radiogroup" aria-label="類別"></div></div>
     <div class="facet"><h3><span id="style-title">風格</span> <small>可以手動調整，推薦會即時更新</small></h3><div id="style-bars" class="bars"></div></div>
     <div class="facet single-only" id="detail-facet" hidden><h3>材質與花紋</h3><div id="details" class="chips static"></div></div>
@@ -125,7 +136,7 @@
 <section class="block" id="fitting">
  <p class="mini">03 / TRY IT ON</p>
  <h2 data-split>3D 試穿間</h2>
- <p class="lead">輸入身高體重，就會推薦尺寸。可以把商品頁的尺寸表整張貼進來，也可以在「比較」裡和你已經有的衣服對照，看看差幾公分。</p>
+ <p class="lead">目前用通用尺寸，貼上這件的官方尺寸表會更準。輸入身高體重，就會推薦尺寸。可以把商品頁的尺寸表整張貼進來，也可以在「比較」裡和你已經有的衣服對照，看看差幾公分。</p>
  <div class="fit-grid">
   <div class="viewer-wrap">
    <div class="viewer" id="viewer">
@@ -141,7 +152,7 @@
    <div class="viewer-bar">
     <div class="seg" role="group" aria-label="顯示方式"><button type="button" data-mode="fabric" aria-pressed="true">布料</button><button type="button" data-mode="heat" aria-pressed="false">鬆份熱圖</button></div>
     <label class="toggle"><input type="checkbox" id="auto-rotate" checked> 自動旋轉</label>
-    <label class="color-pick">布料顏色<input type="color" id="fabric-color" value="#e9c8c0"></label>
+    <label><input id="basic-layer" type="checkbox" checked>基本配搭</label> <label><input id="photo-texture" type="checkbox" disabled>用照片貼圖</label> <label class="color-pick">布料顏色<input type="color" id="fabric-color" value="#e9c8c0"></label>
    </div>
   </div>
   <div class="fit-panel uni">

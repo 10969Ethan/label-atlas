@@ -428,7 +428,8 @@ export function topSDF(B, g, under = null) {
   const hi = [max(tor.hi[0], ...sleeves.map(s => s.part.hi[0])), yTop + 1, max(tor.hi[2], ...sleeves.map(s => s.part.hi[2]))];
   lo[1] = min(lo[1], ...sleeves.map(s => s.part.lo[1]));
   const d = (x, y, z) => {
-    let dt = smax(tor.d(x, y, z), hemY - y, 0.9);
+    const shirtCurve = g.type === 'shirt' ? 1.25 * Math.min(1,Math.abs(x)/(m.chest*.16))**2 + .55*Math.tanh(z/5) : 0;
+    let dt = smax(tor.d(x, y, z), hemY + shirtCurve - y, 0.55);
     if (y > L.shoulder - 3) { const zz = z - neckZ; dt = smax(dt, neckHole - sqrt(x * x + zz * zz * 1.15), 1.2); }
     dt = max(dt, y - yTop);
     if (y < L.chest && y > hemY - 2) dt += foldTop(x, y, z);

@@ -1,0 +1,930 @@
+[
+  {
+    "id": "minimal-0",
+    "direction": "minimal",
+    "title": "白襯衫與沙色直筒褲",
+    "image": "assets/looks/minimal-0.webp",
+    "items": {
+      "上身": "白襯衫",
+      "下身": "卡其褲",
+      "外套": "米色短外套",
+      "鞋": "帆布鞋"
+    },
+    "palette": [
+      "#c2c8cb",
+      "#b6a89b",
+      "#525744"
+    ],
+    "occasion": "通勤與日常",
+    "brands": [
+      "UNIQLO",
+      "Jil Sander",
+      "The Row"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-person-wearing-casual-clothing-7705920/",
+      "artist": "ShotPot",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "minimal-1",
+    "direction": "minimal",
+    "title": "黑白雙色",
+    "image": "assets/looks/minimal-1.webp",
+    "items": {
+      "上身": "白色素 T",
+      "下身": "黑牛仔褲",
+      "外套": "深灰外套",
+      "鞋": "棕色皮鞋"
+    },
+    "palette": [
+      "#d9dddf",
+      "#d2d7d8",
+      "#b6b7b7"
+    ],
+    "occasion": "通勤與日常",
+    "brands": [
+      "UNIQLO",
+      "Jil Sander",
+      "The Row"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-man-wearing-a-plain-white-shirt-and-denim-pants-8217535/",
+      "artist": "MART PRODUCTION",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "minimal-2",
+    "direction": "minimal",
+    "title": "腰帶與鬆身襯衫",
+    "image": "assets/looks/minimal-2.webp",
+    "items": {
+      "上身": "白色長袖襯衫",
+      "下身": "米灰打褶褲",
+      "外套": "無領外套",
+      "鞋": "樂福鞋"
+    },
+    "palette": [
+      "#cdc8c8",
+      "#a5988e",
+      "#74685e"
+    ],
+    "occasion": "通勤與日常",
+    "brands": [
+      "UNIQLO",
+      "Jil Sander",
+      "The Row"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/young-woman-in-casual-outfit-in-studio-7945662/",
+      "artist": "Карина Каржавина",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "minimal-3",
+    "direction": "minimal",
+    "title": "淺丹寧與白 T",
+    "image": "assets/looks/minimal-3.webp",
+    "items": {
+      "上身": "白 T",
+      "下身": "淺藍牛仔褲",
+      "外套": "短版外套",
+      "鞋": "黑球鞋"
+    },
+    "palette": [
+      "#edecef",
+      "#dbdade",
+      "#a4a5aa"
+    ],
+    "occasion": "通勤與日常",
+    "brands": [
+      "UNIQLO",
+      "Jil Sander",
+      "The Row"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/man-in-white-shirt-wearing-denim-jeans-8346220/",
+      "artist": "Ron Lach",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "layered-0",
+    "direction": "layered",
+    "title": "西裝混搭圖案短褲",
+    "image": "assets/looks/layered-0.webp",
+    "items": {
+      "上身": "印花白 T",
+      "下身": "印花短褲",
+      "外套": "灰色西裝外套",
+      "鞋": "皮鞋"
+    },
+    "palette": [
+      "#c2c3c3",
+      "#969592",
+      "#615954"
+    ],
+    "occasion": "城市散步與換季",
+    "brands": [
+      "BEAMS",
+      "sacai",
+      "visvim"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/chic-street-style-in-milano-cityscape-30649034/",
+      "artist": "Filip Rankovic Grobgaard",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "layered-1",
+    "direction": "layered",
+    "title": "長外套的層次",
+    "image": "assets/looks/layered-1.webp",
+    "items": {
+      "上身": "白色內搭",
+      "下身": "灰色寬褲",
+      "外套": "駝色長大衣",
+      "鞋": "白球鞋"
+    },
+    "palette": [
+      "#86a2a7",
+      "#545661",
+      "#2a1d2c"
+    ],
+    "occasion": "城市散步與換季",
+    "brands": [
+      "BEAMS",
+      "sacai",
+      "visvim"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/street-fashion-portrait-with-stylish-outfit-29147799/",
+      "artist": "Mario Samuel Chavez Ceja",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "layered-2",
+    "direction": "layered",
+    "title": "短上衣與開襟衫",
+    "image": "assets/looks/layered-2.webp",
+    "items": {
+      "上身": "黑短背心",
+      "下身": "白色高腰褲",
+      "外套": "淡色開襟衫",
+      "鞋": "便鞋"
+    },
+    "palette": [
+      "#c2cadd",
+      "#b3aaa7",
+      "#6f6161"
+    ],
+    "occasion": "城市散步與換季",
+    "brands": [
+      "BEAMS",
+      "sacai",
+      "visvim"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/smiling-woman-wearing-a-crop-top-and-a-cardigan-18737894/",
+      "artist": "Naoufel Bouazizi",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "layered-3",
+    "direction": "layered",
+    "title": "印花襯衫與橄欖綠",
+    "image": "assets/looks/layered-3.webp",
+    "items": {
+      "上身": "橘色印花襯衫",
+      "下身": "深色直筒褲",
+      "外套": "橄欖開襟衫",
+      "鞋": "皮靴"
+    },
+    "palette": [
+      "#b69f8d",
+      "#765e50",
+      "#342b22"
+    ],
+    "occasion": "城市散步與換季",
+    "brands": [
+      "BEAMS",
+      "sacai",
+      "visvim"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-pretty-woman-in-brown-cardigan-13027513/",
+      "artist": "Following NYC",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "workwear-0",
+    "direction": "workwear",
+    "title": "淺藍成套丹寧",
+    "image": "assets/looks/workwear-0.webp",
+    "items": {
+      "上身": "短版丹寧襯衫",
+      "下身": "水洗牛仔褲",
+      "外套": "工作外套",
+      "鞋": "工作靴"
+    },
+    "palette": [
+      "#dee6e8",
+      "#d2d9de",
+      "#898f9a"
+    ],
+    "occasion": "週末與休閒工作室",
+    "brands": [
+      "Carhartt WIP",
+      "BEAMS",
+      "visvim"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/stylish-woman-posing-in-denim-outfit-34345687/",
+      "artist": "Jonathan Zaragoza",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "workwear-1",
+    "direction": "workwear",
+    "title": "深靛藍與金屬釦",
+    "image": "assets/looks/workwear-1.webp",
+    "items": {
+      "上身": "厚磅 T",
+      "下身": "靛藍褲",
+      "外套": "深藍丹寧外套",
+      "鞋": "短靴"
+    },
+    "palette": [
+      "#acacac",
+      "#6d6975",
+      "#3f3a50"
+    ],
+    "occasion": "週末與休閒工作室",
+    "brands": [
+      "Carhartt WIP",
+      "BEAMS",
+      "visvim"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/woman-wearing-a-denim-jacket-2343738/",
+      "artist": "Heitor Verdi",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "workwear-2",
+    "direction": "workwear",
+    "title": "疊穿丹寧",
+    "image": "assets/looks/workwear-2.webp",
+    "items": {
+      "上身": "素 T",
+      "下身": "水洗牛仔褲",
+      "外套": "寬版丹寧外套",
+      "鞋": "帆布鞋"
+    },
+    "palette": [
+      "#e6e8f0",
+      "#dde0e8",
+      "#a3aebc"
+    ],
+    "occasion": "週末與休閒工作室",
+    "brands": [
+      "Carhartt WIP",
+      "BEAMS",
+      "visvim"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/man-leaning-back-wearing-jacket-and-jeans-6764034/",
+      "artist": "cottonbro studio",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "workwear-3",
+    "direction": "workwear",
+    "title": "短背心與深色工作外套",
+    "image": "assets/looks/workwear-3.webp",
+    "items": {
+      "上身": "黑背心",
+      "下身": "刷色直筒褲",
+      "外套": "丹寧外套",
+      "鞋": "白球鞋"
+    },
+    "palette": [
+      "#c2bab1",
+      "#ada39b",
+      "#706356"
+    ],
+    "occasion": "週末與休閒工作室",
+    "brands": [
+      "Carhartt WIP",
+      "BEAMS",
+      "visvim"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/brunette-woman-wearing-denim-outfit-19238454/",
+      "artist": "Felix Young",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "street-0",
+    "direction": "street",
+    "title": "背面字樣與深綠色塊",
+    "image": "assets/looks/street-0.webp",
+    "items": {
+      "上身": "墨綠運動上衣",
+      "下身": "黑長褲",
+      "外套": "短版夾克",
+      "鞋": "白球鞋"
+    },
+    "palette": [
+      "#b6c2b8",
+      "#8c8a7c",
+      "#41423b"
+    ],
+    "occasion": "街頭散步與音樂活動",
+    "brands": [
+      "Nike",
+      "Stüssy",
+      "adidas"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/urban-street-scene-with-modern-fashion-35406033/",
+      "artist": "Maksym Parovenko",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "street-1",
+    "direction": "street",
+    "title": "縮短褲長突出鞋型",
+    "image": "assets/looks/street-1.webp",
+    "items": {
+      "上身": "素色衛衣",
+      "下身": "淺藍直筒褲",
+      "外套": "橄欖外套",
+      "鞋": "深色球鞋"
+    },
+    "palette": [
+      "#bcb393",
+      "#a99b7a",
+      "#6c6454"
+    ],
+    "occasion": "街頭散步與音樂活動",
+    "brands": [
+      "Nike",
+      "Stüssy",
+      "adidas"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/man-in-jeans-and-sneakers-posing-near-wall-on-pavement-15694151/",
+      "artist": "Nastasya Banana",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "street-2",
+    "direction": "street",
+    "title": "同色寬鬆輪廓",
+    "image": "assets/looks/street-2.webp",
+    "items": {
+      "上身": "深褐帽 T",
+      "下身": "褐色寬褲",
+      "外套": "教練外套",
+      "鞋": "厚底球鞋"
+    },
+    "palette": [
+      "#efe1c6",
+      "#e3d3b9",
+      "#a08c77"
+    ],
+    "occasion": "街頭散步與音樂活動",
+    "brands": [
+      "Nike",
+      "Stüssy",
+      "adidas"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/casual-urban-outfit-with-graphic-hoodie-29463935/",
+      "artist": "Mustapha Damilola",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "street-3",
+    "direction": "street",
+    "title": "深色褲腳與白鞋",
+    "image": "assets/looks/street-3.webp",
+    "items": {
+      "上身": "黑衛衣",
+      "下身": "深色寬鬆褲",
+      "外套": "短版夾克",
+      "鞋": "白運動鞋"
+    },
+    "palette": [
+      "#525964",
+      "#414852",
+      "#1c1d18"
+    ],
+    "occasion": "街頭散步與音樂活動",
+    "brands": [
+      "Nike",
+      "Stüssy",
+      "adidas"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/close-up-of-man-wearing-jeans-and-sneakers-sitting-on-a-sidewalk-14474099/",
+      "artist": "Marek Mucha",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "gorpcore-0",
+    "direction": "gorpcore",
+    "title": "灰藍防風層",
+    "image": "assets/looks/gorpcore-0.webp",
+    "items": {
+      "上身": "快乾長袖",
+      "下身": "登山褲",
+      "外套": "藍灰連帽外套",
+      "鞋": "越野鞋"
+    },
+    "palette": [
+      "#b9c0c4",
+      "#818a97",
+      "#373c43"
+    ],
+    "occasion": "健行與雨天通勤",
+    "brands": [
+      "Patagonia",
+      "Arc’teryx",
+      "The North Face"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-woman-wearing-hooded-jacket-and-a-backpack-during-a-hike-17492017/",
+      "artist": "Erik Mclean",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "gorpcore-1",
+    "direction": "gorpcore",
+    "title": "紅色殼層",
+    "image": "assets/looks/gorpcore-1.webp",
+    "items": {
+      "上身": "保暖內搭",
+      "下身": "深灰登山褲",
+      "外套": "紅色防風外套",
+      "鞋": "登山靴"
+    },
+    "palette": [
+      "#9bc5ed",
+      "#83a6cc",
+      "#31272c"
+    ],
+    "occasion": "健行與雨天通勤",
+    "brands": [
+      "Patagonia",
+      "Arc’teryx",
+      "The North Face"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/person-in-jacket-with-backpack-standing-on-rocks-16151563/",
+      "artist": "Israel Torres",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "gorpcore-2",
+    "direction": "gorpcore",
+    "title": "橘色岩地穿搭",
+    "image": "assets/looks/gorpcore-2.webp",
+    "items": {
+      "上身": "排汗上衣",
+      "下身": "黑長褲",
+      "外套": "橘紅戶外外套",
+      "鞋": "防滑登山鞋"
+    },
+    "palette": [
+      "#b6baba",
+      "#877d6a",
+      "#593e31"
+    ],
+    "occasion": "健行與雨天通勤",
+    "brands": [
+      "Patagonia",
+      "Arc’teryx",
+      "The North Face"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/woman-hiking-in-rocky-terrain-with-backpack-35822382/",
+      "artist": "Irwan Susanto",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "gorpcore-3",
+    "direction": "gorpcore",
+    "title": "霧綠與岩灰",
+    "image": "assets/looks/gorpcore-3.webp",
+    "items": {
+      "上身": "快乾 T",
+      "下身": "灰色長褲",
+      "外套": "淺綠連帽外套",
+      "鞋": "深色登山鞋"
+    },
+    "palette": [
+      "#e6eeef",
+      "#c9d1d0",
+      "#757972"
+    ],
+    "occasion": "健行與雨天通勤",
+    "brands": [
+      "Patagonia",
+      "Arc’teryx",
+      "The North Face"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-man-wearing-a-jacket-with-backpack-standing-on-the-mountain-12875097/",
+      "artist": "Vlad Bagacian",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "avant-0",
+    "direction": "avant",
+    "title": "長外層與鏤空",
+    "image": "assets/looks/avant-0.webp",
+    "items": {
+      "上身": "黑色短上衣",
+      "下身": "開衩長裙",
+      "外套": "灰黑長外套",
+      "鞋": "厚底靴"
+    },
+    "palette": [
+      "#50859f",
+      "#345876",
+      "#28211b"
+    ],
+    "occasion": "展覽與夜間活動",
+    "brands": [
+      "Maison Margiela",
+      "Rick Owens",
+      "UNDERCOVER"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/chic-futuristic-fashion-street-style-outdoors-28517072/",
+      "artist": "Konstantin Mishchenko",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "avant-1",
+    "direction": "avant",
+    "title": "斜線疊穿",
+    "image": "assets/looks/avant-1.webp",
+    "items": {
+      "上身": "黑白斜襟上衣",
+      "下身": "黑直筒褲",
+      "外套": "無結構背心",
+      "鞋": "黑便鞋"
+    },
+    "palette": [
+      "#534a48",
+      "#0e0f13",
+      "#040406"
+    ],
+    "occasion": "展覽與夜間活動",
+    "brands": [
+      "Maison Margiela",
+      "Rick Owens",
+      "UNDERCOVER"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/fashion-photography-of-man-standing-against-black-background-9759712/",
+      "artist": "Ron Lach",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "avant-2",
+    "direction": "avant",
+    "title": "雕塑式褶襉",
+    "image": "assets/looks/avant-2.webp",
+    "items": {
+      "上身": "結構感上衣",
+      "下身": "褶襉裙",
+      "外套": "短披肩",
+      "鞋": "長靴"
+    },
+    "palette": [
+      "#9f9f9f",
+      "#474747",
+      "#222222"
+    ],
+    "occasion": "展覽與夜間活動",
+    "brands": [
+      "Maison Margiela",
+      "Rick Owens",
+      "UNDERCOVER"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/high-fashion-editorial-with-avant-garde-design-33798228/",
+      "artist": "Vika Glitter",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "avant-3",
+    "direction": "avant",
+    "title": "無肩線黑色輪廓",
+    "image": "assets/looks/avant-3.webp",
+    "items": {
+      "上身": "抹胸上衣",
+      "下身": "黑長褲",
+      "外套": "長版大衣",
+      "鞋": "窄楦皮鞋"
+    },
+    "palette": [
+      "#3a3126",
+      "#17150c",
+      "#15130b"
+    ],
+    "occasion": "展覽與夜間活動",
+    "brands": [
+      "Maison Margiela",
+      "Rick Owens",
+      "UNDERCOVER"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/elegant-model-walking-runway-in-black-outfit-40980496/",
+      "artist": "César O'neill",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "tailored-0",
+    "direction": "tailored",
+    "title": "量身剪裁與肩線",
+    "image": "assets/looks/tailored-0.webp",
+    "items": {
+      "上身": "府綢襯衫",
+      "下身": "深色西裝褲",
+      "外套": "格紋西裝",
+      "鞋": "德比鞋"
+    },
+    "palette": [
+      "#997d5b",
+      "#6e543b",
+      "#32251d"
+    ],
+    "occasion": "辦公與正式聚會",
+    "brands": [
+      "Prada",
+      "The Row",
+      "Thom Browne"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-tailor-and-a-man-wearing-a-checkered-blazer-5264929/",
+      "artist": "Antoni Shkraba",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "tailored-1",
+    "direction": "tailored",
+    "title": "奶白色套裝",
+    "image": "assets/looks/tailored-1.webp",
+    "items": {
+      "上身": "白色細針織",
+      "下身": "白色長褲",
+      "外套": "奶白西裝",
+      "鞋": "便鞋"
+    },
+    "palette": [
+      "#e7e4d7",
+      "#bcb8ac",
+      "#8f847d"
+    ],
+    "occasion": "辦公與正式聚會",
+    "brands": [
+      "Prada",
+      "The Row",
+      "Thom Browne"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/person-wearing-white-blazer-and-trousers-8764428/",
+      "artist": "cottonbro studio",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "tailored-2",
+    "direction": "tailored",
+    "title": "格紋袖口",
+    "image": "assets/looks/tailored-2.webp",
+    "items": {
+      "上身": "白襯衫",
+      "下身": "炭灰打褶褲",
+      "外套": "深色格紋西裝",
+      "鞋": "棕樂福鞋"
+    },
+    "palette": [
+      "#c0b3aa",
+      "#654e40",
+      "#1f1914"
+    ],
+    "occasion": "辦公與正式聚會",
+    "brands": [
+      "Prada",
+      "The Row",
+      "Thom Browne"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-tailor-fitting-a-person-in-a-checkered-blazer-6764919/",
+      "artist": "Tima Miroshnichenko",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "tailored-3",
+    "direction": "tailored",
+    "title": "象牙白與窄翻領",
+    "image": "assets/looks/tailored-3.webp",
+    "items": {
+      "上身": "白色襯衫",
+      "下身": "象牙白直筒褲",
+      "外套": "單排扣西裝",
+      "鞋": "黑皮鞋"
+    },
+    "palette": [
+      "#d7d4d3",
+      "#bdbabc",
+      "#585759"
+    ],
+    "occasion": "辦公與正式聚會",
+    "brands": [
+      "Prada",
+      "The Row",
+      "Thom Browne"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/close-up-shot-of-a-person-wearing-white-blazer-and-white-pants-9634249/",
+      "artist": "cottonbro studio",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "preppy-0",
+    "direction": "preppy",
+    "title": "V 領與對比滾邊",
+    "image": "assets/looks/preppy-0.webp",
+    "items": {
+      "上身": "白襯衫配米色背心",
+      "下身": "深藍長褲",
+      "外套": "海軍藍外套",
+      "鞋": "樂福鞋"
+    },
+    "palette": [
+      "#cac7c0",
+      "#b0a698",
+      "#85796a"
+    ],
+    "occasion": "校園與週末咖啡館",
+    "brands": [
+      "BEAMS",
+      "Ralph Lauren",
+      "Thom Browne"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-man-wearing-a-sweater-vest-over-a-white-dress-shirt-7776749/",
+      "artist": "Mikhail Nilov",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "preppy-1",
+    "direction": "preppy",
+    "title": "針織與襯衫袖口",
+    "image": "assets/looks/preppy-1.webp",
+    "items": {
+      "上身": "白襯衫配針織背心",
+      "下身": "墨藍斜紋褲",
+      "外套": "短大衣",
+      "鞋": "帆船鞋"
+    },
+    "palette": [
+      "#cac7bf",
+      "#b0a698",
+      "#827769"
+    ],
+    "occasion": "校園與週末咖啡館",
+    "brands": [
+      "BEAMS",
+      "Ralph Lauren",
+      "Thom Browne"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-man-wearing-a-sweater-vest-over-a-white-dress-shirt-7776760/",
+      "artist": "Mikhail Nilov",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "preppy-2",
+    "direction": "preppy",
+    "title": "深色背心與丹寧",
+    "image": "assets/looks/preppy-2.webp",
+    "items": {
+      "上身": "淺色襯衫配深色背心",
+      "下身": "牛仔褲",
+      "外套": "開襟外套",
+      "鞋": "球鞋"
+    },
+    "palette": [
+      "#a2b6af",
+      "#98a59b",
+      "#70776e"
+    ],
+    "occasion": "校園與週末咖啡館",
+    "brands": [
+      "BEAMS",
+      "Ralph Lauren",
+      "Thom Browne"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/trendy-young-woman-in-casual-fashion-outfit-31881719/",
+      "artist": "Boko Shots",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  },
+  {
+    "id": "preppy-3",
+    "direction": "preppy",
+    "title": "奶油色細滾邊",
+    "image": "assets/looks/preppy-3.webp",
+    "items": {
+      "上身": "白襯衫配米色背心",
+      "下身": "卡其褲",
+      "外套": "藍色西裝",
+      "鞋": "棕皮鞋"
+    },
+    "palette": [
+      "#c6c1b8",
+      "#9b9591",
+      "#716e6c"
+    ],
+    "occasion": "校園與週末咖啡館",
+    "brands": [
+      "BEAMS",
+      "Ralph Lauren",
+      "Thom Browne"
+    ],
+    "source": {
+      "url": "https://www.pexels.com/photo/a-man-looking-down-while-wearing-a-sweater-vest-8558842/",
+      "artist": "cottonbro studio",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    }
+  }
+]

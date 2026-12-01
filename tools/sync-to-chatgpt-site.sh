@@ -12,7 +12,7 @@ SRC="$TMP/label-atlas-main"
 for f in index.html designers.json; do
   cp "$SRC/$f" "$DEST/$f"
 done
-DIRS="designers care closet data assets/designers assets/care assets/time-machine assets/designers-universe assets/brand-logo assets/motion assets/fit assets/vendor assets/collect"
+DIRS="designers care closet data assets/designers assets/care assets/time-machine assets/designers-universe assets/brand-logo assets/motion assets/fit assets/vendor assets/collect assets/looks"
 for d in $DIRS; do
   mkdir -p "$DEST/$d"
   cp -R "$SRC/$d/." "$DEST/$d/"

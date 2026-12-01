@@ -50,13 +50,21 @@ const vec = st => AXES.map(k => st?.[k] || 0);
 function cos(a, b) { const d = a.reduce((s, x, i) => s + x * b[i], 0), na = Math.hypot(...a), nb = Math.hypot(...b); return na && nb ? d / (na * nb) : 0; }
 
 // Rank directions against a style vector: the closest feel natural, the next ones are a step out.
-export function rankDirections(styles) {
+export function rankDirections(styles, base = {}) {
   const v = vec(styles);
-  return DIRECTIONS.map(d => ({ ...d, sim: cos(v, vec(d.mix)) })).sort((a, b) => b.sim - a.sim);
+  return DIRECTIONS.map(d => ({ ...d, sim: cos(v, vec(d.mix)) + affinity(d,base) })).sort((a, b) => b.sim - a.sim);
 }
 // Pick: 1 natural fit, 1 step out, 1 bolder try.
-export function pickDirections(styles) {
-  const r = rankDirections(styles);
+function affinity(d,base) {
+  if(!base.color || !base.category) return 0;
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const c=rgb(base.color);
+  const delta=Math.min(...d.palette.map(([h])=>Math.hypot(...rgb(h).map((n,i)=>n-c[i]))));
+  const match={shirt:['minimal','preppy','tailored'],hoodie:['street'],jacket:['workwear','gorpcore'],knit:['preppy','layered'],tee:['minimal','street']};
+  return .1*(1-delta/442) + (match[base.category]?.includes(d.id) ? .09 : 0);
+}
+export function pickDirections(styles,base) {
+  const r = rankDirections(styles,base);
   return [
     { ...r[0], tag: '最順手', note: '和你現在的風格最接近，直接加進衣櫃就能搭。' },
     { ...r[2], tag: '跨一步', note: '保留你熟悉的部分，再加一點新元素。' },

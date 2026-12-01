@@ -1,3 +1,4 @@
+import {directionLooks,openSavedLook} from '../assets/looks/lookbook.js';
 import {
   createFitViewer, analyzeFit, normalizeBody, normalizeGarment, DEFAULT_BODY, BODY_PRESETS, GARMENT_TYPES, FIELD_LABELS, SIZE_TEMPLATES, EASE_SCALE,
   estimateBody, recommendSize, parseSizeChart, PREF_LABELS
@@ -221,7 +222,12 @@ function applyFit() {
   const it = fitItem();
   if (it?.color) { viewer?.setFabricColor(it.color); $('#fabric-color').value = it.color; }
   const pair = state.items.find(i => i.id === fit.pairId);
-  viewer?.setLayers(fittable(pair) ? [{ type: pair.type, size: sizeOf(pair), color: pair.color || '#3c4650' }] : []);
+  const counterpart = kindOf(fit.type)==='top' ? 'pants' : 'tee';
+  const basicSize=recommendSize(state.body,counterpart,SIZE_TEMPLATES[counterpart],'regular')?.[0]?.size || 'M';
+  const basic={type:counterpart,size:SIZE_TEMPLATES[counterpart][basicSize] || SIZE_TEMPLATES[counterpart].M,color:counterpart==='tee'?'#f8f6f1':'#45505a'};
+  viewer?.setLayers(fittable(pair) ? [{ type: pair.type, size: sizeOf(pair), color: pair.color || '#3c4650' }] : $('#basic-layer').checked ? [basic] : []);
+  $('#photo-texture').disabled=!it?.crop;
+  viewer?.setPhoto($('#photo-texture').checked && it?.crop ? it.crop : null);
   renderProductRow();
   if (fit.tab === 'compare') renderCompareTable(ct); else renderReport();
 }
@@ -298,6 +304,7 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
 $('#view3d').addEventListener('change', e => { viewer?.setView2D(!e.target.checked); $('#viewer').classList.toggle('is-2d', !e.target.checked); });
 document.querySelectorAll('[data-rot]').forEach(b => b.addEventListener('click', () => { viewer?.rotateBy(+b.dataset.rot * Math.PI / 4); $('#auto-rotate').checked = false; }));
 $('#auto-rotate').addEventListener('change', e => viewer?.setAutoRotate(e.target.checked));
+for(const id of ['#photo-texture','#basic-layer']) $(id).addEventListener('change',applyFit);
 $('#fabric-color').addEventListener('input', e => viewer?.setFabricColor(e.target.value));
 
 // ---------- upload & analysis ----------
@@ -309,11 +316,57 @@ $('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f)
 drop.addEventListener('drop', e => { const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) handleFile(f); });
 $('#try-sample').addEventListener('click', async () => handleFile(await sampleGarment(), '範例襯衫外套'));
 
+const cameraDialog = $('#camera-dialog');
+const cameraVideo = $('#camera-video');
+let cameraSession = 0;
+function stopCamera() {
+  cameraSession++;
+  cameraVideo.srcObject?.getTracks().forEach(track => track.stop());
+  cameraVideo.srcObject = null;
+  $('#take-photo').disabled = true;
+}
+cameraDialog.addEventListener('close', stopCamera);
+window.addEventListener('pagehide', () => { stopCamera(); if (cameraDialog.open) cameraDialog.close(); });
+$('#cancel-camera').onclick = () => cameraDialog.close();
+cameraVideo.onloadeddata = () => { $('#take-photo').disabled = !cameraVideo.videoWidth; };
+$('#open-camera').onclick = async () => {
+  $('#camera-status').textContent = '';
+  if (!navigator.mediaDevices?.getUserMedia) { $('#native-camera').click(); return; }
+  const session = ++cameraSession;
+  cameraDialog.showModal();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
+    if (session !== cameraSession || !cameraDialog.open) { stream.getTracks().forEach(track => track.stop()); return; }
+    cameraVideo.srcObject = stream;
+    await cameraVideo.play();
+  } catch (err) {
+    if (session !== cameraSession || !cameraDialog.open) return;
+    cameraDialog.close();
+    $('#camera-status').textContent = err.name === 'NotAllowedError' ? '請允許使用相機後再試一次，或從下方選擇照片。' : '無法開啟相機，請確認裝置已連接，或從下方選擇照片。';
+  }
+};
+$('#take-photo').onclick = () => {
+  if (!cameraVideo.videoWidth) return;
+  $('#take-photo').disabled = true;
+  const frame = document.createElement('canvas');
+  frame.width = cameraVideo.videoWidth; frame.height = cameraVideo.videoHeight;
+  frame.getContext('2d').drawImage(cameraVideo, 0, 0);
+  cameraDialog.close();
+  frame.toBlob(blob => { if (blob) handleFile(blob); else $('#camera-status').textContent = '照片未能儲存，請重新拍攝。'; }, 'image/jpeg', 0.92);
+};
+$('#native-camera').onchange = e => {
+  const photo = e.target.files[0];
+  if (photo) handleFile(photo);
+  e.target.value = '';
+};
 async function handleFile(blob, sampleName) {
+  const revision = ++photoRevision;
+  cancelAnalysis();
   let img;
   try { img = await loadImage(blob); }
   catch { toast('這張照片無法讀取，請換成 JPG 或 PNG'); return; }
-  Object.assign(cur, { blob, img, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: !!sampleName });
+  if (revision !== photoRevision) return;
+  Object.assign(cur, { crop:null, masked:false, blob, img, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: !!sampleName });
   $('#preview').src = cur.photo; $('#preview').hidden = false;
   $('.drop-empty').hidden = true;
   $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
@@ -324,7 +377,7 @@ async function handleFile(blob, sampleName) {
   if (sampleName) { $('#save-form').name.value = sampleName; cur.category = 'shirt'; }
   renderAnalysis();
   $('#reco-wrap').hidden = false;
-  if (clipLoaded() || localStorage.getItem(LS_AI)) runAI();
+  runAI();
 }
 function loadImage(blob) {
   return new Promise((res, rej) => { const u = typeof blob === 'string' ? blob : URL.createObjectURL(blob); const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
@@ -367,25 +420,44 @@ function overlayImage(img, seg) {
   });
   return c.toDataURL('image/jpeg', 0.86);
 }
-function progressTo(name) {
-  const st = $('#ai-status'), pr = $('#ai-progress');
-  return p => { pr.hidden = false; pr.querySelector('i').style.width = Math.round(p.ratio * 100) + '%'; st.textContent = `下載${name} ${Math.round(p.loaded / 1048576)} / ${Math.round(p.total / 1048576)} MB（只有第一次）`; };
+let photoRevision = 0, analysisWorker, activeRun;
+function cancelAnalysis() {
+  if (activeRun) activeRun.abort();
 }
 async function runAI() {
   if (!cur.blob) return;
+  cancelAnalysis();
+  const controller = new AbortController(); activeRun = controller;
   const btn = $('#ai-run'), st = $('#ai-status'), pr = $('#ai-progress');
   btn.disabled = true; drop.classList.add('scanning');
-  let seg = null, segFailed = false;
+  const slow = setTimeout(() => {
+    if (controller.signal.aborted) return;
+    $('#retry-note').hidden = false; btn.disabled = false; btn.textContent = '重新辨識';
+  }, 45000);
+  $('#retry-note').hidden = true;
+  st.textContent = '下載模型 · 正在連線';
   try {
-    if (!cur.single) {
-      st.textContent = segLoaded() ? '拆解穿搭中…' : '下載穿搭拆解模型中…';
-      try { seg = await segmentOutfit(cur.img, progressTo('穿搭拆解模型')); } catch (err) { console.warn('segmentation', err); segFailed = true; }
-    }
-    pr.hidden = true;
-    const garments = seg ? seg.pieces.filter(p => SLOT_CATEGORIES[p.slot]) : [];
-    if (seg && (garments.length >= 2 || (seg.person && garments.length >= 1 && seg.pieces.length >= 2))) {
-      st.textContent = clipLoaded() ? `找到 ${seg.pieces.length} 件，逐件辨識中…` : '下載風格辨識模型中…';
-      const res = await readOutfit(cur.blob, seg.pieces, progressTo('風格辨識模型'));
+    const answer = await new Promise((resolve,reject) => {
+      const worker = analysisWorker ||= new Worker(new URL('../assets/fit/analysis-worker.js',import.meta.url), {type:'module'});
+      controller.signal.onabort = () => { worker.terminate(); analysisWorker = null; reject(new DOMException('Cancelled','AbortError')); };
+      worker.onerror = e => { worker.terminate(); analysisWorker = null; reject(Error(e.message || '辨識執行緒無法啟動')); };
+      worker.onmessage = ({data}) => {
+        if(data.error) return reject(Error(data.error));
+        if(data.result) return resolve(data.result);
+        if(data.isolated) {
+          const main = data.isolated.find(p=>p.slot==='top') || data.isolated[0];
+          if(main?.colors?.length) {cur.colors=main.colors; cur.color=main.colors[0].hex; cur.masked=true; renderAnalysis();}
+        }
+        const p = data.progress;
+        if(!p) return;
+        pr.hidden = !p.total;
+        if(p.total) pr.querySelector('i').style.width = Math.round(p.ratio*100)+'%';
+        st.textContent = p.stage || (p.ratio>=1 ? '初始化模型 · 已下載 ' : '下載模型 · ') + Math.round(p.loaded/1048576)+' / '+Math.round(p.total/1048576)+' MB';
+      };
+      worker.postMessage({blob:cur.blob,single:cur.single});
+    });
+    const {res,seg,piece} = answer;
+    if (answer.outfit) {
       localStorage.setItem(LS_AI, '1');
       cur.outfit = {
         styles: res.styles, overlay: overlayImage(cur.img, seg),
@@ -394,14 +466,11 @@ async function runAI() {
       cur.styles = { ...res.styles }; cur.ai = null; cur.category = null; cur.material = null;
       $('#preview').src = cur.outfit.overlay;
       const named = cur.outfit.pieces.map(p => p.category ? CATEGORY_LABELS[p.category] : SLOT_LABELS[p.slot]);
-      st.textContent = `拆成 ${named.length} 件：${named.join('、')}。不準的話可以逐件修改。`;
+      st.textContent = `完成 · 拆成 ${named.length} 件：${named.join('、')}。不準的話可以逐件修改。`;
       const nm = $('#save-form').name; if (!nm.value) nm.value = `${new Date().getMonth() + 1}/${new Date().getDate()} 的穿搭`;
     } else {
       // one garment: if the parser isolated it, read the clean cut-out instead of the whole photo
-      const piece = garments.length === 1 ? garments[0] : null;
-      st.textContent = clipLoaded() ? '辨識中…' : '下載風格辨識模型中…';
-      const only = piece && !piece.fixed ? { category: piece.slot === 'bottom' ? ['pants', 'shorts', 'skirt'] : SLOT_CATEGORIES[piece.slot] } : undefined;
-      const res = await classifyImage(piece?.blob || cur.blob, progressTo('風格辨識模型'), only);
+      cur.crop = piece?.crop || null;
       localStorage.setItem(LS_AI, '1');
       cur.outfit = null; cur.ai = res;
       cur.category = piece?.fixed || res.category[0].id;
@@ -409,21 +478,30 @@ async function runAI() {
       cur.material = res.material[0].p > 0.3 ? res.material[0].id : null;
       cur.pattern = res.pattern[0].id;
       if (piece?.colors?.length) { cur.colors = piece.colors; cur.color = piece.colors[0].hex; }
-      $('#preview').src = cur.photo;
-      st.textContent = `AI 判斷：${CATEGORY_LABELS[cur.category]}（${Math.round((res.category.find(c => c.id === cur.category)?.p || 0) * 100)}%）。不準的話可以手動改。${segFailed ? '（穿搭拆解模型沒有載入，先當成單件衣服）' : ''}`;
+      $('#preview').src = cur.crop || cur.photo;
+      st.textContent = `完成 · AI 判斷：${CATEGORY_LABELS[cur.category]}（${Math.round((res.category.find(c => c.id === cur.category)?.p || 0) * 100)}%）。不準的話可以手動改。`;
       const nm = $('#save-form').name; if (!nm.value) nm.value = `${cur.colors[0]?.name || ''}${CATEGORY_LABELS[cur.category]}`;
     }
     btn.textContent = '重新辨識';
     renderAnalysis();
   } catch (err) {
-    console.warn(err);
-    st.textContent = 'AI 模型載入失敗（可能是網路或瀏覽器不支援）。可以先用手動選擇的類別與風格。';
-  } finally { btn.disabled = false; pr.hidden = true; drop.classList.remove('scanning'); }
+    if (controller.signal.aborted) return;
+    console.error('Garment analysis',err);
+    st.textContent = '分析未完成：' + err.message.slice(0,160) + '。請確認連線後重試。';
+    btn.textContent = '重試辨識';
+  } finally {
+    clearTimeout(slow);
+    if (activeRun === controller) {
+      activeRun = null; controller.signal.onabort = null;
+      btn.disabled = false; pr.hidden = true; $('#retry-note').hidden = true; drop.classList.remove('scanning');
+    }
+  }
 }
 $('#ai-run').addEventListener('click', runAI);
 $('#outfit-single').addEventListener('click', () => { cur.single = true; cur.outfit = null; $('#save-form').name.value = ''; runAI(); });
 
 function renderAnalysis() {
+  $('#color-title').textContent = cur.masked ? '衣物遮罩主色' : '初步主色（照片中央偏下）';
   const outfit = !!cur.outfit;
   document.querySelectorAll('#upload .single-only').forEach(el => { el.hidden = outfit || (el.id === 'detail-facet' && !cur.ai); });
   $('#outfit').hidden = !outfit;
@@ -508,7 +586,14 @@ function stylingBase() {
 }
 function renderStyling(shown = []) {
   const base = stylingBase();
-  const dirs = pickDirections(cur.styles || {});
+  const dirs = pickDirections(cur.styles || {},base);
+  const summary=$('#style-summary');
+  summary.hidden=!(cur.ai||cur.outfit);
+  if(!summary.hidden) {
+    const main=cur.outfit?.pieces.find(p=>p.slot==='top') || cur.outfit?.pieces[0] || cur;
+    const facts=[nameColor(base.color),CATEGORY_LABELS[main.category],MATERIAL_LABELS[main.material]||'材質未確認',PATTERN_LABELS[main.pattern]||'圖案未確認','版型鬆緊需量身或尺寸表確認'];
+    summary.innerHTML='<h3>我的穿搭風格</h3><p>'+esc(base.label)+'偏向「'+esc(dirs[0].name)+'」。'+esc(dirs[0].tip)+'</p><small>'+esc(facts.filter(Boolean).join(' · '))+'</small>';
+  }
   $('#styling-sub').textContent = base.outfit ? '依這套穿搭的風格，給你三個方向' : `以${base.label}為主角，給你三個方向`;
   const pairs = colorPairs(base.color);
   $('#pair-colors').innerHTML = `<p class="mini">和${base.outfit ? '主色' : '這件'}好搭的顏色</p><div class="pairs">` + pairs.map(c =>
@@ -528,10 +613,12 @@ function renderStyling(shown = []) {
       <p class="formula">${formula}</p>
       <p class="mini">可以逛的牌子</p>
       <p class="dir-brands">${bs.map(b => `<a href="../?q=${encodeURIComponent(b.name)}">${esc(b.name)}</a>`).join('') || '<span class="hint">書庫載入中</span>'}</p>
+      <div data-looks="${d.id}" hidden></div>
       <p class="dir-tip">💡 ${d.tip}</p>
       <button type="button" class="btn" data-dir="${d.id}">往這個風格推薦品牌</button>
     </article>`;
   }).join('');
+  for(const el of document.querySelectorAll('[data-looks]')) directionLooks(el,el.dataset.looks,base);
 }
 $('#directions').addEventListener('click', e => {
   const b = e.target.closest('[data-dir]'); if (!b) return;
@@ -567,7 +654,7 @@ $('#save-form').addEventListener('submit', async e => {
   const size = (f.size.value || '').trim().toUpperCase();
   const item = {
     id: 'i' + Date.now().toString(36), name: f.name.value.trim() || '未命名衣服', brand: f.brand.value.trim(),
-    category: cur.category, type, size, photo: cur.photo, color: cur.color, colorName: cur.colors.find(c => c.hex === cur.color)?.name,
+    category: cur.category, type, size, crop: cur.crop, photo: cur.photo, color: cur.color, colorName: cur.colors.find(c => c.hex === cur.color)?.name,
     styles: cur.styles, material: cur.material, pattern: cur.pattern, ai: !!cur.ai, created: Date.now()
   };
   if (type) { item.sizes = clone(SIZE_TEMPLATES[type]); if (size && !item.sizes[size]) item.sizes[size] = clone(SIZE_TEMPLATES[type].M); }
@@ -587,7 +674,7 @@ async function saveOutfit(name) {
     const photo = thumb(await loadImage(p.crop), 320);
     const item = {
       id: 'i' + (now + n).toString(36), name: `${nameColor(p.color)}${CATEGORY_LABELS[p.category]}`, brand: (p.brand || '').trim(),
-      category: p.category, type, size, photo, color: p.color, colorName: nameColor(p.color),
+      category: p.category, type, size, photo, crop: photo, color: p.color, colorName: nameColor(p.color),
       styles: p.styles || cur.styles, material: p.material, pattern: p.pattern, ai: true, outfit: oid, created: now
     };
     if (type) { item.sizes = clone(SIZE_TEMPLATES[type]); if (size && !item.sizes[size]) item.sizes[size] = clone(SIZE_TEMPLATES[type].M); }
@@ -656,7 +743,8 @@ $('#wardrobe-grid').addEventListener('click', e => {
     renderWardrobe(); renderGarmentPick();
   }
   if (b.dataset.act === 'reco') {
-    Object.assign(cur, { blob: null, img: null, photo: it.photo, colors: it.color ? [{ hex: it.color, name: it.colorName || '', share: 1 }] : [], color: it.color, category: it.category, styles: { ...it.styles }, material: it.material, pattern: it.pattern, ai: null, outfit: null });
+    if (revision !== photoRevision) return;
+  Object.assign(cur, { crop:null, masked:false, blob: null, img: null, photo: it.photo, colors: it.color ? [{ hex: it.color, name: it.colorName || '', share: 1 }] : [], color: it.color, category: it.category, styles: { ...it.styles }, material: it.material, pattern: it.pattern, ai: null, outfit: null });
     $('#preview').src = it.photo; $('#preview').hidden = false; $('.drop-empty').hidden = true; $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
     $('#reco-wrap').hidden = false; renderAnalysis(); $('#upload').scrollIntoView({ behavior: 'smooth' });
   }
@@ -722,3 +810,6 @@ renderGarmentPick();
 viewer?.setBody(viewBody());
 refreshRecommendation(true);
 if (location.hash === '#fitting' && state.items[0]?.type) { if (!(state.items[0].outfit && wearOutfit(state.items[0].outfit))) loadItemIntoFit(state.items[0].id); }
+
+const lookId=new URL(location.href).searchParams.get('look');
+if(lookId) openSavedLook(lookId).catch(console.warn);

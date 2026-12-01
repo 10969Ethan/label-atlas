@@ -43,6 +43,17 @@ export const PATTERN_LABELS = { solid: '素色', stripe: '條紋', check: '格�
 
 const GROUPS = { category: CATEGORY_PROMPTS, style: STYLE_PROMPTS, material: MATERIAL_PROMPTS, pattern: PATTERN_PROMPTS };
 
+async function loadOnDevice(factory, progress_callback, report) {
+  const gpu = await navigator.gpu?.requestAdapter?.().catch(() => null);
+  for (const device of gpu ? ['webgpu', 'wasm'] : ['wasm']) {
+    report?.({stage: '初始化模型 · ' + device.toUpperCase()});
+    try { return await factory({device, dtype: 'q8', progress_callback}); }
+    catch (error) {
+      if (device === 'wasm') throw error;
+      console.warn('WebGPU initialization failed, retrying with WASM', error);
+    }
+  }
+}
 let loading = null;
 export function clipLoaded() { return !!(loading && loading.done); }
 
@@ -61,25 +72,29 @@ export function loadClip(onProgress) {
         onProgress?.({ loaded, total, ratio: total ? loaded / total : 0 });
       }
     };
-    const [processor, vision, tokenizer, text] = await Promise.all([
-      T.AutoProcessor.from_pretrained(MODEL),
-      T.CLIPVisionModelWithProjection.from_pretrained(MODEL, { dtype: 'q8', progress_callback }),
-      T.AutoTokenizer.from_pretrained(MODEL),
-      T.CLIPTextModelWithProjection.from_pretrained(MODEL, { dtype: 'q8', progress_callback })
-    ]);
-    // embed every prompt once; average the prompts that describe the same label
+    const processor = await T.AutoProcessor.from_pretrained(MODEL);
+    const tokenizer = await T.AutoTokenizer.from_pretrained(MODEL);
+    const vision = await loadOnDevice(opts => T.CLIPVisionModelWithProjection.from_pretrained(MODEL, opts), progress_callback, onProgress);
+    const text = await loadOnDevice(opts => T.CLIPTextModelWithProjection.from_pretrained(MODEL, opts), progress_callback, onProgress);
     const flat = [];
     for (const [group, labels] of Object.entries(GROUPS))
-      for (const [label, prompts] of Object.entries(labels)) prompts.forEach(p => flat.push({ group, label, p }));
-    const inputs = tokenizer(flat.map(f => f.p), { padding: true, truncation: true });
-    const { text_embeds } = await text(inputs);
-    const dim = text_embeds.dims[1], data = text_embeds.data;
+      for (const [label, prompts] of Object.entries(labels))
+        prompts.forEach(p => flat.push({ group, label, p }));
     const emb = {};
-    flat.forEach((f, i) => {
-      const v = normalize(Array.from(data.subarray(i * dim, (i + 1) * dim)));
-      const key = f.group + ':' + f.label;
-      emb[key] = emb[key] ? emb[key].map((x, j) => x + v[j]) : v;
-    });
+    try {
+      for (let i = 0; i < flat.length; i += 4) {
+        const batch = flat.slice(i, i + 4);
+        onProgress?.({stage: '初始化風格詞彙 ' + (i + 1) + ' / ' + flat.length});
+        const { text_embeds } = await text(tokenizer(batch.map(f => f.p), { padding: true, truncation: true }));
+        const dim = text_embeds.dims[1];
+        batch.forEach((f, j) => {
+          const v = normalize(Array.from(text_embeds.data.subarray(j * dim, (j + 1) * dim)));
+          const key = f.group + ':' + f.label;
+          emb[key] = emb[key] ? emb[key].map((x, k) => x + v[k]) : v;
+        });
+        text_embeds.dispose?.();
+      }
+    } finally { await text.dispose?.(); }
     const labelEmb = {};
     for (const group of Object.keys(GROUPS)) labelEmb[group] = Object.keys(GROUPS[group]).map(label => ({ label, v: normalize(emb[group + ':' + label]) }));
     loading.done = true;
@@ -139,9 +154,7 @@ export function loadSegmenter(onProgress) {
     const T = await import(TF_URL);
     T.env.allowLocalModels = false;
     const progress_callback = p => { if (p.status === 'progress' && p.total) onProgress?.({ loaded: p.loaded, total: p.total, ratio: p.loaded / p.total }); };
-    let seg;
-    try { seg = await T.pipeline('image-segmentation', SEG_MODEL, { dtype: 'q8', progress_callback }); }
-    catch { seg = await T.pipeline('image-segmentation', SEG_MODEL, { dtype: 'fp32', progress_callback }); }
+    const seg = await loadOnDevice(opts => T.pipeline('image-segmentation', SEG_MODEL, opts), progress_callback, onProgress);
     segLoading.done = true;
     return { T, seg };
   })();
@@ -152,13 +165,14 @@ export function loadSegmenter(onProgress) {
 // img: HTMLImageElement. Returns { person, pieces: [{slot, box, crop (dataURL), blob, colors, area, mask}] , width, height }
 export async function segmentOutfit(img, onProgress) {
   const { T, seg } = await loadSegmenter(onProgress);
-  const S = 640, r = Math.min(1, S / Math.max(img.width, img.height));
-  const W = Math.round(img.width * r), H = Math.round(img.height * r);
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+  onProgress?.({stage: '拆解中 · 尋找衣物輪廓'});
+  const r = Math.min(1, 640 / Math.max(img.width, img.height));
+  const W = Math.max(1, Math.round(img.width * r)), H = Math.max(1, Math.round(img.height * r));
+  const c = new OffscreenCanvas(W, H);
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0, W, H);
   const pixels = x.getImageData(0, 0, W, H).data;
-  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
-  const out = await seg(await T.RawImage.fromBlob(blob));
+  const out = await seg(await T.RawImage.fromBlob(await c.convertToBlob()));
   // merge masks per slot
   const slots = {}; let personPx = 0;
   for (const o of out) {
@@ -185,7 +199,7 @@ export async function segmentOutfit(img, onProgress) {
     x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
     const cw = x1 - x0 + 1, chh = y1 - y0 + 1;
     // the piece on a white ground, so CLIP and the colour reader only see this garment
-    const cc = document.createElement('canvas'); cc.width = cw; cc.height = chh;
+    const cc = new OffscreenCanvas(cw, chh);
     const cx = cc.getContext('2d'); const id = cx.createImageData(cw, chh);
     const sample = [];
     for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++) {
@@ -194,9 +208,9 @@ export async function segmentOutfit(img, onProgress) {
       if (on && (i + j) % 2 === 0) sample.push([pixels[si * 4], pixels[si * 4 + 1], pixels[si * 4 + 2]]);
     }
     cx.putImageData(id, 0, 0);
-    const pblob = await new Promise(res => cc.toBlob(res, 'image/jpeg', 0.9));
+    const pblob = await cc.convertToBlob({type:'image/jpeg',quality:.9});
     pieces.push({
-      slot, labels, area, box: [x0 / W, y0 / H, cw / W, chh / H], blob: pblob, crop: cc.toDataURL('image/jpeg', 0.82),
+      slot, labels, area, box: [x0 / W, y0 / H, cw / W, chh / H], blob: pblob, crop: new FileReaderSync().readAsDataURL(pblob),
       colors: kmeansColors(sample), mask, fixed: labels.includes('skirt') ? 'skirt' : labels.includes('dress') ? 'dress' : null
     });
   }
@@ -208,13 +222,15 @@ export async function segmentOutfit(img, onProgress) {
 // Run CLIP on every piece. Returns pieces with category / material / pattern filled in, and
 // the style of the whole outfit (from the full photo).
 export async function readOutfit(fullBlob, pieces, onProgress) {
-  const { img: whole, labelEmb } = await embedImage(fullBlob, onProgress);
-  const styles = scoreGroups(whole, labelEmb).style;
+  const styles = {}; let area = 0;
   for (const p of pieces) {
     const cats = p.fixed ? [p.fixed] : SLOT_CATEGORIES[p.slot];
     if (!cats) { p.category = null; continue; }
-    const { img } = await embedImage(p.blob);
+    const { img, labelEmb } = await embedImage(p.blob, onProgress);
+    onProgress?.({stage: '逐件辨識 · ' + SLOT_LABELS[p.slot]});
     const r = scoreGroups(img, labelEmb, { category: p.slot === 'bottom' && !p.fixed ? ['pants', 'shorts'] : cats });
+    for (const {id,p:weight} of r.style) styles[id] = (styles[id] || 0) + weight * p.area;
+    area += p.area;
     p.ai = r;
     p.category = r.category[0].id;
     p.material = r.material[0].p > 0.3 ? r.material[0].id : null;
@@ -223,7 +239,7 @@ export async function readOutfit(fullBlob, pieces, onProgress) {
     // an open jacket over a tee is still "outerwear": remember the runner-up as the inner layer
     if (p.slot === 'top' && ['jacket', 'coat'].includes(p.category)) { const inner = r.category.find(c => ['tee', 'shirt', 'knit', 'hoodie'].includes(c.id)); if (inner && inner.p > 0.18) p.inner = inner.id; }
   }
-  return { styles: Object.fromEntries(styles.map(x => [x.id, x.p])), pieces };
+  return { styles: Object.fromEntries(Object.entries(styles).map(([k,v]) => [k,v/(area||1)])), pieces };
 }
 
 function kmeansColors(sample, k = 3) {
@@ -262,24 +278,17 @@ export function nameColor(hex) {
 export async function dominantColors(img, k = 4) {
   const c = document.createElement('canvas'); const S = 96;
   const ratio = img.width / img.height;
-  c.width = ratio >= 1 ? S : Math.round(S * ratio); c.height = ratio >= 1 ? Math.round(S / ratio) : S;
+  c.width = ratio >= 1 ? S : Math.max(1, Math.round(S * ratio)); c.height = ratio >= 1 ? Math.max(1, Math.round(S / ratio)) : S;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height);
   const { data } = x.getImageData(0, 0, c.width, c.height);
   const W = c.width, H = c.height;
-  const edge = [];
-  for (let i = 0; i < W; i++) { edge.push(px(i, 0), px(i, H - 1)); }
-  for (let j = 0; j < H; j++) { edge.push(px(0, j), px(W - 1, j)); }
-  function px(i, j) { const o = (j * W + i) * 4; return [data[o], data[o + 1], data[o + 2], data[o + 3]]; }
-  const bg = edge.reduce((s, p) => [s[0] + p[0], s[1] + p[1], s[2] + p[2]], [0, 0, 0]).map(v => v / edge.length);
-  const pts = [];
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const p = px(i, j); if (p[3] < 128) continue;
-    const dbg = Math.hypot(p[0] - bg[0], p[1] - bg[1], p[2] - bg[2]);
-    if (dbg < 28) continue;
-    const dx = (i / W - 0.5), dy = (j / H - 0.5);
-    pts.push({ p, w: 1.4 - Math.hypot(dx, dy) * 1.6 });
-  }
-  const sample = pts.length > 200 ? pts : (() => { const all = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) all.push({ p: px(i, j), w: 1 }); return all; })();
+  const sample = [];
+  for(let j=Math.floor(H*.43); j<Math.ceil(H*.76); j++)
+    for(let i=Math.floor(W*.33); i<Math.ceil(W*.67); i++) {
+      const o=(j*W+i)*4;
+      if(data[o+3]>127) sample.push({p:Array.from(data.slice(o,o+3)),w:1});
+    }
+  if (!sample.length) return [];
   let cents = Array.from({ length: k }, (_, n) => sample[Math.floor((n + 0.5) * sample.length / k)].p.slice(0, 3));
   let counts = [];
   for (let it = 0; it < 10; it++) {

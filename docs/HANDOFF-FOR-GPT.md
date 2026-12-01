@@ -126,3 +126,23 @@ Floating cloth-bound books drift slowly in a starry deep-space scene around a ri
 ```
 
 注意：提示詞刻意避免真實人物、品牌標誌與特定設計師的作品。
+
+## 第四輪
+
+前端加入 analysis-worker.js，SegFormer 與 CLIP 在 Worker 執行，支援 WebGPU 初始化及 WASM 回退。CLIP 文字分批編碼，超過 45 秒提供重新辨識。重新選照片會取消舊工作。衣物分割成功後以遮罩內像素取色，初步顏色採中央偏下區域。錯誤會顯示於畫面與 console。
+
+新增 data/style-looks.json 與 assets/looks/，共八方向、32 張 Pexels 照片。各卡片顯示攝影者、原頁與授權連結，提供搭配建議、品牌入口和 type=look 收藏。照片為風格參考，建議購買品牌並非照片中的品牌鑑定。品牌研究書會顯示相符穿搭。
+
+保留拍照分析入口。3D 新增 garment-details.js、領片、門襟鈕扣、袖口與口袋等結構，支援前面照片投影、基本配搭開關。通用尺寸為示意參考，正式商品尺寸應由使用者提供。
+
+同步清單已加入 assets/looks。部署需要提供 .webp image/webp、.js text/javascript、.bin application/octet-stream，並包含 analysis-worker.js 與 garment-details.js。Worker 必須同源，模型下載需允許 Hugging Face、jsDelivr。維持 github.io 靜態與伺服器版本的雙模式。
+
+檢查所有 classic script 的全域與區塊函式宣告，亦包含 GPT 自行增加的程式。此次掃描七段 script、108 個宣告，無重複；tmSearch 與 tmRender 使用獨立名稱。
+
+驗證記錄
+- 使用固定分割遮罩與 CLIP 測試上傳、白衣取色、穿搭摘要、放大、收藏、品牌跳轉，均通過。
+- API 測試使用攔截回應，Nike query URL、Enter、衣櫃品牌連結均發出正確請求並開研究書。
+- 真實 WASM 模型成功完成下載、初始化、分割與分類。合成白衣測試圖被判成針織且信心18%，識別準確度仍需真實照片評估。
+- 178cm/70kg 男性與160cm/50kg 女性，六衣型正側背共36張測試截圖完成。另量測177cm M襯衫中心下襬75.42cm，HPS減72cm目標76.33cm，差0.91cm。
+- 攝影來源逐張列於 data/style-looks.json。前側照片投影與服裝細節為視覺示意，無布料物理模擬。
+- GPU硬體路徑、手機相機和各種人體姿態的穿模仍需實機補測。
