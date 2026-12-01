@@ -18,7 +18,7 @@
 ## 頁面
 - `/`：首頁（品牌圖書館、時光機、服裝歷史、小辭典）
 - `/designers/`：設計師宇宙書庫，91 位設計師的人物誌、職涯經歷與聯名合作
-- `/closet/`：我的衣櫃與 3D 試穿間（上傳衣服→瀏覽器內 CLIP 辨識→推薦相似品牌；身形與尺寸紀錄；參數化 3D 人台比較 S–XL）
+- `/closet/`：我的衣櫃與 3D 試穿間（上傳單件或整身穿搭照→瀏覽器內服裝分割＋CLIP 逐件辨識→推薦相似品牌；整套存進衣櫃；身形與尺寸紀錄；依身高與量身數字生成的真人比例 3D 人台，上衣＋褲子一起試穿、比較 S–XL）
 - `/care/`：洗滌保養（洗標解讀、材質保養、去漬速查、洗衣步驟、晾曬熨燙收納、課堂測驗）
 - 交給 GPT 同步到 chatgpt.site：見 `docs/HANDOFF-FOR-GPT.md`（含 Grok 影片提示詞）
 
@@ -43,8 +43,10 @@ GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡�
 
 ## 動態效果與試穿間
 - `assets/motion/`：全站共用動態層（捲動淡入、標題遮罩、圖片展開、捲動進度線、游標、跨頁轉場）。`prefers-reduced-motion` 時全部關閉。首頁的「向下捲動以旋轉」區塊（`#fitting-room`）也在這裡驅動。
-- `assets/fit/fit3d.js`：依身形數字生成人台、依尺寸表（平量）生成衣服，計算鬆份並畫熱圖。也包含身高體重估算身形（`estimateBody`）、尺寸推薦（`recommendSize`，合身／標準／寬鬆，會辨識寬鬆版型設計）、貼上尺寸表解析（`parseSizeChart`，自動判斷一圈或平量、支援腰圍拉伸）。是示意，不是布料模擬。
-- `assets/fit/vision.js`：照片主色（k-means）＋ CLIP zero-shot（transformers.js，模型在使用者瀏覽器下載與執行，第一次約 150 MB）。
+- `assets/fit/sdf-body.js`：用距離場（SDF）雕出人體（軀幹斷面表、手臂、腿、頭、手腳）與衣服（上衣：肩線、落肩、下垂袖、下襬皺褶；褲子：褲襠、褲頭、直落褲管、褲長堆積），再用 surface nets 產生網格。`mesh-worker.js`／`mesh-jobs.js` 在 Web Worker 裡建網格。
+- `assets/fit/fit3d.js`：3D 檢視器（`setBody` 可帶 `sex`、`setGarment`、`setLayers` 整套穿、`setCompare`、熱圖），以及鬆份計算、也包含身高體重估算身形（`estimateBody`）、尺寸推薦（`recommendSize`，合身／標準／寬鬆，會辨識寬鬆版型設計）、貼上尺寸表解析（`parseSizeChart`，自動判斷一圈或平量、支援腰圍拉伸）。是示意，不是布料模擬。
+- `assets/fit/vision.js`：照片主色（k-means）＋ CLIP zero-shot；整身照先用 SegFormer 服裝分割（Xenova/segformer_b2_clothes，約 30 MB）拆成上身／下身／鞋／包，再逐件辨識（transformers.js，模型在使用者瀏覽器下載與執行，第一次合計約 180 MB）。
+- 品牌搜尋：結果快取在 localStorage（`la-research-cache-v1`，7 天），滑鼠停在書封就預抓；伺服器端加速見 `docs/SEARCH-SPEED-FOR-CODEX.md`。
 - `assets/vendor/three-bundle.min.js`：three.js r187 + OrbitControls（MIT）。
 - `data/brands.json`：推薦用的品牌標籤，由 `python3 tools/extract_brands.py` 從 `index.html` 的 `libraryBooks` 產生；新增品牌後重跑。
 - 衣櫃、身形與尺寸表都只存在瀏覽器 localStorage，可在頁面上匯出／匯入 JSON。

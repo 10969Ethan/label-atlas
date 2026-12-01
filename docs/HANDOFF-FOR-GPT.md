@@ -2,7 +2,9 @@
 
 把「交接指令」整段貼給 chatgpt.site 版 LABEL ATLAS 的 Codex 對話。它會先理解 GitHub 版做了哪些修改，再把修改同步到 chatgpt.site。只想省點數、直接覆蓋檔案的話，用 `docs/CODEX-SHORT-PROMPT.md`。
 
-最後更新：2026-12-01（第二輪：我的衣櫃 3D 試穿間、全站動態效果、全站收藏、兩支新影片）
+最後更新：2026-12-01（第三輪：真人比例 3D 人台、整身穿搭拆解、品牌搜尋加速；第二輪：我的衣櫃 3D 試穿間、全站動態效果、全站收藏、兩支新影片）
+
+伺服器端的搜尋加速（要改 /api/search）另外寫在 `docs/SEARCH-SPEED-FOR-CODEX.md`，那份需要 Codex 改伺服器程式，和這份「只覆蓋前端」的交接分開。
 
 ---
 
@@ -49,6 +51,23 @@ D. 影片
    - 設計師頁標題下方換成 assets/designers-universe/universe-journey-loop.mp4（封面 universe-journey-loop.jpg）。
 E. index.html、care/index.html、designers/index.html 都多載入了 assets/motion 與 assets/collect 的 css／js；導覽列加「我的衣櫃」。
 F. data/brands.json：123 個品牌的地區與風格標籤，給衣櫃推薦用（由 index.html 的 libraryBooks 產生）。
+
+━━━━━━━━━━━━━━━━━━
+三之二、第三輪（2026-12-01 下午）
+━━━━━━━━━━━━━━━━━━
+G. 3D 人台改成真人比例（assets/fit/）
+   - 新增 sdf-body.js（用距離場雕出人體與衣服）、mesh-jobs.js、mesh-worker.js（在 Web Worker 裡產生網格，頁面不會卡）。fit3d.js 的 createFitViewer 改用它們，原本的 API（setBody、setGarment、setCompare、setMode…）不變，另外新增 setLayers()（上衣＋褲子整套穿）。
+   - 人台依身高、胸腰臀、肩寬、腿長、手臂長生成；身高 178 就真的是 178 的比例。男女體型不同（setBody 可帶 sex: 'm' | 'f'）。
+   - 褲子有褲襠、褲頭、直落的褲管與褲長堆積；上衣有肩線、落肩、下垂的袖子和下襬皺褶。
+   - mesh-worker.js 是 ES module worker（new Worker(url, {type:'module'})），伺服器要用 JavaScript 的 MIME 類型提供 .js 檔（一般預設就是）。
+H. 整身穿搭拆解（closet/）
+   - vision.js 新增 segmentOutfit / readOutfit：先用 SegFormer 服裝分割模型（Xenova/segformer_b2_clothes，約 30 MB，同樣從 huggingface.co 下載並快取）把照片拆成上身、下身、洋裝、鞋子、包包、帽子、圍巾，再逐件用 CLIP 判斷類別、顏色、材質。
+   - 衣櫃頁：整身照會顯示「穿搭拆解」，每件可改類別、顏色、尺寸、品牌，勾選後整套存進衣櫃（localStorage la-closet-v1 多了 outfits 陣列）；試穿間多了「一起穿」，可以把褲子和上衣一起穿到 3D 人台上。
+I. 品牌搜尋加速（index.html，前端部分）
+   - 研究結果存在瀏覽器 localStorage['la-research-cache-v1']（7 天、最多 24 筆），讀過的品牌再開是瞬間；「更新資料」按鈕仍會強制重抓。
+   - 滑鼠停在書封 0.22 秒就先開始查（每次瀏覽最多預抓 8 本），點下去時多半已經查到一半；同一個品牌同時只會發一個請求。
+   - 書打開時立刻開始查（原本會先等翻頁動畫 0.7 秒），有站內人物誌的品牌會先顯示人物誌摘要。
+   - 只動前端；/api/search 本身的速度要改伺服器，見 docs/SEARCH-SPEED-FOR-CODEX.md。
 
 ━━━━━━━━━━━━━━━━━━
 四、請你做的事

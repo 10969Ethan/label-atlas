@@ -92,19 +92,155 @@ export function loadClip(onProgress) {
 function normalize(v) { const n = Math.hypot(...v) || 1; return v.map(x => x / n); }
 function softmax(xs) { const m = Math.max(...xs); const e = xs.map(x => Math.exp(x - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(x => x / s); }
 
-export async function classifyImage(blob, onProgress) {
+async function embedImage(blob, onProgress) {
   const { T, processor, vision, labelEmb } = await loadClip(onProgress);
   const image = await T.RawImage.fromBlob(blob);
   const inputs = await processor(image);
   const { image_embeds } = await vision(inputs);
-  const img = normalize(Array.from(image_embeds.data));
+  return { img: normalize(Array.from(image_embeds.data)), labelEmb };
+}
+function scoreGroups(img, labelEmb, only = {}) {
   const out = {};
-  for (const [group, list] of Object.entries(labelEmb)) {
+  for (const [group, all] of Object.entries(labelEmb)) {
+    const list = only[group] ? all.filter(x => only[group].includes(x.label)) : all;
     const logits = list.map(({ v }) => 100 * v.reduce((s, x, i) => s + x * img[i], 0));
     const probs = softmax(logits);
     out[group] = list.map(({ label }, i) => ({ id: label, p: probs[i] })).sort((a, b) => b.p - a.p);
   }
   return out;
+}
+// only: optional { category: ['tee', 'shirt', …] } to restrict a group to some labels
+export async function classifyImage(blob, onProgress, only) {
+  const { img, labelEmb } = await embedImage(blob, onProgress);
+  return scoreGroups(img, labelEmb, only);
+}
+
+// --- whole-outfit reading ----------------------------------------------------
+// A clothes-parsing model (SegFormer trained on ATR) finds each garment on a person;
+// every piece is then cropped and read by CLIP on its own.
+const SEG_MODEL = 'Xenova/segformer_b2_clothes';
+export const SLOT_LABELS = { top: '上身', outer: '外套', bottom: '下身', dress: '洋裝', shoes: '鞋子', bag: '包款', hat: '帽子', scarf: '圍巾' };
+export const SLOT_CATEGORIES = {
+  top: ['tee', 'shirt', 'jacket', 'coat', 'hoodie', 'knit'],
+  bottom: ['pants', 'shorts', 'skirt'],
+  dress: ['dress'], shoes: ['shoes'], bag: ['bag'], hat: null, scarf: null
+};
+const SEG_SLOTS = {
+  'upper-clothes': 'top', 'upper clothes': 'top', pants: 'bottom', skirt: 'bottom', dress: 'dress',
+  'left-shoe': 'shoes', 'right-shoe': 'shoes', 'left shoe': 'shoes', 'right shoe': 'shoes', bag: 'bag', hat: 'hat', scarf: 'scarf'
+};
+const PERSON_PARTS = ['face', 'hair', 'left-arm', 'right-arm', 'left-leg', 'right-leg', 'left arm', 'right arm', 'left leg', 'right leg'];
+let segLoading = null;
+export function segLoaded() { return !!(segLoading && segLoading.done); }
+export function loadSegmenter(onProgress) {
+  if (segLoading) return segLoading.promise;
+  segLoading = { done: false };
+  segLoading.promise = (async () => {
+    const T = await import(TF_URL);
+    T.env.allowLocalModels = false;
+    const progress_callback = p => { if (p.status === 'progress' && p.total) onProgress?.({ loaded: p.loaded, total: p.total, ratio: p.loaded / p.total }); };
+    let seg;
+    try { seg = await T.pipeline('image-segmentation', SEG_MODEL, { dtype: 'q8', progress_callback }); }
+    catch { seg = await T.pipeline('image-segmentation', SEG_MODEL, { dtype: 'fp32', progress_callback }); }
+    segLoading.done = true;
+    return { T, seg };
+  })();
+  segLoading.promise.catch(() => { segLoading = null; });
+  return segLoading.promise;
+}
+
+// img: HTMLImageElement. Returns { person, pieces: [{slot, box, crop (dataURL), blob, colors, area, mask}] , width, height }
+export async function segmentOutfit(img, onProgress) {
+  const { T, seg } = await loadSegmenter(onProgress);
+  const S = 640, r = Math.min(1, S / Math.max(img.width, img.height));
+  const W = Math.round(img.width * r), H = Math.round(img.height * r);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+  const pixels = x.getImageData(0, 0, W, H).data;
+  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+  const out = await seg(await T.RawImage.fromBlob(blob));
+  // merge masks per slot
+  const slots = {}; let personPx = 0;
+  for (const o of out) {
+    const label = String(o.label || '').toLowerCase();
+    const m = o.mask; if (!m) continue;
+    const data = m.data, mw = m.width, mh = m.height, ch = m.channels || 1;
+    const count = () => { let n = 0; for (let i = 0; i < data.length; i += ch) if (data[i] > 127) n++; return n; };
+    if (PERSON_PARTS.includes(label)) { personPx += count(); continue; }
+    const slot = SEG_SLOTS[label]; if (!slot) continue;
+    const mask = slots[slot]?.mask || new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const mi = (Math.min(mh - 1, Math.floor(j * mh / H)) * mw + Math.min(mw - 1, Math.floor(i * mw / W))) * ch;
+      if (data[mi] > 127) mask[j * W + i] = 1;
+    }
+    slots[slot] = { mask, labels: [...(slots[slot]?.labels || []), label] };
+  }
+  const pieces = [];
+  for (const [slot, { mask, labels }] of Object.entries(slots)) {
+    let n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (mask[j * W + i]) { n++; if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    const area = n / (W * H);
+    if (area < (slot === 'shoes' || slot === 'hat' ? 0.004 : 0.012)) continue;
+    const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.06);
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+    const cw = x1 - x0 + 1, chh = y1 - y0 + 1;
+    // the piece on a white ground, so CLIP and the colour reader only see this garment
+    const cc = document.createElement('canvas'); cc.width = cw; cc.height = chh;
+    const cx = cc.getContext('2d'); const id = cx.createImageData(cw, chh);
+    const sample = [];
+    for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++) {
+      const si = ((y0 + j) * W + (x0 + i)), di = (j * cw + i) * 4, on = mask[si];
+      id.data[di] = on ? pixels[si * 4] : 255; id.data[di + 1] = on ? pixels[si * 4 + 1] : 255; id.data[di + 2] = on ? pixels[si * 4 + 2] : 255; id.data[di + 3] = 255;
+      if (on && (i + j) % 2 === 0) sample.push([pixels[si * 4], pixels[si * 4 + 1], pixels[si * 4 + 2]]);
+    }
+    cx.putImageData(id, 0, 0);
+    const pblob = await new Promise(res => cc.toBlob(res, 'image/jpeg', 0.9));
+    pieces.push({
+      slot, labels, area, box: [x0 / W, y0 / H, cw / W, chh / H], blob: pblob, crop: cc.toDataURL('image/jpeg', 0.82),
+      colors: kmeansColors(sample), mask, fixed: labels.includes('skirt') ? 'skirt' : labels.includes('dress') ? 'dress' : null
+    });
+  }
+  const order = ['hat', 'scarf', 'top', 'dress', 'bottom', 'shoes', 'bag'];
+  pieces.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
+  return { person: personPx / (W * H) > 0.01, pieces, width: W, height: H };
+}
+
+// Run CLIP on every piece. Returns pieces with category / material / pattern filled in, and
+// the style of the whole outfit (from the full photo).
+export async function readOutfit(fullBlob, pieces, onProgress) {
+  const { img: whole, labelEmb } = await embedImage(fullBlob, onProgress);
+  const styles = scoreGroups(whole, labelEmb).style;
+  for (const p of pieces) {
+    const cats = p.fixed ? [p.fixed] : SLOT_CATEGORIES[p.slot];
+    if (!cats) { p.category = null; continue; }
+    const { img } = await embedImage(p.blob);
+    const r = scoreGroups(img, labelEmb, { category: p.slot === 'bottom' && !p.fixed ? ['pants', 'shorts'] : cats });
+    p.ai = r;
+    p.category = r.category[0].id;
+    p.material = r.material[0].p > 0.3 ? r.material[0].id : null;
+    p.pattern = r.pattern[0].id;
+    p.styles = Object.fromEntries(r.style.map(x => [x.id, x.p]));
+    // an open jacket over a tee is still "outerwear": remember the runner-up as the inner layer
+    if (p.slot === 'top' && ['jacket', 'coat'].includes(p.category)) { const inner = r.category.find(c => ['tee', 'shirt', 'knit', 'hoodie'].includes(c.id)); if (inner && inner.p > 0.18) p.inner = inner.id; }
+  }
+  return { styles: Object.fromEntries(styles.map(x => [x.id, x.p])), pieces };
+}
+
+function kmeansColors(sample, k = 3) {
+  if (sample.length < 20) return [];
+  let cents = Array.from({ length: k }, (_, n) => sample[Math.floor((n + 0.5) * sample.length / k)].slice());
+  let counts = [];
+  for (let it = 0; it < 10; it++) {
+    const sum = cents.map(() => [0, 0, 0]); counts = cents.map(() => 0);
+    for (const p of sample) {
+      let bi = 0, bd = Infinity;
+      cents.forEach((cc, n) => { const d = (p[0] - cc[0]) ** 2 + (p[1] - cc[1]) ** 2 + (p[2] - cc[2]) ** 2; if (d < bd) { bd = d; bi = n; } });
+      sum[bi][0] += p[0]; sum[bi][1] += p[1]; sum[bi][2] += p[2]; counts[bi]++;
+    }
+    cents = cents.map((cc, n) => counts[n] ? sum[n].map(v => v / counts[n]) : cc);
+  }
+  const total = counts.reduce((a, b) => a + b, 0) || 1;
+  return cents.map((cc, n) => ({ hex: rgbToHex(cc), share: counts[n] / total })).filter(c => c.share > 0.08).sort((a, b) => b.share - a.share).map(c => ({ ...c, name: nameColor(c.hex) }));
 }
 
 // --- colour --------------------------------------------------------------

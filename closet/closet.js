@@ -3,7 +3,8 @@ import {
   estimateBody, recommendSize, parseSizeChart, PREF_LABELS
 } from '../assets/fit/fit3d.js';
 import {
-  loadClip, classifyImage, clipLoaded, dominantColors, recommendBrands,
+  classifyImage, clipLoaded, dominantColors, recommendBrands, nameColor,
+  segLoaded, segmentOutfit, readOutfit, SLOT_LABELS, SLOT_CATEGORIES,
   CATEGORY_LABELS, CATEGORY_TO_TYPE, STYLE_LABELS, MATERIAL_LABELS, PATTERN_LABELS
 } from '../assets/fit/vision.js';
 
@@ -20,6 +21,9 @@ function loadState() {
   return { body: { ...DEFAULT_BODY }, items: [] };
 }
 let state = loadState();
+state.outfits = Array.isArray(state.outfits) ? state.outfits : [];
+state.profile = state.profile || { height: state.body.height, weight: 65, sex: 'm', pref: 'regular', estimated: false };
+const viewBody = () => ({ ...state.body, sex: state.profile.sex });
 function save() {
   try { localStorage.setItem(LS, JSON.stringify(state)); return true; }
   catch { toast('瀏覽器儲存空間已滿，請先刪除或匯出幾件衣服'); return false; }
@@ -40,7 +44,7 @@ let viewer = null, heroViewer = null;
 if (webglOK()) {
   heroViewer = createFitViewer($('#hero-stage'), { autoRotate: !reduceMotion });
   heroViewer.controls.enableZoom = false;
-  heroViewer.setBody(state.body);
+  heroViewer.setBody(viewBody());
   heroViewer.setGarment('shirt', SIZE_TEMPLATES.shirt.L);
   viewer = createFitViewer($('#viewer'), { autoRotate: !reduceMotion, grid: true });
   if (reduceMotion) $('#auto-rotate').checked = false;
@@ -75,12 +79,11 @@ $('#body-fields').addEventListener('input', e => {
   clearTimeout(bodyT); bodyT = setTimeout(() => { if (state.profile) state.profile.estimated = false; save(); renderProfileChip(); bodyChanged(); refreshRecommendation(false); }, 180);
 });
 function bodyChanged() {
-  heroViewer?.setBody(state.body);
-  viewer?.setBody(state.body);
+  heroViewer?.setBody(viewBody());
+  viewer?.setBody(viewBody());
 }
 
 // ---------- profile (height / weight / fit preference) ----------
-state.profile = state.profile || { height: state.body.height, weight: 65, sex: 'm', pref: 'regular', estimated: false };
 const prof = () => state.profile;
 function renderProfileChip() {
   const p = prof();
@@ -99,7 +102,7 @@ $('#profile-chip').addEventListener('click', e => { if (e.target.closest('#chip-
 $('#profile-btn').addEventListener('click', () => { toggleQuick(true); $('#quick-body').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 $('#quick-body').addEventListener('click', e => {
   const s = e.target.closest('[data-sex]'), pr = e.target.closest('[data-pref]');
-  if (s) { prof().sex = s.dataset.sex; renderProfileChip(); }
+  if (s) { prof().sex = s.dataset.sex; save(); renderProfileChip(); bodyChanged(); }
   if (pr) { prof().pref = pr.dataset.pref; save(); renderProfileChip(); refreshRecommendation(true); }
 });
 $('#quick-body').addEventListener('submit', e => {
@@ -107,7 +110,7 @@ $('#quick-body').addEventListener('submit', e => {
   const f = e.target; applyEstimate(+f.height.value, +f.weight.value, prof().sex);
   toggleQuick(false);
 });
-$('#est-sex').addEventListener('click', e => { const s = e.target.closest('[data-sex]'); if (s) { prof().sex = s.dataset.sex; renderProfileChip(); } });
+$('#est-sex').addEventListener('click', e => { const s = e.target.closest('[data-sex]'); if (s) { prof().sex = s.dataset.sex; save(); renderProfileChip(); bodyChanged(); } });
 $('#est-go').addEventListener('click', () => applyEstimate(+$('#est-h').value, +$('#est-w').value, prof().sex));
 function applyEstimate(h, w, sex) {
   if (!(h > 120 && w > 25)) { toast('請輸入身高（cm）和體重（kg）'); return; }
@@ -118,7 +121,7 @@ function applyEstimate(h, w, sex) {
 }
 
 // ---------- fitting room ----------
-const fit = { itemId: '', type: 'shirt', sizes: clone(SIZE_TEMPLATES.shirt), active: 'M', tab: 'try', compareKey: '', rec: null };
+const fit = { itemId: '', type: 'shirt', sizes: clone(SIZE_TEMPLATES.shirt), active: 'M', tab: 'try', compareKey: '', rec: null, pairId: '' };
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 const fitItem = () => state.items.find(i => i.id === fit.itemId);
 const kindOf = t => GARMENT_TYPES[t]?.kind;
@@ -129,7 +132,19 @@ function renderGarmentPick() {
     fittable.map(i => `<option value="${i.id}" ${i.id === fit.itemId ? 'selected' : ''}>${esc(i.name)}${i.brand ? '・' + esc(i.brand) : ''}</option>`).join('');
   $('#garment-type').innerHTML = Object.entries(GARMENT_TYPES).map(([k, t]) => `<option value="${k}" ${k === fit.type ? 'selected' : ''}>${t.label}</option>`).join('');
   $('#type-wrap').hidden = !!fit.itemId;
+  renderPair();
 }
+// another wardrobe piece worn at the same time (trousers with a shirt, or the other way round)
+const fittable = i => i && i.type && GARMENT_TYPES[i.type];
+const sizeOf = i => (i.sizes && (i.sizes[i.size] || i.sizes.M)) || SIZE_TEMPLATES[i.type].M;
+function renderPair() {
+  const k = kindOf(fit.type);
+  const opts = state.items.filter(i => fittable(i) && kindOf(i.type) !== k);
+  if (fit.pairId && !opts.find(i => i.id === fit.pairId)) fit.pairId = '';
+  $('#pair-pick').innerHTML = `<option value="">不搭配（只看這件）</option>` + opts.map(i => `<option value="${i.id}" ${i.id === fit.pairId ? 'selected' : ''}>${esc(i.name)}${i.size ? '（' + esc(i.size) + '）' : ''}</option>`).join('');
+  $('#pair-wrap').hidden = !opts.length;
+}
+$('#pair-pick').addEventListener('change', e => { fit.pairId = e.target.value; applyFit(); });
 function sortSizes(keys) { return keys.sort((a, b) => { const ia = SIZE_ORDER.indexOf(a.toUpperCase()), ib = SIZE_ORDER.indexOf(b.toUpperCase()); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, undefined, { numeric: true }); }); }
 function refreshRecommendation(jump) {
   const r = recommendSize(state.body, fit.type, fit.sizes, prof().pref);
@@ -202,6 +217,8 @@ function applyFit() {
   viewer?.setCompare(ct ? ct.type : null, ct?.size, ct?.own);
   const it = fitItem();
   if (it?.color) { viewer?.setFabricColor(it.color); $('#fabric-color').value = it.color; }
+  const pair = state.items.find(i => i.id === fit.pairId);
+  viewer?.setLayers(fittable(pair) ? [{ type: pair.type, size: sizeOf(pair), color: pair.color || '#3c4650' }] : []);
   renderProductRow();
   if (fit.tab === 'compare') renderCompareTable(ct); else renderReport();
 }
@@ -221,6 +238,8 @@ function loadItemIntoFit(id) {
     fit.sizes = it.sizes && Object.keys(it.sizes).length ? clone(it.sizes) : clone(SIZE_TEMPLATES[it.type]);
     if (it.size && !fit.sizes[it.size]) fit.sizes[it.size] = clone(SIZE_TEMPLATES[it.type].M);
     fit.active = it.size || 'M';
+    const partner = it.outfit && state.items.find(i => i.outfit === it.outfit && i.id !== it.id && fittable(i) && kindOf(i.type) !== kindOf(it.type));
+    if (partner) fit.pairId = partner.id;
   }
   renderGarmentPick(); refreshRecommendation(!it?.size);
 }
@@ -236,7 +255,7 @@ $('#garment-pick').addEventListener('change', e => {
   if (e.target.value) loadItemIntoFit(e.target.value);
   else { fit.itemId = ''; fit.pasted = false; fit.compareKey = ''; fit.sizes = clone(SIZE_TEMPLATES[fit.type]); renderGarmentPick(); refreshRecommendation(true); }
 });
-$('#garment-type').addEventListener('change', e => { fit.type = e.target.value; fit.pasted = false; fit.compareKey = ''; fit.sizes = clone(SIZE_TEMPLATES[fit.type]); refreshRecommendation(true); });
+$('#garment-type').addEventListener('change', e => { fit.type = e.target.value; fit.pasted = false; fit.compareKey = ''; fit.sizes = clone(SIZE_TEMPLATES[fit.type]); renderPair(); refreshRecommendation(true); });
 $('#size-tabs').addEventListener('click', e => { const s = e.target.closest('[data-size]')?.dataset.size; if (!s) return; fit.active = s; renderSizes(); applyFit(); });
 document.querySelectorAll('.chev').forEach(b => b.addEventListener('click', () => {
   const keys = sortSizes(Object.keys(fit.sizes)); const i = keys.indexOf(fit.active) + +b.dataset.step;
@@ -279,7 +298,7 @@ $('#auto-rotate').addEventListener('change', e => viewer?.setAutoRotate(e.target
 $('#fabric-color').addEventListener('input', e => viewer?.setFabricColor(e.target.value));
 
 // ---------- upload & analysis ----------
-const cur = { blob: null, photo: null, colors: [], color: null, category: null, styles: null, material: null, pattern: null, ai: null };
+const cur = { blob: null, img: null, photo: null, colors: [], color: null, category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: false };
 const drop = $('#drop');
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f) handleFile(f); e.target.value = ''; });
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -291,20 +310,21 @@ async function handleFile(blob, sampleName) {
   let img;
   try { img = await loadImage(blob); }
   catch { toast('這張照片無法讀取，請換成 JPG 或 PNG'); return; }
-  Object.assign(cur, { blob, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null });
+  Object.assign(cur, { blob, img, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: !!sampleName });
   $('#preview').src = cur.photo; $('#preview').hidden = false;
   $('.drop-empty').hidden = true;
   $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
   cur.colors = await dominantColors(img);
   cur.color = cur.colors[0]?.hex || '#cccccc';
   cur.styles = colorHeuristic(cur.colors);
+  $('#save-form').reset();
   if (sampleName) { $('#save-form').name.value = sampleName; cur.category = 'shirt'; }
   renderAnalysis();
   $('#reco-wrap').hidden = false;
   if (clipLoaded() || localStorage.getItem(LS_AI)) runAI();
 }
 function loadImage(blob) {
-  return new Promise((res, rej) => { const u = URL.createObjectURL(blob); const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+  return new Promise((res, rej) => { const u = typeof blob === 'string' ? blob : URL.createObjectURL(blob); const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
 }
 function thumb(img, S = 360) {
   const c = document.createElement('canvas'); const r = Math.min(1, S / Math.max(img.width, img.height));
@@ -323,23 +343,74 @@ function colorHeuristic(colors) {
   const t = Object.values(s).reduce((a, b) => a + b, 0); for (const k in s) s[k] /= t;
   return s;
 }
+const SLOT_COLORS = { top: '#c9a24f', bottom: '#2f7d86', dress: '#b8432f', shoes: '#6c4f8a', bag: '#3f8a5a', hat: '#d9782d', scarf: '#9a7b3c' };
+function overlayImage(img, seg) {
+  const c = document.createElement('canvas'); c.width = seg.width; c.height = seg.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+  const id = x.getImageData(0, 0, c.width, c.height);
+  for (const p of seg.pieces) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(SLOT_COLORS[p.slot].slice(i, i + 2), 16));
+    for (let i = 0; i < p.mask.length; i++) if (p.mask[i]) { const o = i * 4; id.data[o] = id.data[o] * 0.62 + r * 0.38; id.data[o + 1] = id.data[o + 1] * 0.62 + g * 0.38; id.data[o + 2] = id.data[o + 2] * 0.62 + b * 0.38; }
+  }
+  x.putImageData(id, 0, 0);
+  const fs = Math.max(12, Math.round(c.width / 34));
+  x.font = `600 ${fs}px system-ui, sans-serif`;
+  seg.pieces.forEach((p, n) => {
+    const [bx, by, bw, bh] = p.box, X = bx * c.width, Yy = by * c.height;
+    x.strokeStyle = SLOT_COLORS[p.slot]; x.lineWidth = Math.max(2, fs / 7); x.setLineDash([fs / 2, fs / 3]); x.strokeRect(X, Yy, bw * c.width, bh * c.height); x.setLineDash([]);
+    const label = `${n + 1} ${SLOT_LABELS[p.slot]}`, w = x.measureText(label).width + fs;
+    x.fillStyle = SLOT_COLORS[p.slot]; x.fillRect(X, Math.max(0, Yy - fs * 1.5), w, fs * 1.5);
+    x.fillStyle = '#fff'; x.fillText(label, X + fs / 2, Math.max(fs * 1.1, Yy - fs * 0.4));
+  });
+  return c.toDataURL('image/jpeg', 0.86);
+}
+function progressTo(name) {
+  const st = $('#ai-status'), pr = $('#ai-progress');
+  return p => { pr.hidden = false; pr.querySelector('i').style.width = Math.round(p.ratio * 100) + '%'; st.textContent = `下載${name} ${Math.round(p.loaded / 1048576)} / ${Math.round(p.total / 1048576)} MB（只有第一次）`; };
+}
 async function runAI() {
   if (!cur.blob) return;
   const btn = $('#ai-run'), st = $('#ai-status'), pr = $('#ai-progress');
   btn.disabled = true; drop.classList.add('scanning');
-  st.textContent = clipLoaded() ? '辨識中…' : '下載辨識模型中…（第一次較久，之後會快取）';
-  pr.hidden = clipLoaded();
+  let seg = null, segFailed = false;
   try {
-    const res = await classifyImage(cur.blob, p => { pr.querySelector('i').style.width = Math.round(p.ratio * 100) + '%'; st.textContent = `下載辨識模型 ${Math.round(p.loaded / 1048576)} / ${Math.round(p.total / 1048576)} MB`; });
-    localStorage.setItem(LS_AI, '1');
-    cur.ai = res;
-    cur.category = res.category[0].id;
-    cur.styles = Object.fromEntries(res.style.map(x => [x.id, x.p]));
-    cur.material = res.material[0].p > 0.3 ? res.material[0].id : null;
-    cur.pattern = res.pattern[0].id;
-    st.textContent = `AI 判斷：${CATEGORY_LABELS[cur.category]}（${Math.round(res.category[0].p * 100)}%）。不準的話可以手動改。`;
+    if (!cur.single) {
+      st.textContent = segLoaded() ? '拆解穿搭中…' : '下載穿搭拆解模型中…';
+      try { seg = await segmentOutfit(cur.img, progressTo('穿搭拆解模型')); } catch (err) { console.warn('segmentation', err); segFailed = true; }
+    }
+    pr.hidden = true;
+    const garments = seg ? seg.pieces.filter(p => SLOT_CATEGORIES[p.slot]) : [];
+    if (seg && (garments.length >= 2 || (seg.person && garments.length >= 1 && seg.pieces.length >= 2))) {
+      st.textContent = clipLoaded() ? `找到 ${seg.pieces.length} 件，逐件辨識中…` : '下載風格辨識模型中…';
+      const res = await readOutfit(cur.blob, seg.pieces, progressTo('風格辨識模型'));
+      localStorage.setItem(LS_AI, '1');
+      cur.outfit = {
+        styles: res.styles, overlay: overlayImage(cur.img, seg),
+        pieces: res.pieces.map(p => ({ slot: p.slot, crop: p.crop, colors: p.colors, color: p.colors[0]?.hex || '#cccccc', category: p.category, ai: p.ai, material: p.material, pattern: p.pattern, styles: p.styles, inner: p.inner, fixed: p.fixed, area: p.area, include: !!p.category, size: '', brand: '' }))
+      };
+      cur.styles = { ...res.styles }; cur.ai = null; cur.category = null; cur.material = null;
+      $('#preview').src = cur.outfit.overlay;
+      const named = cur.outfit.pieces.map(p => p.category ? CATEGORY_LABELS[p.category] : SLOT_LABELS[p.slot]);
+      st.textContent = `拆成 ${named.length} 件：${named.join('、')}。不準的話可以逐件修改。`;
+      const nm = $('#save-form').name; if (!nm.value) nm.value = `${new Date().getMonth() + 1}/${new Date().getDate()} 的穿搭`;
+    } else {
+      // one garment: if the parser isolated it, read the clean cut-out instead of the whole photo
+      const piece = garments.length === 1 ? garments[0] : null;
+      st.textContent = clipLoaded() ? '辨識中…' : '下載風格辨識模型中…';
+      const only = piece && !piece.fixed ? { category: piece.slot === 'bottom' ? ['pants', 'shorts', 'skirt'] : SLOT_CATEGORIES[piece.slot] } : undefined;
+      const res = await classifyImage(piece?.blob || cur.blob, progressTo('風格辨識模型'), only);
+      localStorage.setItem(LS_AI, '1');
+      cur.outfit = null; cur.ai = res;
+      cur.category = piece?.fixed || res.category[0].id;
+      cur.styles = Object.fromEntries(res.style.map(x => [x.id, x.p]));
+      cur.material = res.material[0].p > 0.3 ? res.material[0].id : null;
+      cur.pattern = res.pattern[0].id;
+      if (piece?.colors?.length) { cur.colors = piece.colors; cur.color = piece.colors[0].hex; }
+      $('#preview').src = cur.photo;
+      st.textContent = `AI 判斷：${CATEGORY_LABELS[cur.category]}（${Math.round((res.category.find(c => c.id === cur.category)?.p || 0) * 100)}%）。不準的話可以手動改。${segFailed ? '（穿搭拆解模型沒有載入，先當成單件衣服）' : ''}`;
+      const nm = $('#save-form').name; if (!nm.value) nm.value = `${cur.colors[0]?.name || ''}${CATEGORY_LABELS[cur.category]}`;
+    }
     btn.textContent = '重新辨識';
-    const nm = $('#save-form').name; if (!nm.value) nm.value = `${cur.colors[0]?.name || ''}${CATEGORY_LABELS[cur.category]}`;
     renderAnalysis();
   } catch (err) {
     console.warn(err);
@@ -347,21 +418,66 @@ async function runAI() {
   } finally { btn.disabled = false; pr.hidden = true; drop.classList.remove('scanning'); }
 }
 $('#ai-run').addEventListener('click', runAI);
+$('#outfit-single').addEventListener('click', () => { cur.single = true; cur.outfit = null; $('#save-form').name.value = ''; runAI(); });
 
 function renderAnalysis() {
-  $('#colors').innerHTML = cur.colors.map(c => `<button type="button" class="swatch" data-hex="${c.hex}" aria-pressed="${c.hex === cur.color}"><i style="background:${c.hex}"></i>${c.name}<small>${Math.round(c.share * 100)}%</small></button>`).join('') || '<span class="hint">無法判斷</span>';
-  const catP = cur.ai ? Object.fromEntries(cur.ai.category.map(x => [x.id, x.p])) : {};
-  const cats = Object.keys(CATEGORY_LABELS);
-  $('#cat-chips').innerHTML = cats.map(k => `<button type="button" class="chip" role="radio" data-cat="${k}" aria-checked="${k === cur.category}">${CATEGORY_LABELS[k]}${catP[k] > 0.05 ? `<small>${Math.round(catP[k] * 100)}%</small>` : ''}</button>`).join('');
+  const outfit = !!cur.outfit;
+  document.querySelectorAll('#upload .single-only').forEach(el => { el.hidden = outfit || (el.id === 'detail-facet' && !cur.ai); });
+  $('#outfit').hidden = !outfit;
+  $('#style-title').textContent = outfit ? '整套穿搭的風格' : '風格';
+  $('#save-title').textContent = outfit ? '把這套穿搭存進衣櫃' : '加入我的衣櫃';
+  $('#name-label').textContent = outfit ? '穿搭名稱' : '名稱';
+  $('#save-hint').textContent = outfit ? '勾選的單品會各自存成一件衣服，並記住它們是同一套；之後在試穿間可以整套穿上 3D 人台。' : '尺寸細節（肩寬、胸寬…）可以在下方「3D 試穿」輸入，會一起存進衣櫃。';
+  $('#save-btn').textContent = outfit ? '整套存進衣櫃，並到試穿間' : '存進衣櫃，並到試穿間';
+  $('#save-form').brand.required = false;
+  if (outfit) renderOutfit();
+  else {
+    $('#colors').innerHTML = cur.colors.map(c => `<button type="button" class="swatch" data-hex="${c.hex}" aria-pressed="${c.hex === cur.color}"><i style="background:${c.hex}"></i>${c.name}<small>${Math.round(c.share * 100)}%</small></button>`).join('') || '<span class="hint">無法判斷</span>';
+    const catP = cur.ai ? Object.fromEntries(cur.ai.category.map(x => [x.id, x.p])) : {};
+    $('#cat-chips').innerHTML = Object.keys(CATEGORY_LABELS).map(k => `<button type="button" class="chip" role="radio" data-cat="${k}" aria-checked="${k === cur.category}">${CATEGORY_LABELS[k]}${catP[k] > 0.05 ? `<small>${Math.round(catP[k] * 100)}%</small>` : ''}</button>`).join('');
+    if (cur.ai) {
+      const mats = cur.ai.material.slice(0, 2), pat = cur.ai.pattern[0];
+      $('#details').innerHTML = mats.map(m => `<span class="chip">${MATERIAL_LABELS[m.id]}<small>${Math.round(m.p * 100)}%</small></span>`).join('') + `<span class="chip">${PATTERN_LABELS[pat.id]}<small>${Math.round(pat.p * 100)}%</small></span>`;
+    }
+  }
   $('#style-bars').innerHTML = Object.entries(STYLE_LABELS).map(([k, l]) =>
     `<label class="bar"><span>${l}</span><input type="range" min="0" max="100" value="${Math.round((cur.styles?.[k] || 0) * 100)}" data-style="${k}" aria-label="${l}"><output>${Math.round((cur.styles?.[k] || 0) * 100)}%</output></label>`).join('');
-  if (cur.ai) {
-    $('#detail-facet').hidden = false;
-    const mats = cur.ai.material.slice(0, 2), pat = cur.ai.pattern[0];
-    $('#details').innerHTML = mats.map(m => `<span class="chip">${MATERIAL_LABELS[m.id]}<small>${Math.round(m.p * 100)}%</small></span>`).join('') + `<span class="chip">${PATTERN_LABELS[pat.id]}<small>${Math.round(pat.p * 100)}%</small></span>`;
-  } else $('#detail-facet').hidden = true;
   renderReco();
 }
+function renderOutfit() {
+  const ps = cur.outfit.pieces;
+  $('#outfit-sum').textContent = `${ps.length} 件・${ps.filter(p => p.include).length} 件會存進衣櫃`;
+  $('#pieces').innerHTML = ps.map((p, n) => {
+    const allowed = p.fixed ? [p.fixed] : SLOT_CATEGORIES[p.slot];
+    const probs = p.ai ? Object.fromEntries(p.ai.category.map(x => [x.id, x.p])) : {};
+    const chips = allowed ? allowed.map(k => `<button type="button" class="chip" role="radio" data-pcat="${k}" aria-checked="${k === p.category}">${CATEGORY_LABELS[k]}${probs[k] > 0.05 ? `<small>${Math.round(probs[k] * 100)}%</small>` : ''}</button>`).join('') : '<span class="hint">配件：只做顏色紀錄</span>';
+    const sw = p.colors.map(c => `<button type="button" class="swatch" data-phex="${c.hex}" aria-pressed="${c.hex === p.color}"><i style="background:${c.hex}"></i>${c.name}</button>`).join('');
+    const mat = p.material ? `${MATERIAL_LABELS[p.material]}・` : '';
+    const pat = p.pattern ? PATTERN_LABELS[p.pattern] : '';
+    const inner = p.inner ? `・內搭像${CATEGORY_LABELS[p.inner]}` : '';
+    return `<article class="piece" data-i="${n}" style="--slot:${SLOT_COLORS[p.slot]}">
+      <div class="piece-ph"><img src="${p.crop}" alt=""><span>${n + 1}</span></div>
+      <div class="piece-body">
+        <p class="piece-slot"><b>${SLOT_LABELS[p.slot]}</b>${p.category ? `｜${esc(CATEGORY_LABELS[p.category])}` : ''}<small>${mat}${pat}${inner}</small></p>
+        <div class="chips">${chips}</div>
+        <div class="swatches small">${sw}</div>
+        ${allowed ? `<div class="piece-row"><label>尺寸<input data-pf="size" value="${esc(p.size)}" placeholder="M" maxlength="8"></label><label>品牌<input data-pf="brand" list="brand-list" value="${esc(p.brand)}" placeholder="選填"></label><label class="check"><input type="checkbox" data-pf="include" ${p.include ? 'checked' : ''}>存進衣櫃</label></div>` : ''}
+      </div></article>`;
+  }).join('');
+}
+$('#pieces').addEventListener('click', e => {
+  const card = e.target.closest('[data-i]'); if (!card) return;
+  const p = cur.outfit.pieces[+card.dataset.i];
+  const c = e.target.closest('[data-pcat]')?.dataset.pcat, h = e.target.closest('[data-phex]')?.dataset.phex;
+  if (c) { p.category = c; p.include = true; renderOutfit(); }
+  if (h) { p.color = h; renderOutfit(); }
+});
+$('#pieces').addEventListener('input', e => {
+  const f = e.target.dataset.pf; if (!f) return;
+  const p = cur.outfit.pieces[+e.target.closest('[data-i]').dataset.i];
+  if (f === 'include') { p.include = e.target.checked; $('#outfit-sum').textContent = `${cur.outfit.pieces.length} 件・${cur.outfit.pieces.filter(x => x.include).length} 件會存進衣櫃`; }
+  else p[f] = e.target.value;
+});
 $('#colors').addEventListener('click', e => { const h = e.target.closest('[data-hex]')?.dataset.hex; if (!h) return; cur.color = h; renderAnalysis(); });
 $('#cat-chips').addEventListener('click', e => { const c = e.target.closest('[data-cat]')?.dataset.cat; if (!c) return; cur.category = c; renderAnalysis(); });
 $('#style-bars').addEventListener('input', e => {
@@ -394,10 +510,11 @@ function recoCards(list) {
     <p>${b.why ? `因為你的衣服偏「${STYLE_LABELS[b.why]}」` : ''}</p><span class="go">翻開研究書 ↗</span></div></article>`).join('');
 }
 
-$('#save-form').addEventListener('submit', e => {
+$('#save-form').addEventListener('submit', async e => {
   e.preventDefault();
   if (!cur.photo) return;
   const f = e.target;
+  if (cur.outfit) { await saveOutfit(f.name.value.trim() || '我的穿搭'); return; }
   const type = CATEGORY_TO_TYPE[cur.category] || null;
   const size = (f.size.value || '').trim().toUpperCase();
   const item = {
@@ -412,6 +529,40 @@ $('#save-form').addEventListener('submit', e => {
   if (type) { loadItemIntoFit(item.id); $('#fitting').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); $('#chart-edit').open = true; toast('已存進衣櫃。把官網的尺寸表填進「編輯尺寸表」會更準'); }
   else { $('#wardrobe').scrollIntoView({ behavior: 'smooth' }); toast(`已存進衣櫃（${CATEGORY_LABELS[cur.category] || '這類衣物'}目前沒有 3D 試穿）`); }
 });
+async function saveOutfit(name) {
+  const chosen = cur.outfit.pieces.filter(p => p.include && p.category);
+  if (!chosen.length) { toast('至少勾選一件要存進衣櫃的單品'); return; }
+  const oid = 'o' + Date.now().toString(36), now = Date.now();
+  const items = [];
+  for (const [n, p] of chosen.entries()) {
+    const type = CATEGORY_TO_TYPE[p.category] || null, size = (p.size || '').trim().toUpperCase();
+    const photo = thumb(await loadImage(p.crop), 320);
+    const item = {
+      id: 'i' + (now + n).toString(36), name: `${nameColor(p.color)}${CATEGORY_LABELS[p.category]}`, brand: (p.brand || '').trim(),
+      category: p.category, type, size, photo, color: p.color, colorName: nameColor(p.color),
+      styles: p.styles || cur.styles, material: p.material, pattern: p.pattern, ai: true, outfit: oid, created: now
+    };
+    if (type) { item.sizes = clone(SIZE_TEMPLATES[type]); if (size && !item.sizes[size]) item.sizes[size] = clone(SIZE_TEMPLATES[type].M); }
+    items.push(item);
+  }
+  const outfit = { id: oid, name, photo: thumb(cur.img, 420), items: items.map(i => i.id), styles: cur.styles, created: now };
+  state.items.unshift(...items); state.outfits.unshift(outfit);
+  if (!save()) { state.items.splice(0, items.length); state.outfits.shift(); return; }
+  $('#save-form').reset(); renderWardrobe(); renderGarmentPick();
+  if (wearOutfit(oid)) { $('#fitting').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); toast(`「${name}」已存進衣櫃（${items.length} 件），3D 人台正在整套試穿`); }
+  else { $('#wardrobe').scrollIntoView({ behavior: 'smooth' }); toast(`「${name}」已存進衣櫃（${items.length} 件）`); }
+}
+// put a saved outfit on the mannequin: the top is the garment you size, the bottom is worn with it
+function wearOutfit(oid) {
+  const o = state.outfits.find(x => x.id === oid); if (!o) return false;
+  const pieces = o.items.map(id => state.items.find(i => i.id === id)).filter(fittable);
+  const top = pieces.find(i => kindOf(i.type) === 'top'), bottom = pieces.find(i => kindOf(i.type) === 'bottom');
+  const main = top || bottom; if (!main) return false;
+  loadItemIntoFit(main.id);
+  const other = main === top ? bottom : top;
+  if (other) { fit.pairId = other.id; renderPair(); applyFit(); }
+  return true;
+}
 
 // ---------- wardrobe ----------
 function renderWardrobe() {
@@ -424,20 +575,40 @@ function renderWardrobe() {
       <p>${esc(i.brand || '')}${i.brand && topStyle ? '｜' : ''}${topStyle ? STYLE_LABELS[topStyle] : ''}</p>
       <div class="acts">${i.type ? '<button type="button" class="btn" data-act="fit">試穿</button>' : ''}<button type="button" class="btn" data-act="reco">相似品牌</button><button type="button" class="btn" data-act="del" aria-label="刪除 ${esc(i.name)}">刪除</button></div></div></article>`;
   }).join('') : '<p class="empty">衣櫃還是空的。從上面上傳第一件衣服吧。</p>';
+  renderOutfits();
   renderProfile();
 }
+function renderOutfits() {
+  const el = $('#outfits');
+  const list = state.outfits.map(o => ({ ...o, pieces: o.items.map(id => state.items.find(i => i.id === id)).filter(Boolean) })).filter(o => o.pieces.length);
+  el.hidden = !list.length;
+  el.innerHTML = `<p class="mini">OUTFITS · ${list.length} 套穿搭</p><div class="outfit-row">` + list.map(o => `<article class="outfit-card" data-oid="${o.id}">
+    <div class="oph"><img src="${o.photo}" alt="${esc(o.name)}" loading="lazy"></div>
+    <div class="ometa"><h4>${esc(o.name)}</h4><div class="opieces">${o.pieces.map(i => `<img src="${i.photo}" alt="${esc(i.name)}" title="${esc(i.name)}">`).join('')}</div>
+    <div class="acts">${o.pieces.some(fittable) ? '<button type="button" class="btn" data-oact="fit">整套試穿</button>' : ''}<button type="button" class="btn" data-oact="del">刪除這套</button></div></div></article>`).join('') + '</div>';
+}
+$('#outfits').addEventListener('click', e => {
+  const b = e.target.closest('[data-oact]'); if (!b) return;
+  const oid = b.closest('[data-oid]').dataset.oid, o = state.outfits.find(x => x.id === oid);
+  if (b.dataset.oact === 'fit' && wearOutfit(oid)) $('#fitting').scrollIntoView({ behavior: 'smooth' });
+  if (b.dataset.oact === 'del' && confirm(`刪除穿搭「${o.name}」？（裡面的衣服會留在衣櫃）`)) { state.outfits = state.outfits.filter(x => x.id !== oid); save(); renderWardrobe(); }
+});
 $('#wardrobe-grid').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const id = b.closest('[data-id]').dataset.id, it = state.items.find(i => i.id === id);
   if (b.dataset.act === 'fit') { loadItemIntoFit(id); $('#fitting').scrollIntoView({ behavior: 'smooth' }); }
   if (b.dataset.act === 'del') {
     if (!confirm(`從衣櫃刪除「${it.name}」？`)) return;
-    state.items = state.items.filter(i => i.id !== id); save();
+    state.items = state.items.filter(i => i.id !== id);
+    state.outfits.forEach(o => { o.items = o.items.filter(x => x !== id); });
+    state.outfits = state.outfits.filter(o => o.items.length);
+    if (fit.pairId === id) fit.pairId = '';
+    save();
     if (fit.itemId === id) { fit.itemId = ''; renderSizes(); }
     renderWardrobe(); renderGarmentPick();
   }
   if (b.dataset.act === 'reco') {
-    Object.assign(cur, { blob: null, photo: it.photo, colors: it.color ? [{ hex: it.color, name: it.colorName || '', share: 1 }] : [], color: it.color, category: it.category, styles: { ...it.styles }, material: it.material, pattern: it.pattern, ai: null });
+    Object.assign(cur, { blob: null, img: null, photo: it.photo, colors: it.color ? [{ hex: it.color, name: it.colorName || '', share: 1 }] : [], color: it.color, category: it.category, styles: { ...it.styles }, material: it.material, pattern: it.pattern, ai: null, outfit: null });
     $('#preview').src = it.photo; $('#preview').hidden = false; $('.drop-empty').hidden = true; $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
     $('#reco-wrap').hidden = false; renderAnalysis(); $('#upload').scrollIntoView({ behavior: 'smooth' });
   }
@@ -471,6 +642,8 @@ $('#import').addEventListener('change', async e => {
     if (!Array.isArray(s.items)) throw 0;
     const ids = new Set(state.items.map(i => i.id));
     state.items.push(...s.items.filter(i => i && i.id && !ids.has(i.id)));
+    const oids = new Set(state.outfits.map(o => o.id));
+    if (Array.isArray(s.outfits)) state.outfits.push(...s.outfits.filter(o => o && o.id && Array.isArray(o.items) && !oids.has(o.id)));
     if (s.body) state.body = normalizeBody(s.body);
     save(); renderBody(); renderWardrobe(); renderGarmentPick(); bodyChanged(); toast(`已匯入 ${s.items.length} 件`);
   } catch { toast('檔案格式不正確'); }
@@ -497,6 +670,6 @@ function sampleGarment() {
 renderProfileChip();
 renderWardrobe();
 renderGarmentPick();
-viewer?.setBody(state.body);
+viewer?.setBody(viewBody());
 refreshRecommendation(true);
-if (location.hash === '#fitting' && state.items[0]?.type) loadItemIntoFit(state.items[0].id);
+if (location.hash === '#fitting' && state.items[0]?.type) { if (!(state.items[0].outfit && wearOutfit(state.items[0].outfit))) loadItemIntoFit(state.items[0].id); }
