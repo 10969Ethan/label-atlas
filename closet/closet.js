@@ -23,6 +23,8 @@ function loadState() {
 let state = loadState();
 state.outfits = Array.isArray(state.outfits) ? state.outfits : [];
 state.profile = state.profile || { height: state.body.height, weight: 65, sex: 'm', pref: 'regular', estimated: false };
+// earlier versions estimated legs from Western proportions (inseam ≈ 45.5% of height); bring estimated bodies in line
+if (state.profile.estimated && state.body.inseam > state.body.height * 0.445) state.body.inseam = Math.round(state.body.height * (state.profile.sex === 'f' ? 0.44 : 0.438) * 2) / 2;
 const viewBody = () => ({ ...state.body, sex: state.profile.sex });
 function save() {
   try { localStorage.setItem(LS, JSON.stringify(state)); return true; }

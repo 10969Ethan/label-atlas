@@ -43,6 +43,7 @@ GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡�
 
 ## 動態效果與試穿間
 - `assets/motion/`：全站共用動態層（捲動淡入、標題遮罩、圖片展開、捲動進度線、游標、跨頁轉場）。`prefers-reduced-motion` 時全部關閉。首頁的「向下捲動以旋轉」區塊（`#fitting-room`）也在這裡驅動。
+- `assets/fit/human.js` + `assets/fit/human/base-mesh.*`：3D 人台是 MakeHuman 的真人基礎模型（CC0），由 `tools/build-human-base.py` 轉成精簡格式；載入後依身高、胸腰臀、肩寬、腿長、手臂長逐段調整比例並擺成自然站姿，男女胸型不同。被衣服蓋住又穿出布料的皮膚會自動收進衣服裡。
 - `assets/fit/sdf-body.js`：用距離場（SDF）雕出人體（軀幹斷面表、手臂、腿、頭、手腳）與衣服（上衣：肩線、落肩、下垂袖、下襬皺褶；褲子：褲襠、褲頭、直落褲管、褲長堆積），再用 surface nets 產生網格。`mesh-worker.js`／`mesh-jobs.js` 在 Web Worker 裡建網格。
 - `assets/fit/fit3d.js`：3D 檢視器（`setBody` 可帶 `sex`、`setGarment`、`setLayers` 整套穿、`setCompare`、熱圖），以及鬆份計算、也包含身高體重估算身形（`estimateBody`）、尺寸推薦（`recommendSize`，合身／標準／寬鬆，會辨識寬鬆版型設計）、貼上尺寸表解析（`parseSizeChart`，自動判斷一圈或平量、支援腰圍拉伸）。是示意，不是布料模擬。
 - `assets/fit/vision.js`：照片主色（k-means）＋ CLIP zero-shot；整身照先用 SegFormer 服裝分割（Xenova/segformer_b2_clothes，約 30 MB）拆成上身／下身／鞋／包，再逐件辨識（transformers.js，模型在使用者瀏覽器下載與執行，第一次合計約 180 MB）。

@@ -8,12 +8,12 @@ import { OrbitControls } from '../vendor/three-bundle.min.js';
 
 export { THREE };
 
-export const DEFAULT_BODY = { height: 172, chest: 92, waist: 78, hip: 94, shoulder: 44, inseam: 78, arm: 58, neck: 37 };
+export const DEFAULT_BODY = { height: 172, chest: 92, waist: 78, hip: 94, shoulder: 44, inseam: 75, arm: 58, neck: 37 };
 export const BODY_PRESETS = {
-  '男 172': { height: 172, chest: 92, waist: 78, hip: 94, shoulder: 44, inseam: 78, arm: 58, neck: 37 },
-  '女 160': { height: 160, chest: 84, waist: 66, hip: 92, shoulder: 38, inseam: 72, arm: 52, neck: 32 },
-  '男 180 壯': { height: 180, chest: 104, waist: 88, hip: 102, shoulder: 48, inseam: 82, arm: 61, neck: 41 },
-  '女 168 瘦': { height: 168, chest: 80, waist: 62, hip: 88, shoulder: 38, inseam: 77, arm: 55, neck: 31 }
+  '男 172': { height: 172, chest: 92, waist: 78, hip: 94, shoulder: 44, inseam: 75, arm: 58, neck: 37 },
+  '女 160': { height: 160, chest: 84, waist: 66, hip: 92, shoulder: 38, inseam: 70, arm: 52, neck: 32 },
+  '男 180 壯': { height: 180, chest: 104, waist: 88, hip: 102, shoulder: 48, inseam: 79, arm: 61, neck: 41 },
+  '女 168 瘦': { height: 168, chest: 80, waist: 62, hip: 88, shoulder: 38, inseam: 74, arm: 55, neck: 31 }
 };
 
 // Generic reference charts (flat measurements, cm). Brands differ — users can enter their own.
@@ -52,7 +52,7 @@ export function normalizeBody(m = {}) {
   const b = { ...DEFAULT_BODY };
   for (const k in DEFAULT_BODY) b[k] = num(m[k], DEFAULT_BODY[k]);
   b.height = Math.min(Math.max(b.height, 120), 220);
-  b.inseam = Math.min(Math.max(b.inseam, b.height * 0.38), b.height * 0.52);
+  b.inseam = Math.min(Math.max(b.inseam, b.height * 0.38), b.height * 0.5);
   return b;
 }
 
@@ -64,14 +64,14 @@ function landmarks(m) {
     hip: crotch + H * 0.06,
     waist: H * 0.615,
     lowChest: H * 0.68,
-    chest: H * 0.725,
-    armpit: H * 0.745,
-    shoulder: H * 0.8,
-    shoulderTop: H * 0.815,
-    hps: H * 0.828,
+    chest: H * 0.73,
+    armpit: H * 0.752,
+    shoulder: H * 0.815,
+    shoulderTop: H * 0.828,
+    hps: H * 0.838,
     neck: H * 0.86,
     head: H * 0.935,
-    knee: H * 0.285,
+    knee: H * 0.27,
     ankle: H * 0.045
   };
 }
@@ -155,7 +155,7 @@ export function analyzeFit(mRaw, type, gRaw) {
       note: g.sleeve < 35 ? '短袖' : diff < -4 ? `露出手腕約 ${Math.round(-diff)} cm（九分袖）` : diff < 3 ? '袖口剛好到手腕' : `蓋過手腕約 ${Math.round(diff)} cm，會堆在袖口` });
   } else {
     const rings = torsoRings(m);
-    const waistY = Math.min(L.crotch + g.rise * 0.88, L.waist + 4);
+    const waistY = Math.min(L.crotch - 1.5 + g.rise * 0.86, L.waist + 1);
     const bw = bodyAt(rings, waistY);
     const bodyW = circOf(bw.a, bw.b), wEase = g.waist * 2 - bodyW;
     if (wEase < 0 && g.waistStretch && g.waistStretch * 2 >= bodyW + 1) {
@@ -197,11 +197,30 @@ function geometryFor(job) {
     if (out.colors) g.setAttribute('color', new THREE.BufferAttribute(out.colors, 3));
     g.setIndex(new THREE.BufferAttribute(out.indices, 1));
     g.computeBoundingSphere();
+    if (out.tuck) g.userData.tuck = out.tuck;
     return g;
   });
   p.catch(() => geoCache.delete(key));
   geoCache.set(key, p);
   if (geoCache.size > 40) { const k = geoCache.keys().next().value; geoCache.get(k).then(g => g.dispose()).catch(() => {}); geoCache.delete(k); }
+  return p;
+}
+// the visible body: MakeHuman's real human mesh fitted to the measurements (human.js)
+const humanCache = new Map();
+function humanFor(body, sex) {
+  const key = JSON.stringify([body, sex]);
+  if (humanCache.has(key)) return humanCache.get(key);
+  const p = import('./human.js').then(async H => {
+    const base = await H.loadHumanBase();
+    const { positions, proxy } = H.fitHuman(base, body, sex);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    g.setIndex(new THREE.BufferAttribute(base.index, 1));
+    g.computeVertexNormals(); g.computeBoundingSphere();
+    return { geo: g, proxy };
+  }).catch(e => { console.warn('human mesh', e); return null; });
+  humanCache.set(key, p);
+  if (humanCache.size > 8) { const k = humanCache.keys().next().value; humanCache.get(k).then(h => h?.geo.dispose()); humanCache.delete(k); }
   return p;
 }
 const garmentJob = (type, size) => { const g = normalizeGarment(type, size); return { kind: g.kind, g }; };
@@ -265,12 +284,14 @@ export function createFitViewer(container, opts = {}) {
   }
   async function rebuild() {
     const my = ++gen;
+    const human = await humanFor(body, sex);
+    if (my !== gen) return;
     const bjob = { kind: 'body', body, sex };
-    const base = { body, sex };
+    const base = human ? { body, sex, proxy: human.proxy } : { body, sex };
     const all = [garment, ...layers].filter(Boolean);
     const bottom = all.map(x => garmentJob(x.type, x.size)).find(j => j.kind === 'bottom') || null;
     const job = x => { const j = garmentJob(x.type, x.size); return { ...base, garment: j, under: j.kind === 'top' ? bottom : null, heat: false }; };
-    const tasks = [geometryFor(bjob)];
+    const tasks = [human ? Promise.resolve(human.geo) : geometryFor(bjob)];
     tasks.push(garment ? geometryFor({ ...job(garment), heat: mode === 'heat' }) : null);
     tasks.push(Promise.all(layers.map(l => geometryFor(job(l)))));
     tasks.push(compare ? geometryFor({ ...base, garment: garmentJob(compare.type, compare.size), under: null, heat: false }) : null);
@@ -279,7 +300,18 @@ export function createFitViewer(container, opts = {}) {
     try { res = await Promise.all(tasks); } catch (e) { console.warn('fit mesh', e); container.classList.remove('fit-loading'); return; }
     if (my !== gen) return;
     const [bg, gg, lgs, cg] = res;
-    setMesh('body', bg, view2d ? flatBody : bodyMat); meshes.body.visible = showBody;
+    // skin that pokes through a worn garment is tucked just under the fabric
+    let bodyGeo = bg;
+    const tucks = [gg, ...lgs].map(g => g?.userData.tuck).filter(Boolean);
+    if (human && tucks.length) {
+      bodyGeo = bg.clone();
+      const pa = bodyGeo.attributes.position.array;
+      for (const t of tucks) for (let k = 0; k < t.idx.length; k++) { const i = t.idx[k] * 3; pa[i] = t.pos[k * 3]; pa[i + 1] = t.pos[k * 3 + 1]; pa[i + 2] = t.pos[k * 3 + 2]; }
+      bodyGeo.userData.temp = true;
+    }
+    const oldBody = meshes.body?.geometry;
+    setMesh('body', bodyGeo, view2d ? flatBody : bodyMat); meshes.body.visible = showBody;
+    if (oldBody?.userData.temp && oldBody !== bodyGeo) oldBody.dispose();
     setMesh('garment', gg, mode === 'heat' ? heatMat : view2d ? flatFabric : fabricMat);
     meshes.layers.forEach(m => root.remove(m));
     meshes.layers = lgs.map((g, i) => { const m = new THREE.Mesh(g, layerMat(layers[i].color || '#3c4650')); root.add(m); return m; });
@@ -366,8 +398,8 @@ export function estimateBody(height, weight, sex = 'm') {
   const H = Math.min(Math.max(+height || 170, 130), 210), W = Math.min(Math.max(+weight || 60, 30), 180);
   const f = (W / (H / 100) ** 2) / 22;
   const P = sex === 'f'
-    ? { chest: .525, waist: .415, hip: .575, shoulder: .238, neck: .2, inseam: .452, arm: .326 }
-    : { chest: .535, waist: .453, hip: .55, shoulder: .256, neck: .215, inseam: .455, arm: .337 };
+    ? { chest: .525, waist: .415, hip: .575, shoulder: .238, neck: .2, inseam: .438, arm: .326 }
+    : { chest: .535, waist: .453, hip: .55, shoulder: .256, neck: .215, inseam: .44, arm: .337 };
   const r = v => Math.round(v * 2) / 2;
   return {
     height: H,
@@ -406,7 +438,7 @@ export function recommendSize(bodyRaw, type, sizes, pref = 'regular') {
       if (g.sleeve > 35) { const d = g.sleeve - (m.arm - Math.max(0, sh / 2)); if (d < -4) score += (-4 - d) * 0.8; if (d > 6) score += (d - 6) * 0.4; }
       why.push(`胸圍鬆份 ${e > 0 ? '+' : ''}${Math.round(e)} cm`);
     } else {
-      const waistY = Math.min(L.crotch + g.rise * 0.88, L.waist + 4);
+      const waistY = Math.min(L.crotch - 1.5 + g.rise * 0.86, L.waist + 1);
       const bw = bodyAt(rings, waistY), bodyW = circOf(bw.a, bw.b);
       let we = g.waist * 2 - bodyW;
       if (we < 0 && g.waistStretch && g.waistStretch * 2 >= bodyW + 1) we = 1.5; // elastic waist fits

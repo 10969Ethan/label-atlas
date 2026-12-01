@@ -59,6 +59,7 @@ G. 3D 人台改成真人比例（assets/fit/）
    - 新增 sdf-body.js（用距離場雕出人體與衣服）、mesh-jobs.js、mesh-worker.js（在 Web Worker 裡產生網格，頁面不會卡）。fit3d.js 的 createFitViewer 改用它們，原本的 API（setBody、setGarment、setCompare、setMode…）不變，另外新增 setLayers()（上衣＋褲子整套穿）。
    - 人台依身高、胸腰臀、肩寬、腿長、手臂長生成；身高 178 就真的是 178 的比例。男女體型不同（setBody 可帶 sex: 'm' | 'f'）。
    - 褲子有褲襠、褲頭、直落的褲管與褲長堆積；上衣有肩線、落肩、下垂的袖子和下襬皺褶。
+   - 第三輪補充：人台改用 MakeHuman 真人基礎模型（CC0，assets/fit/human/base-mesh.bin／.json，約 290 KB），human.js 依量身數字調整比例；預設腿長改成接近台灣人的比例（褲長約身高 43.8%）。
    - mesh-worker.js 是 ES module worker（new Worker(url, {type:'module'})），伺服器要用 JavaScript 的 MIME 類型提供 .js 檔（一般預設就是）。
 H. 整身穿搭拆解（closet/）
    - vision.js 新增 segmentOutfit / readOutfit：先用 SegFormer 服裝分割模型（Xenova/segformer_b2_clothes，約 30 MB，同樣從 huggingface.co 下載並快取）把照片拆成上身、下身、洋裝、鞋子、包包、帽子、圍巾，再逐件用 CLIP 判斷類別、顏色、材質。

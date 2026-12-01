@@ -116,13 +116,41 @@ function union(parts, k) {
 }
 const offset = (p, r) => part((x, y, z) => p.d(x, y, z) - r, p.lo.map(v => v - r), p.hi.map(v => v + r));
 
+// Distance to the skin of the fitted human mesh, sampled as a point cloud (grid lookup), minus r.
+export function cloudPart(pts, r, cell = 1.6) {
+  const n = pts.length / 3;
+  if (!n) return null;
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = pts[i * 3 + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+  const nx = Math.ceil((hi[0] - lo[0]) / cell) + 1, ny = Math.ceil((hi[1] - lo[1]) / cell) + 1, nz = Math.ceil((hi[2] - lo[2]) / cell) + 1;
+  const head = new Int32Array(nx * ny * nz).fill(-1), next = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    const c = (Math.floor((pts[i * 3 + 2] - lo[2]) / cell) * ny + Math.floor((pts[i * 3 + 1] - lo[1]) / cell)) * nx + Math.floor((pts[i * 3] - lo[0]) / cell);
+    next[i] = head[c]; head[c] = i;
+  }
+  const far = cell * 1.5;
+  const d = (x, y, z) => {
+    const ix = Math.floor((x - lo[0]) / cell), iy = Math.floor((y - lo[1]) / cell), iz = Math.floor((z - lo[2]) / cell);
+    let best = far * far;
+    for (let k = max(0, iz - 1); k <= min(nz - 1, iz + 1); k++) for (let j = max(0, iy - 1); j <= min(ny - 1, iy + 1); j++) for (let i = max(0, ix - 1); i <= min(nx - 1, ix + 1); i++) {
+      for (let q = head[(k * ny + j) * nx + i]; q >= 0; q = next[q]) {
+        const dx = pts[q * 3] - x, dy = pts[q * 3 + 1] - y, dz = pts[q * 3 + 2] - z, dd = dx * dx + dy * dy + dz * dz;
+        if (dd < best) best = dd;
+      }
+    }
+    return sqrt(best) - r;
+  };
+  return part(d, [lo[0] - r, lo[1] - r, lo[2] - r], [hi[0] + r, hi[1] + r, hi[2] + r]);
+}
+const SKIN = 1.2; // garments stay this far outside the (densely sampled) skin
+
 // ---------------------------------------------------------------- body
 // Landmark heights as fractions of stature (anthropometric averages); the inseam moves the crotch.
 export function bodyLandmarks(m) {
   const H = m.height, crotch = m.inseam + 2;
   return {
-    H, crotch, hip: crotch + H * 0.06, waist: H * 0.615, lowChest: H * 0.68, chest: H * 0.725, armpit: H * 0.745,
-    shoulder: H * 0.8, shoulderTop: H * 0.815, hps: H * 0.828, neck: H * 0.86, head: H * 0.935, knee: H * 0.285, ankle: H * 0.045
+    H, crotch, hip: crotch + H * 0.06, waist: H * 0.615, lowChest: H * 0.68, chest: H * 0.73, armpit: H * 0.752,
+    shoulder: H * 0.815, shoulderTop: H * 0.828, hps: H * 0.838, neck: H * 0.86, head: H * 0.935, knee: H * 0.27, ankle: H * 0.043
   };
 }
 
@@ -142,9 +170,9 @@ function torsoTable(m, sex) {
     { y: L.lowChest, ...ringFromC((m.waist + m.chest * 1.4) / 2.4, 0.68, 0.62), zc: 0.4 },
     { y: L.chest, ...chest, zc: 0.6 },
     { y: L.armpit, ...ringFromC(m.chest * 0.97, 0.66, 0.64), zc: 0.2 },
-    { y: H * 0.775, a: chest.a * 0.98, bf: chest.bf * 0.86, bb: chest.bb * 0.98, zc: -0.4 },
+    { y: H * 0.785, a: chest.a * 0.98, bf: chest.bf * 0.86, bb: chest.bb * 0.98, zc: -0.4 },
     { y: L.shoulder, a: max(m.shoulder / 2 - 4.6, chest.a * 0.9), bf: chest.bf * 0.68, bb: chest.bb * 0.86, zc: -1 },
-    { y: H * 0.814, a: m.shoulder / 2 - 8.8, bf: chest.bf * 0.52, bb: chest.bb * 0.68, zc: -1.4 },
+    { y: H * 0.828, a: m.shoulder / 2 - 8.8, bf: chest.bf * 0.52, bb: chest.bb * 0.68, zc: -1.4 },
     { y: L.hps, a: neckR * 1.5, bf: neckR * 1.12, bb: neckR * 1.25, zc: -1.5 },
     { y: L.hps + 2.2, a: neckR * 0.92, bf: neckR * 0.9, bb: neckR * 0.9, zc: -1.5 }
   ];
@@ -231,13 +259,14 @@ export function legCircAt(m, y) { // circumference of one leg at height y
   const L = bodyLandmarks(m), H = m.height;
   const thigh = m.hip * 0.6, knee = H * 0.212, calf = H * 0.218, ankle = H * 0.128;
   const calfY = L.knee - 0.28 * (L.knee - L.ankle);
-  const pts = [[L.crotch, thigh], [L.crotch - 0.3 * (L.crotch - L.knee), thigh * 0.88], [L.knee + 4, knee * 1.02], [L.knee, knee], [calfY, calf], [L.ankle, ankle], [0, ankle]];
+  const pts = [[L.crotch, thigh], [L.crotch - 0.3 * (L.crotch - L.knee), thigh * 0.93], [L.knee + 4, knee * 1.02], [L.knee, knee], [calfY, calf], [L.ankle, ankle], [0, ankle]];
   if (y >= pts[0][0]) return thigh;
   for (let i = 0; i < pts.length - 1; i++) if (y >= pts[i + 1][0]) { const [y0, c0] = pts[i], [y1, c1] = pts[i + 1]; return c0 + (c1 - c0) * (y0 - y) / max(y0 - y1, 1e-6); }
   return ankle;
 }
 
-export function buildBodySDF(mIn, sex = 'm') {
+export function buildBodySDF(mIn, sex = 'm', proxy = null) {
+  if (proxy) return bodyFromProxy(mIn, sex, proxy);
   const m = mIn, f = sex === 'f';
   const { L, s, arms, legs } = skeleton(m);
   const H = m.height, neckR = m.neck / (2 * PI);
@@ -283,7 +312,7 @@ export function buildBodySDF(mIn, sex = 'm') {
   const legParts = legs.map(l => {
     const thighR = (m.hip * 0.6) / (2 * PI), kneeR = (H * 0.212) / (2 * PI), calfR = (H * 0.218) / (2 * PI), ankleR = (H * 0.128) / (2 * PI);
     const calfP = [l.K[0] * 1.02, l.K[1] - 0.28 * (l.K[1] - l.A[1]), -1.7];
-    const limb = sweep([{ p: l.Jh, r: thighR * 1.06 }, { p: add3(lerp3(l.Jh, l.K, 0.42), [0, 0, 0.6]), r: thighR * 0.84 }, { p: add3(l.K, [0, 3, 0.2]), r: kneeR * 1.0 }, { p: l.K, r: kneeR * 0.95 }, { p: calfP, r: calfR * 0.98 }, { p: l.A, r: ankleR }]);
+    const limb = sweep([{ p: l.Jh, r: thighR * 1.1 }, { p: add3(lerp3(l.Jh, l.K, 0.42), [0, 0, 0.6]), r: thighR * 0.92 }, { p: add3(l.K, [0, 3, 0.2]), r: kneeR * 1.0 }, { p: l.K, r: kneeR * 0.95 }, { p: calfP, r: calfR * 0.98 }, { p: l.A, r: ankleR }]);
     const knee = ellipsoid(add3(l.K, [0, 0, 0.7]), [kneeR * 0.92, kneeR * 1.1, kneeR * 0.9]);
     const heel = [l.A[0], 3.6 * s, l.A[2] - 2.4 * s], ball = [l.A[0] + l.side * 1.2 * s, 2.7 * s, l.A[2] + footLen * 0.6];
     const footRaw = union([
@@ -363,7 +392,8 @@ export function topSDF(B, g, under = null) {
   const tor = union(pieces, 0.5);
 
   // sleeves
-  const sleeveLen = g.sleeve + dropSh;                     // along the arm from the joint
+  const neckZ = tableAt(B.T, L.hps).zc, neckHole = m.neck / (2 * PI) * 1.18 + 1.6; // crew-neck opening
+  const sleeveLen = g.sleeve + dropSh - 2.5;               // along the arm from the joint (the joint sits ~2.5 cm below the shoulder point)
   const Cbic = g.sleeveWidth * 2, Ccuff = (g.cuff || g.sleeveWidth * 0.62) * 2;
   const sleeves = arms.map((a, i) => {
     const pts = [];
@@ -394,6 +424,7 @@ export function topSDF(B, g, under = null) {
   lo[1] = min(lo[1], ...sleeves.map(s => s.part.lo[1]));
   const d = (x, y, z) => {
     let dt = smax(tor.d(x, y, z), hemY - y, 0.9);
+    if (y > L.shoulder - 3) { const zz = z - neckZ; dt = smax(dt, neckHole - sqrt(x * x + zz * zz * 1.15), 1.2); }
     dt = max(dt, y - yTop);
     if (y < L.chest && y > hemY - 2) dt += foldTop(x, y, z);
     let best = dt;
@@ -407,7 +438,13 @@ export function topSDF(B, g, under = null) {
     if (bestS) { const a = bestS.a; const u = clamp(projU(a, [x, y, z]), 0, bestS.sleeveLen); return easeSleeve(a, u); }
     return interp(easeY, y);
   };
-  return { sdf: part(d, lo, hi), ease, hemY };
+  // which skin the garment covers (used to tuck stray body vertices under the fabric)
+  const covers = (x, y, z) => {
+    if (y < hemY + 0.8 || y > yTop) return false;
+    for (const s of sleeves) if (s.tube.d(x, y, z) < tor.d(x, y, z) - 0.5) return projU(s.a, [x, y, z]) < s.sleeveLen - 0.8;
+    return !(y > L.shoulder - 3 && sqrt(x * x + (z - neckZ) ** 2 * 1.15) < neckHole + 0.5);
+  };
+  return { sdf: part(d, lo, hi), ease, hemY, covers };
 }
 function projU(a, p) { // arc length of the closest point on the arm polyline
   const t1 = clamp(dot3(sub3(p, a.J), a.dU), 0, a.up), p1 = add3(a.J, a.dU, t1);
@@ -425,7 +462,7 @@ function interp(tab, y) { // tab sorted by y ascending
 // straight from the thigh (wide legs do not follow the calf inward), a waistband and an inseam cleft.
 export function bottomSDF(B, g) {
   const { m, L, legs } = B;
-  const waistY = min(L.crotch + g.rise * 0.88, L.waist + 4);
+  const waistY = min(L.crotch - 1.5 + g.rise * 0.86, L.waist + 1);
   const floorY = L.crotch - g.inseam;
   const restY = 3.6 * B.s;                                   // long trousers rest on the shoe here
   const hemY = max(floorY, restY);
@@ -455,6 +492,7 @@ export function bottomSDF(B, g) {
     return part(d, [-r.a - 2, y0 - 1, -r.bb - 4], [r.a + 2, waistY + 1, r.bf + 4]);
   })();
   // legs
+  const seatA = tableAt(TS, L.hip).a;
   const Cthigh = g.thigh * 2, Chem = g.hemWidth * 2;
   const kneeT = (L.crotch - L.knee) / max(L.crotch - floorY, 1);
   const legC = y => { // garment circumference along the leg
@@ -477,14 +515,17 @@ export function bottomSDF(B, g) {
       const yl = clamp(y, l.A[1], l.Jh[1]);
       const onLeg = yl > l.K[1] ? lerp3(l.Jh, l.K, (l.Jh[1] - yl) / (l.Jh[1] - l.K[1])) : lerp3(l.K, l.A, (l.K[1] - yl) / (l.K[1] - l.A[1]));
       const looseness = clamp((Cg - Cl) / 22, 0, 1);
-      const x = onLeg[0] + (l.Jh[0] * 1.04 - onLeg[0]) * looseness;
+      let x = onLeg[0] + (l.Jh[0] * 1.04 - onLeg[0]) * looseness;
       const z = onLeg[2] * (1 - looseness) + 0.3 * looseness;
+      // near the crotch the leg opening sits inside the seat, never bulging past the hip line
+      const near = clamp(1 - (L.crotch - y) / 22, 0, 1);
+      if (near > 0) { const lim = seatA * 0.985 - r; if (l.side * x > lim) x = l.side * (l.side * x + (lim - l.side * x) * near); }
       pts.push({ p: [x, y, z], r });
     }
     const tube = sweep(pts);
     const solid = union([tube, offset(B.legParts[i].leg, GAP)], 0.35);
     const side = l.side;
-    const d = (x, y, z) => { let v = smax(solid.d(x, y, z), y - (L.crotch + 2), 1.5); if (y < L.crotch - 0.5) v = smax(v, -side * x + 0.35, 1); return v; };
+    const d = (x, y, z) => { let v = smax(solid.d(x, y, z), y - (L.crotch - 0.5), 1.5); if (y < L.crotch - 0.5) v = smax(v, -side * x + 0.35, 1); return v; };
     const centerAt = y => { // tube centre (x, z) at height y
       for (let j = 0; j < pts.length - 1; j++) if (y <= pts[j].p[1] && y >= pts[j + 1].p[1]) { const t = (pts[j].p[1] - y) / max(pts[j].p[1] - pts[j + 1].p[1], 1e-6); return [pts[j].p[0] + (pts[j + 1].p[0] - pts[j].p[0]) * t, pts[j].p[2] + (pts[j + 1].p[2] - pts[j].p[2]) * t]; }
       const q = y > pts[0].p[1] ? pts[0].p : pts[pts.length - 1].p; return [q[0], q[2]];
@@ -507,7 +548,8 @@ export function bottomSDF(B, g) {
     if (y > L.crotch + 1) return interp(easeSeat, y);
     return legC(y) - legCircAt(m, y);
   };
-  return { sdf: part(d, [all.lo[0], hemY - 1, all.lo[2]], [all.hi[0], waistY + 1, all.hi[2]]), ease, waistY, hemY };
+  const covers = (x, y, z) => y > hemY + 0.8 && y < waistY - 0.5;
+  return { sdf: part(d, [all.lo[0], hemY - 1, all.lo[2]], [all.hi[0], waistY + 1, all.hi[2]]), ease, waistY, hemY, covers };
 }
 
 // ---------------------------------------------------------------- meshing (surface nets)
@@ -588,4 +630,36 @@ export function meshSDF(P, step = 1.2, { colorFn = null, pad = 2.5, scale = 0.01
     if (colorFn) { colorFn(x, y, z, col); colors[q * 3] = col[0]; colors[q * 3 + 1] = col[1]; colors[q * 3 + 2] = col[2]; }
   }
   return { positions, normals, indices: nv > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), colors };
+}
+
+// Body volume taken from the fitted human mesh (human.js): its measured cross-sections and limb
+// tubes, so garments wrap the body that is actually on screen.
+function bodyFromProxy(m, sex, proxy) {
+  const L = bodyLandmarks(m), s = m.height / 172;
+  const pt = proxy.table;
+  const T = { y0: pt.y0, y1: pt.y0 + (pt.n - 1) * pt.step, step: pt.step, n: pt.n, A: Float32Array.from(pt.A), BF: Float32Array.from(pt.BF), BB: Float32Array.from(pt.BB), ZC: Float32Array.from(pt.ZC) };
+  for (const arr of [T.A, T.BF, T.BB, T.ZC]) blur(arr, 1);
+  const [xm, zlo, zhi] = tableBounds(T);
+  const torso = stackPart(T, xm, zlo, zhi);
+  const arms = proxy.arms;
+  const armParts = arms.map(a => {
+    const r0 = a.limb[0].r;
+    const delt = ellipsoid(a.J, [r0 * 0.9, r0 * 1.0, r0 * 0.9]);
+    const limb = sweep(a.limb);                     // the hand is left out: sleeves end at the wrist
+    return { delt, limb, all: union([delt, limb], 2) };
+  });
+  const legs = proxy.legs;
+  const legParts = legs.map(l => {
+    const raw = sweep(l.limb);
+    const leg = part((x, y, z) => { const d = raw.d(x, y, z); return y < L.crotch + 1 ? smax(d, -l.side * x + 0.25, 1.2) : d; }, raw.lo, raw.hi);
+    const fr = sweep(l.foot);
+    const foot = part((x, y, z) => max(fr.d(x, y, z), -y), fr.lo, fr.hi);
+    return { leg, foot, all: union([leg, foot], 2) };
+  });
+  const head = ellipsoid([0, m.height - 11.4 * s, 0.8], [7.8 * s, 11.4 * s, 10 * s]);
+  const core = union([torso, head], 3);
+  const withArms = union([core, ...armParts.map(a => a.all)], 2);
+  const sdf = union([withArms, union(legParts.map(l => l.all), 0)], 4);
+  const hips = union([torso, union(legParts.map(l => l.leg), 0)], 4.5);
+  return { sdf, hips, torso, armParts, legParts, T, L, arms, legs, s, m, sex };
 }
