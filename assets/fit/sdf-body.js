@@ -389,7 +389,12 @@ export function topSDF(B, g, under = null) {
   const torsoBody = offset(B.torso, GAP);
   const pieces = [torso, torsoBody, ...shoulders];
   if (under) pieces.push(offset(under, 0.45));
-  const tor = union(pieces, 0.5);
+  let tor = union(pieces, 0.5);
+  if (B.star) { // real body outline available: follow it, and let loose cloth fall from the chest
+    const st = starTopTorso(B, { hemY, yTop, Cg, dropSh });
+    tor = under ? union([st.part, offset(under, 0.45)], 0.5) : st.part;
+    easeY.length = 0; easeY.push(...st.ease);
+  }
 
   // sleeves
   const neckZ = tableAt(B.T, L.hps).zc, neckHole = m.neck / (2 * PI) * 1.18 + 1.6; // crew-neck opening
@@ -485,14 +490,15 @@ export function bottomSDF(B, g) {
   const [xm, zlo, zhi] = tableBounds(TS);
   const seatStack = stackPart(TS, xm, zlo, zhi);
   const seatRaw = union([part((x, y, z) => smax(seatStack.d(x, y, z), L.crotch + 1.5 - y, 2), seatStack.lo, seatStack.hi), offset(B.hips, 0.45)], 0.4);
-  const seat = part((x, y, z) => max(seatRaw.d(x, y, z), max(L.crotch - 2 - y, y - waistY)), seatRaw.lo, seatRaw.hi);
-  const band = (() => { // waistband: a slightly proud ring at the top
+  let seat = part((x, y, z) => max(seatRaw.d(x, y, z), max(L.crotch - 2 - y, y - waistY)), seatRaw.lo, seatRaw.hi);
+  let band = (() => { // waistband: a slightly proud ring at the top
     const r = tableAt(TS, waistY), y0 = waistY - 3.6;
     const d = (x, y, z) => { const rr = tableAt(TS, clamp(y, y0, waistY)); const zz = z - rr.zc; const d2 = dEllipse2(x, zz, rr.a + 0.35, (zz > 0 ? rr.bf : rr.bb) + 0.35); return max(d2, max(y0 - y, y - waistY)); };
     return part(d, [-r.a - 2, y0 - 1, -r.bb - 4], [r.a + 2, waistY + 1, r.bf + 4]);
   })();
   // legs
-  const seatA = tableAt(TS, L.hip).a;
+  let seatA = tableAt(TS, L.hip).a;
+  if (B.star) { const sp = starSeat(B, g, waistY); seat = sp.seat; band = sp.band; seatA = sp.seatA; easeSeat.length = 0; easeSeat.push(...sp.ease); }
   const Cthigh = g.thigh * 2, Chem = g.hemWidth * 2;
   const kneeT = (L.crotch - L.knee) / max(L.crotch - floorY, 1);
   const legC = y => { // garment circumference along the leg
@@ -635,7 +641,9 @@ export function meshSDF(P, step = 1.2, { colorFn = null, pad = 2.5, scale = 0.01
 // Body volume taken from the fitted human mesh (human.js): its measured cross-sections and limb
 // tubes, so garments wrap the body that is actually on screen.
 function bodyFromProxy(m, sex, proxy) {
-  const L = bodyLandmarks(m), s = m.height / 172;
+  const Lp = proxy.L || {};
+  const star = proxy.star ? { ...proxy.star, R: Float32Array.from(proxy.star.R), ZC: Float32Array.from(proxy.star.ZC) } : null;
+  const L = { ...bodyLandmarks(m), ...Lp }, s = m.height / 172;
   const pt = proxy.table;
   const T = { y0: pt.y0, y1: pt.y0 + (pt.n - 1) * pt.step, step: pt.step, n: pt.n, A: Float32Array.from(pt.A), BF: Float32Array.from(pt.BF), BB: Float32Array.from(pt.BB), ZC: Float32Array.from(pt.ZC) };
   for (const arr of [T.A, T.BF, T.BB, T.ZC]) blur(arr, 1);
@@ -661,5 +669,81 @@ function bodyFromProxy(m, sex, proxy) {
   const withArms = union([core, ...armParts.map(a => a.all)], 2);
   const sdf = union([withArms, union(legParts.map(l => l.all), 0)], 4);
   const hips = union([torso, union(legParts.map(l => l.leg), 0)], 4.5);
-  return { sdf, hips, torso, armParts, legParts, T, L, arms, legs, s, m, sex };
+  return { sdf, hips, torso, armParts, legParts, T, L, arms, legs, s, m, sex, star };
+}
+
+// ---------------------------------------------------------------- star-outline garments
+// S: { y0, step, ny, na, R (ny × na radii), ZC (ny centres) } — see human.js starTable
+function starRow(S, y) {
+  const f = clamp((y - S.y0) / S.step, 0, S.ny - 1), j = Math.floor(f), k = min(j + 1, S.ny - 1), t = f - j, na = S.na;
+  const row = new Float32Array(na);
+  for (let a = 0; a < na; a++) row[a] = S.R[j * na + a] * (1 - t) + S.R[k * na + a] * t;
+  return { row, zc: S.ZC[j] * (1 - t) + S.ZC[k] * t };
+}
+function rowPerim(row) {
+  const na = row.length; let p = 0;
+  for (let a = 0; a < na; a++) { const t0 = a / na * 2 * PI, t1 = (a + 1) / na * 2 * PI, r0 = row[a], r1 = row[(a + 1) % na]; p += Math.hypot(r1 * cos(t1) - r0 * cos(t0), r1 * sin(t1) - r0 * sin(t0)); }
+  return p;
+}
+// a stack of outlines G = { y0, step, ny, na, R, ZC } as a solid
+function starSolid(G) {
+  const y1 = G.y0 + (G.ny - 1) * G.step, na = G.na;
+  let rmax = 0, zlo = 1e9, zhi = -1e9;
+  for (let j = 0; j < G.ny; j++) for (let a = 0; a < na; a++) { rmax = max(rmax, G.R[j * na + a]); zlo = min(zlo, G.ZC[j]); zhi = max(zhi, G.ZC[j]); }
+  const d = (x, y, z) => {
+    const f = clamp((y - G.y0) / G.step, 0, G.ny - 1), j = Math.floor(f), k = min(j + 1, G.ny - 1), t = f - j;
+    const zc = G.ZC[j] * (1 - t) + G.ZC[k] * t, dz = z - zc, rho = Math.hypot(x, dz);
+    const fa = ((Math.atan2(dz, x) / (2 * PI)) + 1) % 1 * na, a0 = Math.floor(fa) % na, a1 = (a0 + 1) % na, u = fa - Math.floor(fa);
+    const r = (G.R[j * na + a0] * (1 - u) + G.R[j * na + a1] * u) * (1 - t) + (G.R[k * na + a0] * (1 - u) + G.R[k * na + a1] * u) * t;
+    const d2 = (rho - r) * 0.92, dy = max(G.y0 - y, y - y1);
+    return dy > 0 ? (d2 > 0 ? sqrt(d2 * d2 + dy * dy) : dy) : max(d2, dy);
+  };
+  return part(d, [-rmax - 1, G.y0, zlo - rmax - 1], [rmax + 1, y1, zhi + rmax + 1]);
+}
+// Build garment outlines from the body: offset each outline by the ease, then let cloth fall —
+// going down, a radius may shrink at most `slope` cm per cm, so loose garments hang from the
+// chest and shoulder blades instead of hugging the waist.
+function drapeRows(S, y0, y1, offsetAt, slopeAt, extraAt, hang = null) {
+  const step = 1, ny = Math.ceil((y1 - y0) / step) + 1, na = S.na;
+  const R = new Float32Array(ny * na), ZC = new Float32Array(ny), ease = [];
+  for (let j = ny - 1; j >= 0; j--) {
+    const y = y0 + j * step, { row, zc } = starRow(S, y), Cb = rowPerim(row);
+    const off = offsetAt(y, Cb);
+    const hung = hang && y < hang.y;
+    ZC[j] = hung ? hang.zc : zc;                       // hanging cloth keeps the chest's centre line
+    for (let a = 0; a < na; a++) {
+      let r = row[a] + off + (extraAt ? extraAt(y, a / na * 2 * PI) : 0);
+      if (hung) r = max(row[a] + (zc - hang.zc) * sin(a / na * 2 * PI) + GAP, hang.row[a] * hang.k(y)); // fabric falls straight from the chest
+      else if (j < ny - 1) r = max(r, R[(j + 1) * na + a] - slopeAt(y));
+      R[j * na + a] = r;
+    }
+    ease.unshift([y, rowPerim(R.subarray(j * na, j * na + na)) - Cb]);
+  }
+  for (let pass = 0; pass < 8; pass++) { const P = R.slice(); for (let j = 0; j < ny; j++) for (let a = 0; a < na; a++) { const lo = P[max(0, j - 1) * na + a], hi = P[min(ny - 1, j + 1) * na + a]; R[j * na + a] = max(P[j * na + a] * 0.5 + (lo + hi) * 0.25, j === 0 || j === ny - 1 ? P[j * na + a] : 0); } }
+  for (let pass = 0; pass < 6; pass++) { const P = ZC.slice(); for (let j = 1; j < ny - 1; j++) ZC[j] = (P[j - 1] + 2 * P[j] + P[j + 1]) / 4; }
+  return { G: { y0, step, ny, na, R, ZC }, ease };
+}
+function starTopTorso(B, { hemY, yTop, Cg, dropSh }) {
+  const { L } = B, S = B.star;
+  const loose = clamp((Cg(B.L.chest) - rowPerim(starRow(S, L.chest).row)) / 30, 0, 1);
+  // the garment outline at the chest; below it the cloth hangs from there (scaled to the hem width)
+  const chest = starRow(S, L.chest), off = max(GAP, (Cg(L.chest) - rowPerim(chest.row)) / (2 * PI));
+  const crow = chest.row.map(r => r + off), cC = rowPerim(crow);
+  const hang = { y: L.chest, row: crow, zc: chest.zc, k: y => Cg(y) / cC };
+  const { G, ease } = drapeRows(S, hemY - 1, yTop,
+    (y, Cb) => y <= L.armpit ? max(GAP, (Cg(y) - Cb) / (2 * PI)) : GAP + 0.25 + (y < L.armpit + 4 ? (Cg(L.armpit) - Cb) / (2 * PI) * (1 - (y - L.armpit) / 4) * 0.8 : 0) * (y < L.armpit + 4 ? 1 : 0),
+    y => (y < L.chest ? 0.55 - 0.42 * loose : 2),
+    (y, th) => y > L.armpit && y < L.shoulder + 1 ? dropSh * 0.5 * Math.abs(cos(th)) : 0, hang);
+  return { part: starSolid(G), ease };
+}
+function starSeat(B, g, waistY) {
+  const { L } = B, S = B.star;
+  const Cg = y => { const t = clamp((y - L.hip) / max(waistY - L.hip, 1), 0, 1); return y >= L.hip ? g.hip * 2 + (g.waist * 2 - g.hip * 2) * t : g.hip * 2; };
+  const { G, ease } = drapeRows(S, L.crotch - 1.5, waistY, (y, Cb) => max(0.45, (Cg(y) - Cb) / (2 * PI)), y => (y < L.hip ? 0.25 : 2));
+  const solid = starSolid(G);
+  const seat = part((x, y, z) => smax(solid.d(x, y, z), L.crotch - 1.5 - y, 3), solid.lo, solid.hi);
+  const bandY = waistY - 3.6;
+  const band = part((x, y, z) => max(solid.d(x, y, z) - 0.35, max(bandY - y, y - waistY)), solid.lo, solid.hi);
+  const { row } = starRow(G, L.crotch + 1);
+  return { seat, band, ease, seatA: max(row[0], row[G.na / 2]) };
 }

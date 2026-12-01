@@ -88,11 +88,15 @@ export function fitHuman(base, mIn, sex = 'm') {
   const chestYb = M.height * 0.72, chestCb = tAt(chestYb, 1);
   const shoulderYb = J.shoulder_l[1];
   const ysB = [M.crotch, M.hipY, M.waistY, chestYb, shoulderYb, neckB];
-  const ysT = [L.crotch, L.hip, L.waist, L.chest, L.shoulder - 3.2, neckT];
+  // heights follow the model's own anatomy, stretched evenly between crotch and neck
+  const lin = y => L.crotch + (y - M.crotch) * (neckT - L.crotch) / (neckB - M.crotch);
+  const ysT = ysB.map(lin);
   const hipR = m.hip / M.hip, waistR = m.waist / M.waist, chestR = m.chest / chestCb, neckR = m.neck / Math.max(M.neck, 28);
   const shR = (m.shoulder - 6.5 * s) / (M.shoulder - 6.5);
-  const kX = [hipR * 0.97, hipR, waistR, chestR, shR, neckR * 1.05];
-  const kZ = [hipR * 0.97, hipR, waistR, chestR, chestR * 0.95, neckR];
+  // a fuller waist grows mostly sideways (the base model is slim), so the belly does not jut out
+  const wide = (r, p) => Math.pow(r, p);
+  const kX = [hipR * 0.97, wide(hipR, 1.1), wide(waistR, 1.3), wide(chestR, 1.1), shR, neckR * 1.05];
+  const kZ = [hipR * 0.97, wide(hipR, 0.85), wide(waistR, 0.6), wide(chestR, 0.85), chestR * 0.9, neckR];
   const f = sex === 'f';
   const torsoMap = (x, y, z, out) => {
     const yy = piecewise(ysB, ysT, y);
@@ -157,6 +161,7 @@ export function fitHuman(base, mIn, sex = 'm') {
   for (let i = 1; i < n * 3; i += 3) out[i] -= minY;
 
   const proxy = buildProxy(base, out, sk, m);
+  proxy.L = { hip: lin(M.hipY), waist: lin(M.waistY), chest: lin(chestYb), lowChest: lin((M.waistY + chestYb) / 2) };
   const positions = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) positions[i] = out[i] * 0.01;
   return { positions, proxy, cm: out };
 }
@@ -247,5 +252,65 @@ function buildProxy(base, X, sk, m) {
     const toe = [l.A[0], 2, l.A[2] + m.height * 0.13];
     return { side: l.side, Jh: l.Jh, K: l.K, A: l.A, limb: tube([id, id + 1], [l.Jh, l.K, l.A], (u, p) => legCircAt(m, p[1]) / (2 * Math.PI) * 1.02 + 0.3, 0.85), foot: tube([id + 2], [l.A, [l.A[0], 4, l.A[2] + 3], toe]) };
   });
-  return { table, arms, legs };
+  return { table, arms, legs, star: starTable(base, X, L) };
+}
+
+// The torso as stacked star-shaped outlines (radius per angle, every cm): unlike an ellipse
+// fitted through the extremes, this follows the real chest, shoulder blades, belly and seat.
+function starTable(base, X, L) {
+  const { bones, w0, n } = base, NA = 32, step = 1;
+  const y0 = L.crotch + 1, y1 = L.hps + 2, ny = Math.ceil((y1 - y0) / step) + 1;
+  const ok = i => {
+    const b = bones[i * 2], y = X[i * 3 + 1];
+    if (b === 0) { const b2 = bones[i * 2 + 1]; return !(w0[i] < 0.65 && b2 >= 2 && b2 <= 7); }
+    return (b === 8 || b === 9 || b === 11 || b === 12) && y > L.crotch + 0.5;
+  };
+  const zmin = new Float32Array(ny).fill(1e9), zmax = new Float32Array(ny).fill(-1e9);
+  for (let i = 0; i < n; i++) {
+    if (!ok(i)) continue;
+    const y = X[i * 3 + 1], j = Math.round((y - y0) / step); if (j < 0 || j >= ny) continue;
+    const z = X[i * 3 + 2]; if (z < zmin[j]) zmin[j] = z; if (z > zmax[j]) zmax[j] = z;
+  }
+  const ZC = new Array(ny);
+  for (let j = 0; j < ny; j++) ZC[j] = zmax[j] > -1e8 ? (zmin[j] + zmax[j]) / 2 : (j ? ZC[j - 1] : 0);
+  for (let pass = 0; pass < 3; pass++) for (let j = 1; j < ny - 1; j++) ZC[j] = (ZC[j - 1] + 2 * ZC[j] + ZC[j + 1]) / 4;
+  const R = new Float32Array(ny * NA);
+  const addPt = (x, y, z, band) => {
+    const lo = Math.max(0, Math.ceil((y - band - y0) / step)), hi = Math.min(ny - 1, Math.floor((y + band - y0) / step));
+    for (let j = lo; j <= hi; j++) {
+      const dz = z - ZC[j], r = Math.hypot(x, dz);
+      const a = Math.round((Math.atan2(dz, x) / (2 * Math.PI) + 1) % 1 * NA) % NA;
+      if (r > R[j * NA + a]) R[j * NA + a] = r;
+    }
+  };
+  // sample the surface of every triangle (not only its corners): the mesh's horizontal edge
+  // loops would otherwise show up as ridges every few centimetres
+  const { index } = base, K = 4;
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t], b = index[t + 1], c = index[t + 2];
+    if (!ok(a) || !ok(b) || !ok(c)) continue;
+    for (let u = 0; u <= K; u++) for (let v = 0; u + v <= K; v++) {
+      const wa = u / K, wb = v / K, wc = 1 - wa - wb;
+      addPt(X[a * 3] * wa + X[b * 3] * wb + X[c * 3] * wc, X[a * 3 + 1] * wa + X[b * 3 + 1] * wb + X[c * 3 + 1] * wc, X[a * 3 + 2] * wa + X[b * 3 + 2] * wb + X[c * 3 + 2] * wc, 0.6);
+    }
+  }
+  for (let j = 0; j < ny; j++) { // fill empty angles from neighbours
+    const row = R.subarray(j * NA, j * NA + NA);
+    if (!row.some(v => v > 0)) { if (j) row.set(R.subarray((j - 1) * NA, j * NA)); continue; }
+    for (let a = 0; a < NA; a++) if (!row[a]) {
+      let l = 1; while (!row[(a - l + NA) % NA]) l++; let r = 1; while (!row[(a + r) % NA]) r++;
+      row[a] = (row[(a - l + NA) % NA] * r + row[(a + r) % NA] * l) / (l + r);
+    }
+  }
+  // the outline a tape measure follows: never dip inward between neighbouring angles, then smooth
+  for (let pass = 0; pass < 2; pass++) for (let j = 0; j < ny; j++) {
+    const row = R.slice(j * NA, j * NA + NA);
+    for (let a = 0; a < NA; a++) R[j * NA + a] = Math.max(row[a], (row[(a + NA - 1) % NA] + row[(a + 1) % NA]) / 2 * 0.985);
+  }
+  for (let pass = 0; pass < 2; pass++) for (let j = 0; j < ny; j++) {
+    const row = R.slice(j * NA, j * NA + NA);
+    for (let a = 0; a < NA; a++) R[j * NA + a] = (row[(a + NA - 1) % NA] + 2 * row[a] + row[(a + 1) % NA]) / 4;
+  }
+  for (let pass = 0; pass < 8; pass++) { const S = R.slice(); for (let j = 1; j < ny - 1; j++) for (let a = 0; a < NA; a++) R[j * NA + a] = (S[(j - 1) * NA + a] + 2 * S[j * NA + a] + S[(j + 1) * NA + a]) / 4; }
+  return { y0, step, ny, na: NA, R: Array.from(R, v => Math.round(v * 100) / 100), ZC: ZC.map(v => Math.round(v * 100) / 100) };
 }
