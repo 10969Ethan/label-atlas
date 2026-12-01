@@ -2184,14 +2184,14 @@ $('#tm-turn').onclick=()=>{rot+=180;setStage()};
 /* ---------- 搜尋 ---------- */
 const norm=s=>String(s||'').toLowerCase().replace(/[\s’'.\-]/g,'');
 const ALIAS={'Rei Kawakubo':'川久保玲','Yohji Yamamoto':'山本耀司','Issey Miyake':'三宅一生','Gabrielle Chanel':'香奈兒 coco','Christian Dior':'迪奧','Yves Saint Laurent':'聖羅蘭 YSL','Giorgio Armani':'亞曼尼','Miuccia Prada':'普拉達','Massimo Osti':'cp company stone island','Martin Margiela':'馬吉拉 mm6','Alexander McQueen':'麥昆','Virgil Abloh':'off white 維吉爾','Hedi Slimane':'艾迪 celine','Phoebe Philo':'菲比 celine'};
-function search(){
+function tmSearch(){ // not `search`: a block function here would replace the global brand search
   const q=norm($('#tm-q').value), ul=$('#tm-res');
   if(!q){ul.hidden=true;return}
   const hits=C.map((c,i)=>({c,i})).filter(({c})=>norm([c.person,c.house,c.city,c.title,...c.tags,ALIAS[c.person],...c.features.map(f=>f.name)].join(' ')).includes(q)).slice(0,8);
   ul.innerHTML=hits.length?hits.map(({c,i})=>`<li><button data-i="${i}"><span>${c.year}</span>${esc(c.person)} · ${esc(c.house)}</button></li>`).join(''):'<li style="padding:8px 10px;font-size:14px;color:#9aa7ae">還沒有收錄這個名字，試試品牌名或風格關鍵字。</li>';
   ul.hidden=false;
 }
-$('#tm-q').addEventListener('input',search);
+$('#tm-q').addEventListener('input',tmSearch);
 $('#tm-q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#tm-res button');if(b)b.click()}if(e.key==='Escape')$('#tm-res').hidden=true});
 $('#tm-res').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(route!=='all'&&C[+b.dataset.i].chapter!==route){route='all';$('#tm-route').value='all'}plan(b.dataset.i);$('#tm-res').hidden=true;$('#tm-q').value=''});
 
