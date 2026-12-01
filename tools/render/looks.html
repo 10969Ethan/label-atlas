@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Renders the lookbook illustrations (assets/looks/*.webp) from data/style-looks.json.
+     Run a static server at the repo root and open tools/render/looks.html; tools/render/render-looks.py
+     drives it headless and writes the files. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#f3f0e8}#v{width:600px;height:800px}</style></head>
+<body><div id="v"></div><script type="module">
+import { createFitViewer, estimateBody, recommendSize, SIZE_TEMPLATES } from '../../assets/fit/fit3d.js';
+const v = createFitViewer(document.getElementById('v'), { framing: 'full', autoRotate: false, controls: false, preserve: true, shoes: true });
+const looks = await fetch('../../data/style-looks.json').then(r => r.json());
+const size = (body, type) => { const t = SIZE_TEMPLATES[type]; const best = recommendSize(body, type, t, 'regular')[0]?.size || 'M'; return { ...t[best] }; };
+const denim = l => /牛仔|丹寧|jean/i.test(Object.values(l.items || {}).join(' '));
+window.lookIds = looks.map(l => l.id);
+window.renderLook = async (id, n, total) => {
+  const l = looks.find(x => x.id === id), r = l.render;
+  const body = { ...estimateBody(r.height, r.weight, r.sex), sex: r.sex };
+  const layers = [];
+  if (r.bottom) {
+    const t = r.bottom.type;
+    if (t === 'skirt') layers.push({ type: 'skirt', size: { waist: body.waist / 2 + 1, hip: body.hip / 2 + 5, hemWidth: body.hip / 2 + 14, length: 66 }, color: r.bottom.color });
+    else layers.push({ type: t, size: size(body, t), color: r.bottom.color, fabric: 'twill', jeans: denim(l) });
+  }
+  if (r.top) layers.push({ type: r.top.type, size: size(body, r.top.type), color: r.top.color });
+  const ready = v.ready();
+  v.setBody(body);
+  v.setShoes(true, r.shoes?.color || '#ece9e2');
+  if (r.outer) { const g = size(body, r.outer.type); if (r.outer.length) g.length = r.outer.length; v.setFabricColor(r.outer.color); v.setGarment(r.outer.type, g, { open: true }); }
+  else { const top = layers.pop(); v.setFabricColor(top.color); v.setGarment(top.type, top.size); }
+  v.setLayers(layers);
+  v.setRotation(-0.32);
+  await ready;
+  // frame: whole figure, slightly from above
+  const H = body.height / 100;
+  v.controls.target.set(0, H * 0.5, 0); v.camera.fov = 24; v.camera.position.set(0, H * 0.56, H * 3.05); v.camera.updateProjectionMatrix(); v.controls.update();
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  v.renderer.render(v.scene, v.camera);
+  const c = document.createElement('canvas'); c.width = 600; c.height = 800; const x = c.getContext('2d');
+  const g = x.createRadialGradient(300, 330, 40, 300, 380, 560); g.addColorStop(0, '#fbfaf6'); g.addColorStop(1, '#e9e5da');
+  x.fillStyle = g; x.fillRect(0, 0, 600, 800);
+  x.drawImage(v.renderer.domElement, 0, 0, 600, 800);
+  x.fillStyle = '#5d5c55'; x.font = '500 12px system-ui, sans-serif'; x.letterSpacing = '2px';
+  x.fillText('LABEL ATLAS', 30, 41); x.textAlign = 'right'; x.fillText(String(n).padStart(2, '0') + ' / ' + total, 570, 41);
+  x.textAlign = 'left'; x.fillText('STYLING STUDY', 30, 771); x.textAlign = 'right'; x.fillText('3D ILLUSTRATION', 570, 771);
+  return c.toDataURL('image/webp', 0.9);
+};
+window.rendererReady = true;
+</script></body></html>

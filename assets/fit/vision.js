@@ -30,7 +30,7 @@ export const CATEGORY_PROMPTS = {
 };
 export const CATEGORY_LABELS = { tee: 'T 恤', shirt: '襯衫', jacket: '外套', coat: '大衣', hoodie: '帽 T／大學 T', knit: '針織衫', vest: '背心／針織背心', tank: '無袖內搭', baselayer: '長袖內搭', cardigan: '開襟衫', pants: '一般長褲', dresspants: '西裝褲', jeans: '牛仔褲', linenpants: '亞麻褲', chinos: '卡其褲', cargopants: '工裝褲', sweatpants: '運動長褲', shorts: '短褲', skirt: '裙子', dress: '洋裝', shoes: '鞋子', bag: '包款' };
 // category → size-chart type used by the fitting room
-export const CATEGORY_TO_TYPE = { tee: 'tee', shirt: 'shirt', jacket: 'jacket', coat: 'jacket', hoodie: 'hoodie', knit: 'tee', vest: 'tee', tank: 'tee', baselayer: 'tee', cardigan: 'jacket', pants: 'pants', dresspants: 'pants', jeans: 'pants', linenpants: 'pants', chinos: 'pants', cargopants: 'pants', sweatpants: 'pants', shorts: 'shorts', skirt: null, dress: null, shoes: null, bag: null };
+export const CATEGORY_TO_TYPE = { tee: 'tee', shirt: 'shirt', jacket: 'jacket', coat: 'jacket', hoodie: 'hoodie', knit: 'knit', vest: 'tee', tank: 'tee', baselayer: 'knit', cardigan: 'jacket', pants: 'pants', dresspants: 'pants', jeans: 'pants', linenpants: 'pants', chinos: 'pants', cargopants: 'pants', sweatpants: 'pants', shorts: 'shorts', skirt: null, dress: null, shoes: null, bag: null };
 
 export const STYLE_PROMPTS = {
   avant: ['avant-garde deconstructed fashion with asymmetric draping', 'an experimental black designer garment with raw edges'],

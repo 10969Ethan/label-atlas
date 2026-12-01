@@ -7,12 +7,15 @@
 // garment builder in sdf-body.js wraps clothes around.
 import { bodyLandmarks, armCircAt, legCircAt } from './sdf-body.js';
 
-let basePromise = null;
-export function loadHumanBase(dir = new URL('./human/', import.meta.url)) {
-  return basePromise ||= (async () => {
+// One base per sex: MakeHuman's neutral mesh morphed with its own CC0 male / female targets
+// (tools/build-human-base.py), with the face smoothed into a mannequin head.
+const basePromises = {};
+export function loadHumanBase(sex = 'm', dir = new URL('./human/', import.meta.url)) {
+  const k = sex === 'f' ? 'f' : 'm';
+  return basePromises[k] ||= (async () => {
     const [meta, buf] = await Promise.all([
-      fetch(new URL('base-mesh.json', dir)).then(r => r.json()),
-      fetch(new URL('base-mesh.bin', dir)).then(r => { if (!r.ok) throw Error('human mesh ' + r.status); return r.arrayBuffer(); })
+      fetch(new URL('base-mesh-' + k + '.json', dir)).then(r => r.json()),
+      fetch(new URL('base-mesh-' + k + '.bin', dir)).then(r => { if (!r.ok) throw Error('human mesh ' + r.status); return r.arrayBuffer(); })
     ]);
     const n = meta.vertices, t = meta.triangles;
     const q = new Int16Array(buf, 0, n * 3), P = new Float32Array(n * 3);
@@ -22,8 +25,8 @@ export function loadHumanBase(dir = new URL('./human/', import.meta.url)) {
     const bones = new Uint8Array(buf, o, n * 2); o += n * 2;
     const w = new Uint8Array(buf, o, n);
     const w0 = new Float32Array(n); for (let i = 0; i < n; i++) w0[i] = w[i] / 255;
-    return { meta, P, index, bones, w0, n };
-  })().catch(e => { basePromise = null; throw e; });
+    return { meta, P, index, bones, w0, n, sex: k };
+  })().catch(e => { delete basePromises[k]; throw e; });
 }
 
 // ---------------------------------------------------------------- small vector helpers
@@ -85,7 +88,7 @@ export function fitHuman(base, mIn, sex = 'm') {
   // torso: base stations -> target heights and girth ratios
   const T = meta.torso; // [y, C, a, zf, zb]
   const tAt = (y, i) => piecewise(T.map(r => r[0]), T.map(r => r[i]), clamp(y, T[0][0], T[T.length - 1][0]));
-  const chestYb = M.height * 0.72, chestCb = tAt(chestYb, 1);
+  const chestYb = M.chestY || M.height * 0.72, chestCb = tAt(chestYb, 1);
   const shoulderYb = J.shoulder_l[1];
   const ysB = [M.crotch, M.hipY, M.waistY, chestYb, shoulderYb, neckB];
   // heights follow the model's own anatomy, stretched evenly between crotch and neck
@@ -103,13 +106,6 @@ export function fitHuman(base, mIn, sex = 'm') {
     const sx = piecewise(ysB, kX, clamp(y, ysB[0], ysB[5])), sz = piecewise(ysB, kZ, clamp(y, ysB[0], ysB[5]));
     const zc = (tAt(y, 3) + tAt(y, 4)) / 2;
     let zz = zc * s + (z - zc) * sz;
-    // a soft bust for female bodies (the base model is neutral)
-    // the base model is gender-neutral: a soft bust for female bodies, a flat chest for male ones
-    if (z > zc + 3) {
-      let g = 0;
-      for (const side of [-1, 1]) { const dx = x - side * 7.2, dy = y - 119.5 * M.height / 166.59; g = Math.max(g, Math.exp(-(dx * dx) / 22 - (dy * dy) / 20)); }
-      zz += g * (f ? m.chest * 0.04 : -1.9 * sz);
-    }
     out[0] = x * sx; out[1] = yy; out[2] = zz;
   };
 
@@ -117,17 +113,19 @@ export function fitHuman(base, mIn, sex = 'm') {
   const limb = [];
   const armB = k => ({ S: J['shoulder_' + k], E: J['elbow_' + k], W: J['wrist_' + k], T: J['tip_' + k] });
   const legB = k => ({ Hh: J['hip_' + k], K: J['knee_' + k], A: J['ankle_' + k], T: J['toe_' + k] });
-  const bic = m.chest * 0.31;
+  // limb girths follow the base model's own proportions, scaled with the body
+  const armK = Math.pow(m.chest / M.chest, 0.85) * Math.pow(s, 0.15);
   for (const a of sk.arms) {
     const b = armB(a.k), id = a.side > 0 ? 2 : 5;
-    limb[id] = { a: b.S, b: b.E, A: a.J, B: a.E, k0: bic / M.bicep, k1: (bic * 0.8) / Math.max(M.bicep * 0.82, 1) };
-    limb[id + 1] = { a: b.E, b: b.W, A: a.E, B: a.W, k0: (bic * 0.84) / M.forearm, k1: (bic * 0.56) / M.wrist };
+    limb[id] = { a: b.S, b: b.E, A: a.J, B: a.E, k0: armK, k1: armK * 0.97 };
+    limb[id + 1] = { a: b.E, b: b.W, A: a.E, B: a.W, k0: armK * 0.97, k1: Math.pow(s, 0.6) * Math.pow(armK, 0.4) };
     limb[id + 2] = { rigid: true, a: b.W, A: a.W, parent: id + 1, scale: s };
   }
   for (const l of sk.legs) {
     const b = legB(l.k), id = l.side > 0 ? 8 : 11;
-    limb[id] = { a: b.Hh, b: b.K, A: l.Jh, B: l.K, k0: (m.hip * 0.6) / M.thigh, k1: (H * 0.212) / M.knee };
-    limb[id + 1] = { a: b.K, b: b.A, A: l.K, B: l.A, k0: (H * 0.218) / M.calf, k1: (H * 0.128) / M.ankle };
+    const legK = Math.pow(m.hip / M.hip, 0.9), lowK = Math.pow(s, 0.5) * Math.pow(legK, 0.5);
+    limb[id] = { a: b.Hh, b: b.K, A: l.Jh, B: l.K, k0: legK, k1: (legK + lowK) / 2 };
+    limb[id + 1] = { a: b.K, b: b.A, A: l.K, B: l.A, k0: lowK, k1: Math.pow(s, 0.7) };
     limb[id + 2] = { rigid: true, a: b.A, A: l.A, parent: -1, scale: s };
   }
   for (const bn of limb) if (bn && !bn.rigid) {
@@ -163,7 +161,7 @@ export function fitHuman(base, mIn, sex = 'm') {
   const proxy = buildProxy(base, out, sk, m);
   proxy.L = { hip: lin(M.hipY), waist: lin(M.waistY), chest: lin(chestYb), lowChest: lin((M.waistY + chestYb) / 2) };
   const positions = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) positions[i] = out[i] * 0.01;
-  return { positions, proxy, cm: out };
+  return { positions, proxy, cm: out, sk };
 }
 
 // Skin points of the fitted body grouped by where garments cover them (cm), so a garment can be

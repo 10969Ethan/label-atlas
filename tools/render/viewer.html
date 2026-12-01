@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#f3f0e8}#v{width:600px;height:900px}</style></head>
+<body><div id="v"></div><script type="module">
+import { createFitViewer } from '../../assets/fit/fit3d.js';
+const q = new URLSearchParams(location.search);
+const v = createFitViewer(document.getElementById('v'), { framing: 'full', autoRotate: false });
+window.viewer = v;
+window.setup = async (o) => {
+  v.setBody({ ...(o.body||{}), sex: o.sex || 'm' });
+  if (o.top) v.setGarment(o.top.type, o.top.size); else v.setGarment(null);
+  v.setLayers(o.layers || []);
+  if (o.color) v.setFabricColor(o.color);
+  v.setRotation(o.rot || 0);
+};
+</script></body></html>

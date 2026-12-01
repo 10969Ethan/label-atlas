@@ -1,4 +1,4 @@
-import {dressDetails,clearDetails} from './garment-details.js';
+import { analyzeBody, buildOutfit, bodyGeometry, heatColors, fabricMaterial } from './drape.js';
 // LABEL ATLAS — parametric fit viewer.
 // A mannequin sculpted from body measurements and garments built from a size chart
 // (geometry in sdf-body.js, meshed in mesh-worker.js).
@@ -23,6 +23,7 @@ export const GARMENT_TYPES = {
   shirt:  { label: '襯衫／襯衫外套', kind: 'top', fields: ['shoulder', 'chest', 'length', 'sleeve', 'sleeveWidth', 'cuff'] },
   jacket: { label: '外套', kind: 'top',   fields: ['shoulder', 'chest', 'hem', 'length', 'sleeve', 'sleeveWidth', 'cuff'] },
   hoodie: { label: '帽 T／大學 T', kind: 'top', fields: ['shoulder', 'chest', 'length', 'sleeve', 'sleeveWidth', 'cuff'] },
+  knit:   { label: '針織衫／毛衣', kind: 'top', fields: ['shoulder', 'chest', 'length', 'sleeve', 'sleeveWidth', 'cuff'] },
   pants:  { label: '長褲', kind: 'bottom', fields: ['waist', 'waistStretch', 'hip', 'thigh', 'hemWidth', 'rise', 'inseam'] },
   shorts: { label: '短褲', kind: 'bottom', fields: ['waist', 'waistStretch', 'hip', 'thigh', 'hemWidth', 'rise', 'inseam'] }
 };
@@ -34,6 +35,7 @@ export const SIZE_TEMPLATES = {
   tee:    { S: { shoulder: 44, chest: 50, length: 68, sleeve: 20, sleeveWidth: 19 }, M: { shoulder: 46, chest: 53, length: 70, sleeve: 21, sleeveWidth: 20 }, L: { shoulder: 48, chest: 56, length: 72, sleeve: 22, sleeveWidth: 21 }, XL: { shoulder: 50, chest: 59, length: 74, sleeve: 23, sleeveWidth: 22 } },
   shirt:  { S: { shoulder: 45, chest: 52, length: 70, sleeve: 56, sleeveWidth: 21, cuff: 13 }, M: { shoulder: 47, chest: 55, length: 72, sleeve: 57, sleeveWidth: 22, cuff: 13.5 }, L: { shoulder: 49, chest: 58, length: 74, sleeve: 58, sleeveWidth: 23, cuff: 14 }, XL: { shoulder: 51, chest: 61, length: 76, sleeve: 59, sleeveWidth: 24, cuff: 14.5 } },
   jacket: { S: { shoulder: 42, chest: 51, hem: 50, length: 68, sleeve: 61, sleeveWidth: 20, cuff: 14 }, M: { shoulder: 44, chest: 54, hem: 53, length: 70, sleeve: 62, sleeveWidth: 21, cuff: 14.5 }, L: { shoulder: 46, chest: 57, hem: 56, length: 72, sleeve: 63, sleeveWidth: 22, cuff: 15 }, XL: { shoulder: 48, chest: 60, hem: 59, length: 74, sleeve: 64, sleeveWidth: 23, cuff: 15.5 } },
+  knit:   { S: { shoulder: 45, chest: 50, length: 64, sleeve: 58, sleeveWidth: 19, cuff: 9 }, M: { shoulder: 47, chest: 53, length: 66, sleeve: 59, sleeveWidth: 20, cuff: 9.5 }, L: { shoulder: 49, chest: 56, length: 68, sleeve: 60, sleeveWidth: 21, cuff: 10 }, XL: { shoulder: 51, chest: 59, length: 70, sleeve: 61, sleeveWidth: 22, cuff: 10.5 } },
   hoodie: { S: { shoulder: 45, chest: 50, length: 66, sleeve: 58, sleeveWidth: 20, cuff: 9 }, M: { shoulder: 47, chest: 53, length: 68, sleeve: 59, sleeveWidth: 21, cuff: 9.5 }, L: { shoulder: 49, chest: 56, length: 70, sleeve: 60, sleeveWidth: 22, cuff: 10 }, XL: { shoulder: 51, chest: 59, length: 72, sleeve: 61, sleeveWidth: 23, cuff: 10.5 } },
   pants:  { S: { waist: 37, hip: 50, thigh: 31, hemWidth: 19, rise: 27, inseam: 74 }, M: { waist: 39, hip: 52, thigh: 32, hemWidth: 20, rise: 28, inseam: 76 }, L: { waist: 41, hip: 54, thigh: 33, hemWidth: 21, rise: 29, inseam: 77 }, XL: { waist: 43, hip: 56, thigh: 34, hemWidth: 22, rise: 30, inseam: 78 } },
   shorts: { S: { waist: 37, hip: 52, thigh: 32, hemWidth: 28, rise: 27, inseam: 17 }, M: { waist: 39, hip: 54, thigh: 33, hemWidth: 29, rise: 28, inseam: 18 }, L: { waist: 41, hip: 56, thigh: 34, hemWidth: 30, rise: 29, inseam: 19 }, XL: { waist: 43, hip: 58, thigh: 35, hemWidth: 31, rise: 30, inseam: 20 } }
@@ -172,62 +174,55 @@ export function analyzeFit(mRaw, type, gRaw) {
 }
 
 // --- viewer ----------------------------------------------------------------
-// Meshes are built from distance fields (sdf-body.js) in a worker, so the page stays responsive.
-let mesher = null;
-function getMesher() {
-  if (mesher) return mesher;
-  let seq = 0; const pending = new Map();
-  let worker = null, fallback = null;
-  const viaMain = (job) => (fallback ||= import('./mesh-jobs.js')).then(m => job.kind === 'body' ? m.bodyMesh(job) : m.garmentMesh(job));
-  try {
-    worker = new Worker(new URL('./mesh-worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = e => { const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id); e.data.error ? p.reject(Error(e.data.error)) : p.resolve(e.data.out); };
-    worker.onerror = () => { worker = null; for (const [, p] of pending) viaMain(p.job).then(p.resolve, p.reject); pending.clear(); };
-  } catch { worker = null; }
-  mesher = job => worker ? new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject, job }); worker.postMessage({ id, job }); }) : viaMain(job);
-  return mesher;
-}
-const geoCache = new Map();
-function geometryFor(job) {
-  const key = JSON.stringify(job);
-  if (geoCache.has(key)) { const g = geoCache.get(key); geoCache.delete(key); geoCache.set(key, g); return g; }
-  const p = getMesher()(job).then(out => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(out.positions, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(out.normals, 3));
-    if (out.colors) g.setAttribute('color', new THREE.BufferAttribute(out.colors, 3));
-    g.setIndex(new THREE.BufferAttribute(out.indices, 1));
-    g.computeBoundingSphere();
-    if (out.tuck) g.userData.tuck = out.tuck;
-    return g;
-  });
-  p.catch(() => geoCache.delete(key));
-  geoCache.set(key, p);
-  if (geoCache.size > 40) { const k = geoCache.keys().next().value; geoCache.get(k).then(g => g.dispose()).catch(() => {}); geoCache.delete(k); }
-  return p;
-}
-// the visible body: MakeHuman's real human mesh fitted to the measurements (human.js)
+// The body is MakeHuman's mesh fitted to the measurements (human.js); garments are draped around
+// it in drape.js. Building takes a few tens of milliseconds, so it runs on the main thread.
 const humanCache = new Map();
 function humanFor(body, sex) {
   const key = JSON.stringify([body, sex]);
-  if (humanCache.has(key)) return humanCache.get(key);
+  if (humanCache.has(key)) { const h = humanCache.get(key); humanCache.delete(key); humanCache.set(key, h); return h; }
   const p = import('./human.js').then(async H => {
-    const base = await H.loadHumanBase();
-    const { positions, proxy } = H.fitHuman(base, body, sex);
+    const base = await H.loadHumanBase(sex);
+    const fit = H.fitHuman(base, body, sex);
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(fit.positions, 3));
     g.setIndex(new THREE.BufferAttribute(base.index, 1));
-    g.computeVertexNormals(); g.computeBoundingSphere();
-    return { geo: g, proxy };
+    return { geo: g, proxy: fit.proxy, fit: { cm: fit.cm, base, sk: fit.sk, proxy: fit.proxy } };
   }).catch(e => { console.warn('human mesh', e); return null; });
   humanCache.set(key, p);
-  if (humanCache.size > 8) { const k = humanCache.keys().next().value; humanCache.get(k).then(h => h?.geo.dispose()); humanCache.delete(k); }
+  if (humanCache.size > 6) { const k = humanCache.keys().next().value; humanCache.get(k).then(h => h?.geo.dispose()); humanCache.delete(k); }
   return p;
 }
-const garmentJob = (type, size) => { const g = normalizeGarment(type, size); return { kind: g.kind, g }; };
+// ease (cm of circumference) → heat colour, same stops as EASE_SCALE
+const STOPS = [-6, 3, 10, 20, 32], STOP_COLORS = ['#b8432f', '#d38b2c', '#3f8a5a', '#2f7d86', '#3a55a6'].map(h => new THREE.Color(h));
+function heatOf(e) {
+  if (e <= STOPS[0]) return STOP_COLORS[0].toArray(); if (e >= STOPS[4]) return STOP_COLORS[4].toArray();
+  let i = 0; while (e > STOPS[i + 1]) i++;
+  return STOP_COLORS[i].clone().lerp(STOP_COLORS[i + 1], (e - STOPS[i]) / (STOPS[i + 1] - STOPS[i])).toArray();
+}
+// A tile of cloth from a garment photo (the crop has a white background): the largest square around
+// the middle of the garment with almost no background, used as a mirrored repeating texture.
+function photoTile(img) {
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, c = document.createElement('canvas');
+  const k = Math.min(1, 256 / Math.max(W, H)); c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height).data, bg = (i, j) => { const o = (j * c.width + i) * 4; return d[o] > 245 && d[o + 1] > 245 && d[o + 2] > 245; };
+  let sx = 0, sy = 0, n = 0; for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) if (!bg(i, j)) { sx += i; sy += j; n++; }
+  if (!n) return null;
+  const cx = sx / n, cy = sy / n * 0.9;
+  let r = 4;
+  for (; r < Math.min(c.width, c.height) / 2; r += 2) {
+    let bad = 0, tot = 0; for (let j = Math.round(cy - r); j <= cy + r; j += 2) for (let i = Math.round(cx - r); i <= cx + r; i += 2) { tot++; if (i < 0 || j < 0 || i >= c.width || j >= c.height || bg(i, j)) bad++; }
+    if (bad / tot > 0.03) break;
+  }
+  r = Math.max(6, r - 2);
+  const t = document.createElement('canvas'); t.width = t.height = 128;
+  t.getContext('2d').drawImage(c, cx - r, cy - r, 2 * r, 2 * r, 0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(t); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
+  return tex;
+}
 
 export function createFitViewer(container, opts = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: !!opts.preserve });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -237,11 +232,11 @@ export function createFitViewer(container, opts = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(opts.fov || 30, 1, 0.05, 50);
   camera.position.set(0, 1.1, 4.6);
-  // studio lighting: soft key, warm fill from below, cool rim to separate the silhouette
-  scene.add(new THREE.HemisphereLight(0xfffaf2, 0x8f8576, 1.35));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2.2, 3.6, 3.2); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffeedd, 0.55); fill.position.set(-2.5, 1.2, 2.2); scene.add(fill);
-  const rim = new THREE.DirectionalLight(0xdfe8ff, 1.25); rim.position.set(-2.4, 2.8, -3); scene.add(rim);
+  // studio lighting: soft key, warm fill, cool rim to separate the silhouette
+  scene.add(new THREE.HemisphereLight(0xfffaf2, 0x8f8576, 1.25));
+  const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(2.0, 3.6, 3.4); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffeedd, 0.6); fill.position.set(-2.6, 1.4, 2.2); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xdfe8ff, 1.3); rim.position.set(-2.2, 2.8, -3); scene.add(rim);
 
   const sh = document.createElement('canvas'); sh.width = sh.height = 128;
   const sx = sh.getContext('2d'); const gr = sx.createRadialGradient(64, 64, 4, 64, 64, 64);
@@ -254,85 +249,64 @@ export function createFitViewer(container, opts = {}) {
   }
   const root = new THREE.Group(); scene.add(root);
 
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: opts.bodyColor || 0xd9c3ae, roughness: 0.64, metalness: 0, sheen: 0.3, sheenColor: 0xffe4d2, sheenRoughness: 0.7 });
-  const fabricOpts = { roughness: 0.88, metalness: 0, sheen: 0.7, sheenRoughness: 0.55, sheenColor: 0xffffff, side: THREE.DoubleSide };
-  const fabricMat = new THREE.MeshPhysicalMaterial({ color: opts.fabric || 0xe9c8c0, ...fabricOpts });
-  let details=null, photoTexture=null, textureKey='', fabricColor='#e9c8c0';
-  const uniforms={photo:{value:null}, enabled:{value:0}, span:{value:new THREE.Vector3(1,0,1)}};
-  fabricMat.onBeforeCompile = shader => {
-    shader.uniforms.lookPhoto=uniforms.photo;shader.uniforms.lookEnabled=uniforms.enabled;shader.uniforms.lookSpan=uniforms.span;
-    shader.vertexShader='varying vec3 lookPos; varying float lookFacing;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlookPos=position;lookFacing=normal.z;');
-    shader.fragmentShader='varying vec3 lookPos; varying float lookFacing;uniform sampler2D lookPhoto;uniform float lookEnabled;uniform vec3 lookSpan;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      vec2 lookUV=vec2(.5+lookPos.x/lookSpan.x,(lookPos.y-lookSpan.y)/lookSpan.z);
-      if(lookEnabled>.5 && lookFacing>.2 && lookPos.z>0. && all(greaterThanEqual(lookUV,vec2(0))) && all(lessThanEqual(lookUV,vec2(1)))) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(lookPhoto,lookUV).rgb,smoothstep(.2,.65,lookFacing));`);
-  };
-  const heatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: opts.bodyColor || 0xe2d6c8, roughness: 0.55, metalness: 0, sheen: 0.25, sheenColor: 0xfff2e6, sheenRoughness: 0.7 });
+  const hairMat = new THREE.MeshPhysicalMaterial({ color: opts.hairColor || 0x2e2824, roughness: 0.62, sheen: 0.6, sheenColor: 0x8a7a6a, sheenRoughness: 0.4 });
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0x25332b, roughness: 0.9, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
   const ghostOwnMat = new THREE.MeshStandardMaterial({ color: 0xb08a3e, roughness: 0.9, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
-  const flatBody = new THREE.MeshBasicMaterial({ color: 0xe4dfd4 });
-  const flatFabric = new THREE.MeshBasicMaterial({ color: 0xe9c8c0, side: THREE.DoubleSide });
-  const flatGhost = new THREE.MeshBasicMaterial({ color: 0xc9a24f, transparent: true, opacity: 0.38, side: THREE.FrontSide, depthWrite: false });
-  const layerMats = new Map();
-  const layerMat = hex => { if (!layerMats.has(hex)) layerMats.set(hex, [new THREE.MeshPhysicalMaterial({ color: hex, ...fabricOpts }), new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide })]); return layerMats.get(hex)[view2d ? 1 : 0]; };
+  let photoTexture = null, textureKey = '', fabricColor = opts.fabric || '#e9c8c0';
 
   let view2d = false, autoWanted = !!opts.autoRotate, tween = null;
-  let body = normalizeBody(DEFAULT_BODY), sex = 'm', garment = null, layers = [], compare = null, mode = 'fabric', showBody = true;
-  const meshes = { body: null, garment: null, layers: [], compare: null };
+  let body = normalizeBody(DEFAULT_BODY), sex = 'm', garment = null, layers = [], compare = null, mode = 'fabric', showBody = true, shoes = opts.shoes !== false, shoeColor = '#ece9e2';
+  let current = null; // { meshes: [], outfit }
   let gen = 0, framedFor = '';
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.enablePan = false;
-  controls.minDistance = 1.4; controls.maxDistance = 7;
+  controls.minDistance = 1.0; controls.maxDistance = 7;
   controls.autoRotate = !!opts.autoRotate; controls.autoRotateSpeed = 1.2;
   controls.enabled = opts.controls !== false;
 
   container.classList.add('fit-loading');
-  function setMesh(slot, geo, mat) {
-    const old = meshes[slot]; if (old) root.remove(old);
-    meshes[slot] = geo ? new THREE.Mesh(geo, mat) : null;
-    if (meshes[slot]) root.add(meshes[slot]);
+  const flatCache = new Map();
+  const flat = m => { if (!view2d || !m.color) return m; if (!flatCache.has(m)) flatCache.set(m, new THREE.MeshBasicMaterial({ color: m.color, side: THREE.DoubleSide, transparent: m.transparent, opacity: m.opacity })); return flatCache.get(m); };
+  function clear() {
+    if (!current) return;
+    for (const m of current.meshes) root.remove(m);
+    current.outfit?.dispose(); current.bodyGeo?.dispose();
+    flatCache.forEach(m => m.dispose()); flatCache.clear();
+    current = null;
   }
   async function rebuild() {
     const my = ++gen;
     const human = await humanFor(body, sex);
     if (my !== gen) return;
-    const bjob = { kind: 'body', body, sex };
-    const base = human ? { body, sex, proxy: human.proxy } : { body, sex };
-    const all = [garment, ...layers].filter(Boolean);
-    const bottom = all.map(x => garmentJob(x.type, x.size)).find(j => j.kind === 'bottom') || null;
-    const job = x => { const j = garmentJob(x.type, x.size); return { ...base, garment: j, under: j.kind === 'top' ? bottom : null, heat: false }; };
-    const tasks = [human ? Promise.resolve(human.geo) : geometryFor(bjob)];
-    tasks.push(garment ? geometryFor({ ...job(garment), heat: mode === 'heat' }) : null);
-    tasks.push(Promise.all(layers.map(l => geometryFor(job(l)))));
-    tasks.push(compare ? geometryFor({ ...base, garment: garmentJob(compare.type, compare.size), under: null, heat: false }) : null);
-    container.classList.add('fit-loading');
-    let res;
-    try { res = await Promise.all(tasks); } catch (e) { console.warn('fit mesh', e); container.classList.remove('fit-loading'); return; }
-    if (my !== gen) return;
-    const [bg, gg, lgs, cg] = res;
-    // skin that pokes through a worn garment is tucked just under the fabric
-    let bodyGeo = bg;
-    const tucks = [gg, ...lgs].map(g => g?.userData.tuck).filter(Boolean);
-    if (human && tucks.length) {
-      bodyGeo = bg.clone();
-      const pa = bodyGeo.attributes.position.array;
-      for (const t of tucks) for (let k = 0; k < t.idx.length; k++) { const i = t.idx[k] * 3; pa[i] = t.pos[k * 3]; pa[i + 1] = t.pos[k * 3 + 1]; pa[i + 2] = t.pos[k * 3 + 2]; }
-      bodyGeo.userData.temp = true;
+    if (!human) { container.classList.remove('fit-loading'); return; }
+    const ba = analyzeBody(human.fit, body, sex);
+    const items = [];
+    if (garment) items.push({ type: garment.type, size: normalizeGarment(garment.type, garment.size), color: fabricColor, role: 'main', photo: photoTexture, open: garment.open });
+    for (const l of layers) items.push({ type: l.type, size: l.type === 'skirt' ? { ...l.size } : normalizeGarment(l.type, l.size), color: l.color || '#3c4650', role: 'layer', open: l.open, fabric: l.fabric, jeans: l.jeans });
+    let outfit;
+    try {
+      outfit = buildOutfit(ba, items, { shoes, shoeColor, heat: mode === 'heat' ? heatColors(heatOf) : null });
+    } catch (e) { console.warn('drape', e); container.classList.remove('fit-loading'); return; }
+    let ghost = null;
+    if (compare) {
+      const gi = [{ type: compare.type, size: normalizeGarment(compare.type, compare.size), role: 'ghost', material: compare.own ? ghostOwnMat : ghostMat }];
+      for (const it of items) if (it.role === 'layer' && GARMENT_TYPES[it.type]?.kind !== GARMENT_TYPES[compare.type]?.kind) gi.unshift({ ...it, role: 'hidden' });
+      try { ghost = buildOutfit(ba, gi.filter(x => x.role === 'ghost'), { shoes: false, hair: true }); } catch (e) { console.warn('ghost', e); }
     }
-    const oldBody = meshes.body?.geometry;
-    setMesh('body', bodyGeo, view2d ? flatBody : bodyMat); meshes.body.visible = showBody;
-    if (oldBody?.userData.temp && oldBody !== bodyGeo) oldBody.dispose();
-    setMesh('garment', gg, mode === 'heat' ? heatMat : view2d ? flatFabric : fabricMat);
-    clearDetails(details); details=null;
-    if(gg && mode!=='heat'){
-      gg.computeBoundingBox();const box=gg.boundingBox;
-      uniforms.span.value.set(box.max.x-box.min.x,box.min.y,box.max.y-box.min.y);
-      details=dressDetails(meshes.garment,garment.type,body,fabricColor);root.add(details);
-    }
-    meshes.layers.forEach(m => root.remove(m));
-    meshes.layers = lgs.map((g, i) => { const m = new THREE.Mesh(g, layerMat(layers[i].color || '#3c4650')); root.add(m); return m; });
-    setMesh('compare', cg, view2d ? flatGhost : compare?.own ? ghostOwnMat : ghostMat);
-    if (meshes.compare) { meshes.compare.scale.setScalar(1.006); meshes.compare.renderOrder = 2; if (view2d) meshes.compare.position.z = 0.25; }
+    if (my !== gen) { outfit.dispose(); ghost?.dispose(); return; }
+    clear();
+    const bodyGeo = bodyGeometry(ba, human.geo, outfit.shells, shoes);
+    const meshes = [];
+    const bm = new THREE.Mesh(bodyGeo, flat(bodyMat)); bm.visible = showBody; meshes.push(bm);
+    const head = new THREE.Mesh(outfit.head.head, flat(bodyMat)); head.visible = showBody; meshes.push(head);
+    if (outfit.head.hair) { const hm = new THREE.Mesh(outfit.head.hair, flat(hairMat)); hm.visible = showBody; meshes.push(hm); }
+    outfit.group.traverse(o => { if (o.isMesh) o.material = flat(o.material); });
+    meshes.push(outfit.group);
+    if (ghost) { ghost.group.scale.setScalar(1.004); ghost.group.renderOrder = 2; if (view2d) ghost.group.position.z = 0.25; meshes.push(ghost.group); }
+    for (const m of meshes) { m.position.y += outfit.lift; root.add(m); }
+    current = { meshes, outfit: { dispose() { outfit.dispose(); ghost?.dispose(); } }, bodyGeo, body: bm, head };
     container.classList.remove('fit-loading');
     frame();
   }
@@ -378,38 +352,42 @@ export function createFitViewer(container, opts = {}) {
       controls.maxDistance = 60; controls.minDistance = 1; camera.fov = 7; camera.position.set(0, H * 0.5, H * 9.6); controls.target.set(0, H * 0.5, 0);
       root.rotation.y = 0; tween = null; controls.enableRotate = false; controls.autoRotate = false;
     } else {
-      controls.maxDistance = 7; controls.minDistance = 1.4; camera.fov = opts.fov || 30; controls.enableRotate = true; controls.autoRotate = autoWanted; framedFor = '';
+      controls.maxDistance = 7; controls.minDistance = 1.0; camera.fov = opts.fov || 30; controls.enableRotate = true; controls.autoRotate = autoWanted; framedFor = '';
     }
     camera.updateProjectionMatrix(); controls.update();
   }
   loop();
   rebuild();
 
-  let queued = 0;
-  const schedule = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(rebuild); };
+  let queued = 0, pendingResolve = [];
+  const schedule = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(() => rebuild().then(() => { const r = pendingResolve; pendingResolve = []; r.forEach(f => f()); })); };
   return {
     THREE, scene, camera, controls, renderer, root,
     setBody(m) { const n = normalizeBody(m); const s = m?.sex === 'f' ? 'f' : m?.sex === 'm' ? 'm' : sex; if (JSON.stringify([n, s]) === JSON.stringify([body, sex])) return; body = n; sex = s; schedule(); },
     setSex(s) { if (s !== sex) { sex = s === 'f' ? 'f' : 'm'; schedule(); } },
-    setGarment(type, size) { garment = type ? { type, size } : null; schedule(); },
-    // other pieces worn at the same time (e.g. trousers under the shirt): [{type, size, color}]
-    setLayers(list) { layers = (list || []).filter(l => l && GARMENT_TYPES[l.type]); schedule(); },
+    setGarment(type, size, extra = {}) { garment = type ? { type, size, ...extra } : null; schedule(); },
+    // other pieces worn at the same time (e.g. trousers under the shirt): [{type, size, color, open?}]
+    setLayers(list) { layers = (list || []).filter(l => l && (GARMENT_TYPES[l.type] || l.type === 'skirt')); schedule(); },
     setCompare(type, size, own = false) { compare = type && size ? { type, size, own } : null; schedule(); },
+    setShoes(on, color) { shoes = !!on; if (color) shoeColor = color; schedule(); },
     setView2D(v) { view2d = !!v; frame2d(); schedule(); },
     rotateBy(rad) { if (view2d) return; controls.autoRotate = false; autoWanted = false; tween = { from: root.rotation.y, to: (tween ? tween.to : root.rotation.y) + rad, t0: performance.now(), dur: 650 }; },
     setMode(m) { mode = m; schedule(); },
-    setFabricColor(hex) { if(hex===fabricColor)return; fabricColor=hex; fabricMat.color.set(hex); flatFabric.color.set(hex); schedule(); },
+    setFabricColor(hex) { if (hex === fabricColor) return; fabricColor = hex; schedule(); },
     setPhoto(src) {
-      if(textureKey===src)return;textureKey=src; photoTexture?.dispose();photoTexture=null;uniforms.enabled.value=0;uniforms.photo.value=null;
-      if(src) new THREE.TextureLoader().load(src,t=>{
-        if(textureKey!==src){t.dispose();return;}t.colorSpace=THREE.SRGBColorSpace;photoTexture=t;uniforms.photo.value=t;uniforms.enabled.value=1;
-      });
+      if (textureKey === src) return; textureKey = src; photoTexture?.dispose(); photoTexture = null;
+      if (!src) { schedule(); return; }
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => { if (textureKey !== src) return; photoTexture = photoTile(img); schedule(); };
+      img.src = src;
     },
-    showBody(v) { showBody = v; if (meshes.body) meshes.body.visible = v; },
+    // resolves after the next rebuild has finished (used by the look renderer)
+    ready() { return new Promise(r => pendingResolve.push(r)); },
+    showBody(v) { showBody = v; if (current) for (const m of current.meshes) if (m !== current.meshes[current.meshes.length - 1] || !m.isGroup) if (m.isMesh) m.visible = v; },
     setRotation(rad) { root.rotation.y = rad; },
     setAutoRotate(v) { autoWanted = v; controls.autoRotate = v && !view2d; },
     pause(v) { running = !v; },
-    dispose() { textureKey=null;photoTexture?.dispose();clearDetails(details);gen++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
+    dispose() { textureKey = null; photoTexture?.dispose(); clear(); gen++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
   };
 }
 
@@ -434,7 +412,7 @@ export function estimateBody(height, weight, sex = 'm') {
 // pref: 'fitted' | 'regular' | 'relaxed'. Returns sizes ranked best first with a reason.
 const PREF_INDEX = { fitted: 0, regular: 1, relaxed: 2 };
 const TARGET = {
-  tee: { chest: [6, 12, 22] }, shirt: { chest: [8, 16, 28] }, jacket: { chest: [10, 18, 28] }, hoodie: { chest: [10, 18, 30] },
+  tee: { chest: [6, 12, 22] }, knit: { chest: [6, 14, 26] }, shirt: { chest: [8, 16, 28] }, jacket: { chest: [10, 18, 28] }, hoodie: { chest: [10, 18, 30] },
   pants: { waist: [1, 3, 6], hip: [4, 9, 16] }, shorts: { waist: [1, 3, 6], hip: [5, 10, 18] }
 };
 export const PREF_LABELS = { fitted: '合身', regular: '標準', relaxed: '寬鬆' };

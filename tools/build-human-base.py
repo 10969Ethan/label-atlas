@@ -7,9 +7,13 @@ Output: assets/fit/human/base-mesh.bin + base-mesh.json
         - triangle indices (uint16)
         - two bone influences per vertex (uint8 ids, uint8 weight of the first)
         - base joints and torso cross-section stations used by human.js to fit the mesh
-Usage : python3 tools/build-human-base.py path/to/base.obj
+Usage : python3 tools/build-human-base.py path/to/base.obj [m|f path/to/targets/macrodetails]
+        With a sex and MakeHuman's macrodetails folder (CC0 targets) the neutral base is morphed into a
+        young adult male or female (the three race targets mixed equally, plus some "ideal proportions")
+        and written as base-mesh-m / base-mesh-f. The viewer draws its own mannequin head (drape.js),
+        so the face of this mesh is never shown.
 """
-import json, sys, numpy as np
+import json, sys, os, numpy as np
 from scipy.spatial import ConvexHull
 
 src = sys.argv[1] if len(sys.argv) > 1 else 'base.obj'
@@ -19,6 +23,16 @@ for line in open(src):
     elif line.startswith('g '): cur = line.split()[1]
     elif line.startswith('f '): groups.setdefault(cur, []).append([int(t.split('/')[0]) - 1 for t in line.split()[1:]])
 V = np.array(V)
+SEX = sys.argv[2] if len(sys.argv) > 2 else None
+if SEX:
+    tdir = sys.argv[3]
+    def apply_target(path, w):
+        for line in open(path):
+            if not line.strip() or line.startswith('#'): continue
+            i, dx, dy, dz = line.split()[:4]; V[int(i)] += w * np.array([float(dx), float(dy), float(dz)])
+    g = 'male' if SEX == 'm' else 'female'
+    for race in ('african', 'asian', 'caucasian'): apply_target(os.path.join(tdir, f'{race}-{g}-young.target'), 1 / 3)
+    apply_target(os.path.join(tdir, 'proportions', f'{g}-young-averagemuscle-averageweight-idealproportions.target'), 0.6)
 body_faces = groups['body'] + groups.get('helper-l-eye', []) + groups.get('helper-r-eye', [])
 used = sorted(set(i for f in body_faces for i in f))
 floor = V[sorted(set(i for f in groups['body'] for i in f)), 1].min()
@@ -127,9 +141,10 @@ meta = dict(
     torso=[[float(v), round(G[v]['C'], 2), round(G[v]['a'], 2), round(G[v]['zf'], 2), round(G[v]['zb'], 2)] for v in ys if G[v]],
 )
 out = '/'.join(__file__.split('/')[:-2] or ['.']) + '/assets/fit/human/'
+name = 'base-mesh' + ('-' + SEX if SEX else '')
 q = np.round(P * 50).astype(np.int16)
-with open(out + 'base-mesh.bin', 'wb') as fh:
+with open(out + name + '.bin', 'wb') as fh:
     fh.write(q.tobytes()); fh.write(tris.astype(np.uint16).tobytes())
     fh.write(order.astype(np.uint8).tobytes()); fh.write(np.round(wn * 255).astype(np.uint8).tobytes())
-json.dump(meta, open(out + 'base-mesh.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump(meta, open(out + name + '.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(json.dumps(meta['measures'], ensure_ascii=False)); print('bytes', q.nbytes + tris.size * 2 + n * 3)
