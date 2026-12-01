@@ -176,7 +176,7 @@ function renderChartFields() {
 function renderProductRow() {
   const it = fitItem();
   $('#product-row').innerHTML = (it?.photo ? `<img src="${it.photo}" alt="">` : '<span class="ph0"></span>') +
-    `<span><b>${esc(it ? it.name : (fit.pasted ? '貼上的尺寸表' : '通用尺寸表'))}</b>${it?.brand ? '｜' + esc(it.brand) : ''}<br><small>${GARMENT_TYPES[fit.type].label}</small></span><span class="sz">${esc(fit.active)}</span>`;
+    `<span><b>${esc(it ? it.name : (fit.pasted ? '貼上的尺寸表' : '通用尺寸表'))}</b>${it?.brand ? '｜' + esc(it.brand) : ''}<br><small>${it?.category ? esc(CATEGORY_LABELS[it.category]) + " · 通用" : ""}${GARMENT_TYPES[fit.type].label}示意</small></span><span class="sz">${esc(fit.active)}</span>`;
 }
 // compare: other sizes of this garment, or clothes already in the wardrobe
 function renderCompareSource() {
@@ -578,7 +578,7 @@ async function renderReco() {
 // ---------- styling ideas: colours that pair, outfit formulas, brands, and styles to try ----------
 function stylingBase() {
   if (cur.outfit) {
-    const p = cur.outfit.pieces.find(x => ['tee', 'shirt', 'knit', 'hoodie', 'jacket', 'coat', 'dress'].includes(x.category)) || cur.outfit.pieces.find(x => x.category) || cur.outfit.pieces[0];
+    const p = cur.outfit.pieces.find(x => ['tee', 'shirt', 'vest', 'tank', 'baselayer', 'knit', 'cardigan', 'hoodie', 'jacket', 'coat', 'dress'].includes(x.category)) || cur.outfit.pieces.find(x => x.category) || cur.outfit.pieces[0];
     return { category: p?.category || 'tee', color: p?.color || cur.color, label: `這套的${CATEGORY_LABELS[p?.category] || '上衣'}`, outfit: true };
   }
   const name = `${cur.colors.find(c => c.hex === cur.color)?.name || ''}${CATEGORY_LABELS[cur.category] || '衣服'}`;

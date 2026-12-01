@@ -56,3 +56,23 @@ GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡�
 - `assets/collect/`：全站收藏。右下角「收藏」按鈕打開收藏面板（可依類型篩選、移除、匯出／匯入），首頁頂部「我的收藏」也會打開同一個面板。
 - 品牌仍存在原本的 `localStorage['label-atlas']`（品牌名稱陣列），舊收藏不受影響；設計師、服裝史、洗滌保養等存在 `la-collection-v1`。
 - 收藏按鈕：首頁服裝史（時間軸導覽與全部一覽）、設計師人物誌與書庫導覽、洗滌保養各章節標題、衣櫃頁推薦品牌卡片；其他頁面可用 `LACollect.button({id, type, title, sub, url, image})` 加上。
+
+## 官方穿搭參考與連結維護
+
+穿搭卡片的縮圖是 LABEL ATLAS 自製 3D 人台示意，不下載、轉存或 hotlink 官方照片。點圖到官方網站看真人穿搭，點「搭配詳情」查看單品、建議、來源、查核日期與收藏。整季 lookbook 連結不是對該套提案的逐件商品認證。
+
+- 來源與選用原因：[穿搭來源表](docs/LOOK-SOURCES.md)。資料位於 `data/style-looks.json`。
+- Node.js 20 以上，在專案根目錄執行：
+
+```sh
+node tools/check-look-links.mjs
+node tools/check-look-links.mjs --json > look-link-report.json
+```
+
+工具以 GET 檢查去重後的官方／嵌入網址，列出轉址鏈、最終 HTTP 狀態及連線失敗。404/410 記為 broken；403/429 等記為 non-200，不直接判定失效。失敗時 exit code 1；有轉址但最終 200 時 exit code 0。HTTP 200 不保證內容仍是穿搭頁，更新資料前仍須人工開啟查核，不可自動填入新的 checked 日期。
+
+「回報連結失效」只將 URL、lookId、reportedAt 寫到此瀏覽器的 `la.lookLinkReports` localStorage，沒有上傳服務。維護時可由瀏覽器開發者工具匯出此鍵的 JSON。
+
+「我的私人穿搭靈感」使用 IndexedDB `label-atlas-private-inspiration`，不上傳、不放入收藏同步、也不匯出到衣櫃 JSON。清除網站資料會移除截圖。
+
+服裝細分類包含背心、無袖／長袖內搭、襯衫、針織衫、開襟衫，以及西裝褲、牛仔褲、亞麻褲、卡其褲、工裝褲與運動長褲。照片推測材質須由使用者依洗標確認；3D 對應相近通用版型，並非每個細分類的精確建模。

@@ -19,13 +19,48 @@
     "brands": [
       "UNIQLO",
       "Jil Sander",
-      "The Row"
+      "The Row",
+      "A.P.C."
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-person-wearing-casual-clothing-7705920/",
-      "artist": "ShotPot",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "A.P.C.",
+      "title": "PRE-FALL 26 LOOKBOOK",
+      "url": "https://www.apcstore.com/blogs/a-p-c-magazine/pre-fall-26-lookbook",
+      "site": "apcstore.com",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白襯衫搭配卡其褲，用少量色彩與乾淨輪廓做出日常的俐落感。可到A.P.C.官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白襯衫",
+      "下身": "卡其褲",
+      "外套": "米色短外套",
+      "鞋": "帆布鞋"
+    },
+    "why": "用少量色彩與乾淨輪廓做出日常的俐落感",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "shirt",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#d7c5a6",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#b7a17d"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -48,13 +83,48 @@
     "brands": [
       "UNIQLO",
       "Jil Sander",
-      "The Row"
+      "The Row",
+      "Lemaire"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-man-wearing-a-plain-white-shirt-and-denim-pants-8217535/",
-      "artist": "MART PRODUCTION",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Lemaire",
+      "title": "Collection Automne/Hiver 2026",
+      "url": "https://www.lemaire.fr/fr/collections/autumn-winter-2026-collection",
+      "site": "lemaire.fr",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白色素 T搭配黑牛仔褲，用少量色彩與乾淨輪廓做出日常的俐落感。可到Lemaire官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白色素 T",
+      "下身": "黑牛仔褲",
+      "外套": "深灰外套",
+      "鞋": "棕色皮鞋"
+    },
+    "why": "用少量色彩與乾淨輪廓做出日常的俐落感",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#505454",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#282c2b"
+      },
+      "shoes": {
+        "color": "#76513d"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -77,13 +147,48 @@
     "brands": [
       "UNIQLO",
       "Jil Sander",
-      "The Row"
+      "The Row",
+      "SHIPS"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/young-woman-in-casual-outfit-in-studio-7945662/",
-      "artist": "Карина Каржавина",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "SHIPS",
+      "title": "SAORI OYAMADA × SHIPS — 7 Coordinates",
+      "url": "https://www.shipsltd.co.jp/pages/sp_shipsw_collaborationsaorioyamada_20250925.aspx",
+      "site": "shipsltd.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白色長袖襯衫搭配米灰打褶褲，用少量色彩與乾淨輪廓做出日常的俐落感。可到SHIPS官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白色長袖襯衫",
+      "下身": "米灰打褶褲",
+      "外套": "無領外套",
+      "鞋": "樂福鞋"
+    },
+    "why": "用少量色彩與乾淨輪廓做出日常的俐落感",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "shirt",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#a5988e",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#8a8d89"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -106,13 +211,48 @@
     "brands": [
       "UNIQLO",
       "Jil Sander",
-      "The Row"
+      "The Row",
+      "A.P.C."
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/man-in-white-shirt-wearing-denim-jeans-8346220/",
-      "artist": "Ron Lach",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "A.P.C.",
+      "title": "PRE-FALL 26 LOOKBOOK",
+      "url": "https://www.apcstore.com/blogs/a-p-c-magazine/pre-fall-26-lookbook",
+      "site": "apcstore.com",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白 T搭配淺藍牛仔褲，用少量色彩與乾淨輪廓做出日常的俐落感。可到A.P.C.官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白 T",
+      "下身": "淺藍牛仔褲",
+      "外套": "短版外套",
+      "鞋": "黑球鞋"
+    },
+    "why": "用少量色彩與乾淨輪廓做出日常的俐落感",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#dbdade",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#8cabb9"
+      },
+      "shoes": {
+        "color": "#282c2b"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -138,10 +278,44 @@
       "visvim"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/chic-street-style-in-milano-cityscape-30649034/",
-      "artist": "Filip Rankovic Grobgaard",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "BEAMS",
+      "title": "スタイリング・コーディネイト",
+      "url": "https://www.beams.co.jp/styling/",
+      "site": "beams.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以印花白 T搭配印花短褲，讓內外層露出不同長度，練習寬鬆的層次比例。可到BEAMS官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "印花白 T",
+      "下身": "印花短褲",
+      "外套": "灰色西裝外套",
+      "鞋": "皮鞋"
+    },
+    "why": "讓內外層露出不同長度，練習寬鬆的層次比例",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "tee",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#8a8d89",
+        "length": 67
+      },
+      "bottom": {
+        "type": "shorts",
+        "color": "#615954"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -164,13 +338,48 @@
     "brands": [
       "BEAMS",
       "sacai",
-      "visvim"
+      "visvim",
+      "JOURNAL STANDARD"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/street-fashion-portrait-with-stylish-outfit-29147799/",
-      "artist": "Mario Samuel Chavez Ceja",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "JOURNAL STANDARD",
+      "title": "JOURNAL STANDARD “SUPER140” Series SNAP",
+      "url": "https://baycrews.jp/feature/detail/4400",
+      "site": "baycrews.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白色內搭搭配灰色寬褲，讓內外層露出不同長度，練習寬鬆的層次比例。可到JOURNAL STANDARD官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白色內搭",
+      "下身": "灰色寬褲",
+      "外套": "駝色長大衣",
+      "鞋": "白球鞋"
+    },
+    "why": "讓內外層露出不同長度，練習寬鬆的層次比例",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#ad8b61",
+        "length": 94
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#8a8d89"
+      },
+      "shoes": {
+        "color": "#e8e6dd"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -196,10 +405,44 @@
       "visvim"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/smiling-woman-wearing-a-crop-top-and-a-cardigan-18737894/",
-      "artist": "Naoufel Bouazizi",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "visvim",
+      "title": "WMV FW26 Lookbook",
+      "url": "https://www.visvim.tv/lookbook/wmv/fw26/",
+      "site": "visvim.tv",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以黑短背心搭配白色高腰褲，讓內外層露出不同長度，練習寬鬆的層次比例。可到visvim官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "黑短背心",
+      "下身": "白色高腰褲",
+      "外套": "淡色開襟衫",
+      "鞋": "便鞋"
+    },
+    "why": "讓內外層露出不同長度，練習寬鬆的層次比例",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "tee",
+        "color": "#282c2b"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#b3aaa7",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#e8e6dd"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -222,13 +465,48 @@
     "brands": [
       "BEAMS",
       "sacai",
-      "visvim"
+      "visvim",
+      "Needles"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-pretty-woman-in-brown-cardigan-13027513/",
-      "artist": "Following NYC",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Needles",
+      "title": "NEEDLES - FALL WINTER 2026",
+      "url": "https://nepenthes.co.jp/collection/needles/needles-fall-winter-2026/",
+      "site": "nepenthes.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以橘色印花襯衫搭配深色直筒褲，讓內外層露出不同長度，練習寬鬆的層次比例。可到Needles官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "橘色印花襯衫",
+      "下身": "深色直筒褲",
+      "外套": "橄欖開襟衫",
+      "鞋": "皮靴"
+    },
+    "why": "讓內外層露出不同長度，練習寬鬆的層次比例",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "shirt",
+        "color": "#cc713a"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#697354",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#333c3b"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -254,10 +532,44 @@
       "visvim"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/stylish-woman-posing-in-denim-outfit-34345687/",
-      "artist": "Jonathan Zaragoza",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Carhartt WIP",
+      "title": "Fall/Winter 2026 Lookbook – Men",
+      "url": "https://www.carhartt-wip.com/fr-fr/e/lookbook-fall-winter-2026-men",
+      "site": "carhartt-wip.com",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以短版丹寧襯衫搭配水洗牛仔褲，用丹寧和工作服輪廓，搭出耐看而實用的層次。可到Carhartt WIP官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "短版丹寧襯衫",
+      "下身": "水洗牛仔褲",
+      "外套": "工作外套",
+      "鞋": "工作靴"
+    },
+    "why": "用丹寧和工作服輪廓，搭出耐看而實用的層次",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "shirt",
+        "color": "#526f88"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#d2d9de",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#57768f"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -283,10 +595,44 @@
       "visvim"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/woman-wearing-a-denim-jacket-2343738/",
-      "artist": "Heitor Verdi",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "visvim",
+      "title": "visvim FW26 Lookbook",
+      "url": "https://www.visvim.tv/lookbook/visvim/fw26/",
+      "site": "visvim.tv",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以厚磅 T搭配靛藍褲，用丹寧和工作服輪廓，搭出耐看而實用的層次。可到visvim官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "厚磅 T",
+      "下身": "靛藍褲",
+      "外套": "深藍丹寧外套",
+      "鞋": "短靴"
+    },
+    "why": "用丹寧和工作服輪廓，搭出耐看而實用的層次",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#2a3549",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#2f435b"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -312,10 +658,44 @@
       "visvim"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/man-leaning-back-wearing-jacket-and-jeans-6764034/",
-      "artist": "cottonbro studio",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "BEAMS",
+      "title": "スタイリング・コーディネイト",
+      "url": "https://www.beams.co.jp/styling/",
+      "site": "beams.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以素 T搭配水洗牛仔褲，用丹寧和工作服輪廓，搭出耐看而實用的層次。可到BEAMS官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "素 T",
+      "下身": "水洗牛仔褲",
+      "外套": "寬版丹寧外套",
+      "鞋": "帆布鞋"
+    },
+    "why": "用丹寧和工作服輪廓，搭出耐看而實用的層次",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#526f88",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#57768f"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -341,10 +721,44 @@
       "visvim"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/brunette-woman-wearing-denim-outfit-19238454/",
-      "artist": "Felix Young",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "visvim",
+      "title": "WMV FW26 Lookbook",
+      "url": "https://www.visvim.tv/lookbook/wmv/fw26/",
+      "site": "visvim.tv",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以黑背心搭配刷色直筒褲，用丹寧和工作服輪廓，搭出耐看而實用的層次。可到visvim官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "黑背心",
+      "下身": "刷色直筒褲",
+      "外套": "丹寧外套",
+      "鞋": "白球鞋"
+    },
+    "why": "用丹寧和工作服輪廓，搭出耐看而實用的層次",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#282c2b"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#526f88",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#706356"
+      },
+      "shoes": {
+        "color": "#e8e6dd"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -367,13 +781,48 @@
     "brands": [
       "Nike",
       "Stüssy",
-      "adidas"
+      "adidas",
+      "Needles"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/urban-street-scene-with-modern-fashion-35406033/",
-      "artist": "Maksym Parovenko",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Needles",
+      "title": "NEEDLES - FALL WINTER 2026",
+      "url": "https://nepenthes.co.jp/collection/needles/needles-fall-winter-2026/",
+      "site": "nepenthes.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以墨綠運動上衣搭配黑長褲，把寬鬆輪廓與鞋款連在一起，讓比例成為重點。可到Needles官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "墨綠運動上衣",
+      "下身": "黑長褲",
+      "外套": "短版夾克",
+      "鞋": "白球鞋"
+    },
+    "why": "把寬鬆輪廓與鞋款連在一起，讓比例成為重點",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "tee",
+        "color": "#354f44"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#8c8a7c",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#282c2b"
+      },
+      "shoes": {
+        "color": "#e8e6dd"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -396,13 +845,48 @@
     "brands": [
       "Nike",
       "Stüssy",
-      "adidas"
+      "adidas",
+      "Carhartt WIP"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/man-in-jeans-and-sneakers-posing-near-wall-on-pavement-15694151/",
-      "artist": "Nastasya Banana",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Carhartt WIP",
+      "title": "Fall/Winter 2026 Lookbook – Men",
+      "url": "https://www.carhartt-wip.com/fr-fr/e/lookbook-fall-winter-2026-men",
+      "site": "carhartt-wip.com",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以素色衛衣搭配淺藍直筒褲，把寬鬆輪廓與鞋款連在一起，讓比例成為重點。可到Carhartt WIP官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "素色衛衣",
+      "下身": "淺藍直筒褲",
+      "外套": "橄欖外套",
+      "鞋": "深色球鞋"
+    },
+    "why": "把寬鬆輪廓與鞋款連在一起，讓比例成為重點",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#697354",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#8cabb9"
+      },
+      "shoes": {
+        "color": "#333c3b"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -425,13 +909,48 @@
     "brands": [
       "Nike",
       "Stüssy",
-      "adidas"
+      "adidas",
+      "JOURNAL STANDARD"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/casual-urban-outfit-with-graphic-hoodie-29463935/",
-      "artist": "Mustapha Damilola",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "JOURNAL STANDARD",
+      "title": "100 Color Palette",
+      "url": "https://baycrews.jp/feature/detail/14819",
+      "site": "baycrews.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以深褐帽 T搭配褐色寬褲，把寬鬆輪廓與鞋款連在一起，讓比例成為重點。可到JOURNAL STANDARD官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "深褐帽 T",
+      "下身": "褐色寬褲",
+      "外套": "教練外套",
+      "鞋": "厚底球鞋"
+    },
+    "why": "把寬鬆輪廓與鞋款連在一起，讓比例成為重點",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "hoodie",
+        "color": "#584638"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#e3d3b9",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#74604c"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -454,13 +973,48 @@
     "brands": [
       "Nike",
       "Stüssy",
-      "adidas"
+      "adidas",
+      "BEAMS"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/close-up-of-man-wearing-jeans-and-sneakers-sitting-on-a-sidewalk-14474099/",
-      "artist": "Marek Mucha",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "BEAMS",
+      "title": "スタイリング・コーディネイト",
+      "url": "https://www.beams.co.jp/styling/",
+      "site": "beams.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以黑衛衣搭配深色寬鬆褲，把寬鬆輪廓與鞋款連在一起，讓比例成為重點。可到BEAMS官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "黑衛衣",
+      "下身": "深色寬鬆褲",
+      "外套": "短版夾克",
+      "鞋": "白運動鞋"
+    },
+    "why": "把寬鬆輪廓與鞋款連在一起，讓比例成為重點",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#282c2b"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#414852",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#333c3b"
+      },
+      "shoes": {
+        "color": "#e8e6dd"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -486,10 +1040,44 @@
       "The North Face"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-woman-wearing-hooded-jacket-and-a-backpack-during-a-hike-17492017/",
-      "artist": "Erik Mclean",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Arc’teryx",
+      "title": "2023 SPRING MEN",
+      "url": "https://arcteryx.jp/pages/look-book-2023-spring-men",
+      "site": "arcteryx.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以快乾長袖搭配登山褲，以殼層、活動方便的褲子與戶外鞋，練習城市機能搭配。可到Arc’teryx官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "快乾長袖",
+      "下身": "登山褲",
+      "外套": "藍灰連帽外套",
+      "鞋": "越野鞋"
+    },
+    "why": "以殼層、活動方便的褲子與戶外鞋，練習城市機能搭配",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#687c88",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#373c43"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -515,10 +1103,44 @@
       "The North Face"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/person-in-jacket-with-backpack-standing-on-rocks-16151563/",
-      "artist": "Israel Torres",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Arc’teryx",
+      "title": "2023 SPRING WOMEN",
+      "url": "https://arcteryx.jp/pages/look-book-2023-spring-women",
+      "site": "arcteryx.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以保暖內搭搭配深灰登山褲，以殼層、活動方便的褲子與戶外鞋，練習城市機能搭配。可到Arc’teryx官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "保暖內搭",
+      "下身": "深灰登山褲",
+      "外套": "紅色防風外套",
+      "鞋": "登山靴"
+    },
+    "why": "以殼層、活動方便的褲子與戶外鞋，練習城市機能搭配",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#a94845",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#505454"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -544,10 +1166,44 @@
       "The North Face"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/woman-hiking-in-rocky-terrain-with-backpack-35822382/",
-      "artist": "Irwan Susanto",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Arc’teryx",
+      "title": "2023 SUMMER MEN",
+      "url": "https://arcteryx.jp/pages/look-book-2023-summer-men",
+      "site": "arcteryx.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以排汗上衣搭配黑長褲，以殼層、活動方便的褲子與戶外鞋，練習城市機能搭配。可到Arc’teryx官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "排汗上衣",
+      "下身": "黑長褲",
+      "外套": "橘紅戶外外套",
+      "鞋": "防滑登山鞋"
+    },
+    "why": "以殼層、活動方便的褲子與戶外鞋，練習城市機能搭配",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#bc543c",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#282c2b"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -573,10 +1229,44 @@
       "The North Face"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-man-wearing-a-jacket-with-backpack-standing-on-the-mountain-12875097/",
-      "artist": "Vlad Bagacian",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Arc’teryx",
+      "title": "2023 SUMMER WOMEN",
+      "url": "https://arcteryx.jp/pages/look-book-2023-summer-women",
+      "site": "arcteryx.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以快乾 T搭配灰色長褲，以殼層、活動方便的褲子與戶外鞋，練習城市機能搭配。可到Arc’teryx官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "快乾 T",
+      "下身": "灰色長褲",
+      "外套": "淺綠連帽外套",
+      "鞋": "深色登山鞋"
+    },
+    "why": "以殼層、活動方便的褲子與戶外鞋，練習城市機能搭配",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#92a28b",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#8a8d89"
+      },
+      "shoes": {
+        "color": "#333c3b"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -599,13 +1289,48 @@
     "brands": [
       "Maison Margiela",
       "Rick Owens",
-      "UNDERCOVER"
+      "UNDERCOVER",
+      "Acne Studios"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/chic-futuristic-fashion-street-style-outdoors-28517072/",
-      "artist": "Konstantin Mishchenko",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Acne Studios",
+      "title": "FW26 Runway Collection",
+      "url": "https://www.acnestudios.com/us/en/woman/fw26-runway/",
+      "site": "acnestudios.com",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以黑色短上衣搭配開衩長裙，利用黑白對比和不尋常的長短比例，嘗試有張力的輪廓。可到Acne Studios官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "黑色短上衣",
+      "下身": "開衩長裙",
+      "外套": "灰黑長外套",
+      "鞋": "厚底靴"
+    },
+    "why": "利用黑白對比和不尋常的長短比例，嘗試有張力的輪廓",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "tee",
+        "color": "#282c2b"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#8a8d89",
+        "length": 94
+      },
+      "bottom": {
+        "type": "skirt",
+        "color": "#28211b"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -628,13 +1353,48 @@
     "brands": [
       "Maison Margiela",
       "Rick Owens",
-      "UNDERCOVER"
+      "UNDERCOVER",
+      "Lemaire"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/fashion-photography-of-man-standing-against-black-background-9759712/",
-      "artist": "Ron Lach",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Lemaire",
+      "title": "Collection Automne/Hiver 2026",
+      "url": "https://www.lemaire.fr/fr/collections/autumn-winter-2026-collection",
+      "site": "lemaire.fr",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以黑白斜襟上衣搭配黑直筒褲，利用黑白對比和不尋常的長短比例，嘗試有張力的輪廓。可到Lemaire官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "黑白斜襟上衣",
+      "下身": "黑直筒褲",
+      "外套": "無結構背心",
+      "鞋": "黑便鞋"
+    },
+    "why": "利用黑白對比和不尋常的長短比例，嘗試有張力的輪廓",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#0e0f13",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#282c2b"
+      },
+      "shoes": {
+        "color": "#282c2b"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -657,13 +1417,48 @@
     "brands": [
       "Maison Margiela",
       "Rick Owens",
-      "UNDERCOVER"
+      "UNDERCOVER",
+      "Needles"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/high-fashion-editorial-with-avant-garde-design-33798228/",
-      "artist": "Vika Glitter",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Needles",
+      "title": "NEEDLES - FALL WINTER 2026",
+      "url": "https://nepenthes.co.jp/collection/needles/needles-fall-winter-2026/",
+      "site": "nepenthes.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以結構感上衣搭配褶襉裙，利用黑白對比和不尋常的長短比例，嘗試有張力的輪廓。可到Needles官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "結構感上衣",
+      "下身": "褶襉裙",
+      "外套": "短披肩",
+      "鞋": "長靴"
+    },
+    "why": "利用黑白對比和不尋常的長短比例，嘗試有張力的輪廓",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#474747",
+        "length": 67
+      },
+      "bottom": {
+        "type": "skirt",
+        "color": "#222222"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -686,13 +1481,48 @@
     "brands": [
       "Maison Margiela",
       "Rick Owens",
-      "UNDERCOVER"
+      "UNDERCOVER",
+      "Acne Studios"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/elegant-model-walking-runway-in-black-outfit-40980496/",
-      "artist": "César O'neill",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Acne Studios",
+      "title": "FW26 Runway Collection",
+      "url": "https://www.acnestudios.com/us/en/woman/fw26-runway/",
+      "site": "acnestudios.com",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以抹胸上衣搭配黑長褲，利用黑白對比和不尋常的長短比例，嘗試有張力的輪廓。可到Acne Studios官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "抹胸上衣",
+      "下身": "黑長褲",
+      "外套": "長版大衣",
+      "鞋": "窄楦皮鞋"
+    },
+    "why": "利用黑白對比和不尋常的長短比例，嘗試有張力的輪廓",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#17150c",
+        "length": 94
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#282c2b"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -715,13 +1545,48 @@
     "brands": [
       "Prada",
       "The Row",
-      "Thom Browne"
+      "Thom Browne",
+      "Ralph Lauren"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-tailor-and-a-man-wearing-a-checkered-blazer-5264929/",
-      "artist": "Antoni Shkraba",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "render",
+      "brand": "LABEL ATLAS",
+      "title": "LABEL ATLAS 原創穿搭提案",
+      "url": "",
+      "site": "LABEL ATLAS",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以府綢襯衫搭配深色西裝褲，以肩線、褲線與簡潔配色，把日常單品整理得更俐落。這是 LABEL ATLAS 的原創搭配示意，目前沒有可穩定開啟的官方參考連結。",
+    "pieces": {
+      "上身": "府綢襯衫",
+      "下身": "深色西裝褲",
+      "外套": "格紋西裝",
+      "鞋": "德比鞋"
+    },
+    "why": "以肩線、褲線與簡潔配色，把日常單品整理得更俐落",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "shirt",
+        "color": "#d6d1c4"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#6e543b",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#333c3b"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -744,13 +1609,48 @@
     "brands": [
       "Prada",
       "The Row",
-      "Thom Browne"
+      "Thom Browne",
+      "SHIPS"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/person-wearing-white-blazer-and-trousers-8764428/",
-      "artist": "cottonbro studio",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "SHIPS",
+      "title": "SAORI OYAMADA × SHIPS — 7 Coordinates",
+      "url": "https://www.shipsltd.co.jp/pages/sp_shipsw_collaborationsaorioyamada_20250925.aspx",
+      "site": "shipsltd.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白色細針織搭配白色長褲，以肩線、褲線與簡潔配色，把日常單品整理得更俐落。可到SHIPS官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白色細針織",
+      "下身": "白色長褲",
+      "外套": "奶白西裝",
+      "鞋": "便鞋"
+    },
+    "why": "以肩線、褲線與簡潔配色，把日常單品整理得更俐落",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "tee",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#ede5d5",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#e8e6dd"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -773,13 +1673,48 @@
     "brands": [
       "Prada",
       "The Row",
-      "Thom Browne"
+      "Thom Browne",
+      "BEAMS"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-tailor-fitting-a-person-in-a-checkered-blazer-6764919/",
-      "artist": "Tima Miroshnichenko",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "BEAMS",
+      "title": "スタイリング・コーディネイト",
+      "url": "https://www.beams.co.jp/styling/",
+      "site": "beams.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白襯衫搭配炭灰打褶褲，以肩線、褲線與簡潔配色，把日常單品整理得更俐落。可到BEAMS官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白襯衫",
+      "下身": "炭灰打褶褲",
+      "外套": "深色格紋西裝",
+      "鞋": "棕樂福鞋"
+    },
+    "why": "以肩線、褲線與簡潔配色，把日常單品整理得更俐落",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "shirt",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#333c3b",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#414447"
+      },
+      "shoes": {
+        "color": "#76513d"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -802,13 +1737,48 @@
     "brands": [
       "Prada",
       "The Row",
-      "Thom Browne"
+      "Thom Browne",
+      "Lemaire"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/close-up-shot-of-a-person-wearing-white-blazer-and-white-pants-9634249/",
-      "artist": "cottonbro studio",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "Lemaire",
+      "title": "Collection Automne/Hiver 2026",
+      "url": "https://www.lemaire.fr/fr/collections/autumn-winter-2026-collection",
+      "site": "lemaire.fr",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白色襯衫搭配象牙白直筒褲，以肩線、褲線與簡潔配色，把日常單品整理得更俐落。可到Lemaire官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白色襯衫",
+      "下身": "象牙白直筒褲",
+      "外套": "單排扣西裝",
+      "鞋": "黑皮鞋"
+    },
+    "why": "以肩線、褲線與簡潔配色，把日常單品整理得更俐落",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "shirt",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#bdbabc",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#ece6da"
+      },
+      "shoes": {
+        "color": "#282c2b"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -834,10 +1804,44 @@
       "Thom Browne"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-man-wearing-a-sweater-vest-over-a-white-dress-shirt-7776749/",
-      "artist": "Mikhail Nilov",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "render",
+      "brand": "LABEL ATLAS",
+      "title": "LABEL ATLAS 原創穿搭提案",
+      "url": "",
+      "site": "LABEL ATLAS",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白襯衫配米色背心搭配深藍長褲，用襯衫、針織與皮鞋的組合，帶出復古學院感。這是 LABEL ATLAS 的原創搭配示意，目前沒有可穩定開啟的官方參考連結。",
+    "pieces": {
+      "上身": "白襯衫配米色背心",
+      "下身": "深藍長褲",
+      "外套": "海軍藍外套",
+      "鞋": "樂福鞋"
+    },
+    "why": "用襯衫、針織與皮鞋的組合，帶出復古學院感",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "shirt",
+        "color": "#d7c5a6"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#27344b",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#2a3549"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -863,10 +1867,44 @@
       "Thom Browne"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-man-wearing-a-sweater-vest-over-a-white-dress-shirt-7776760/",
-      "artist": "Mikhail Nilov",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "BEAMS",
+      "title": "スタイリング・コーディネイト",
+      "url": "https://www.beams.co.jp/styling/",
+      "site": "beams.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白襯衫配針織背心搭配墨藍斜紋褲，用襯衫、針織與皮鞋的組合，帶出復古學院感。可到BEAMS官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白襯衫配針織背心",
+      "下身": "墨藍斜紋褲",
+      "外套": "短大衣",
+      "鞋": "帆船鞋"
+    },
+    "why": "用襯衫、針織與皮鞋的組合，帶出復古學院感",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "shirt",
+        "color": "#e8e6dd"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#b0a698",
+        "length": 94
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#26334b"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -889,13 +1927,48 @@
     "brands": [
       "BEAMS",
       "Ralph Lauren",
-      "Thom Browne"
+      "Thom Browne",
+      "A.P.C."
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/trendy-young-woman-in-casual-fashion-outfit-31881719/",
-      "artist": "Boko Shots",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "A.P.C.",
+      "title": "PRE-FALL 26 LOOKBOOK",
+      "url": "https://www.apcstore.com/blogs/a-p-c-magazine/pre-fall-26-lookbook",
+      "site": "apcstore.com",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以淺色襯衫配深色背心搭配牛仔褲，用襯衫、針織與皮鞋的組合，帶出復古學院感。可到A.P.C.官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "淺色襯衫配深色背心",
+      "下身": "牛仔褲",
+      "外套": "開襟外套",
+      "鞋": "球鞋"
+    },
+    "why": "用襯衫、針織與皮鞋的組合，帶出復古學院感",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "m",
+      "height": 178,
+      "weight": 70,
+      "top": {
+        "type": "shirt",
+        "color": "#333c3b"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#98a59b",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#57768f"
+      },
+      "shoes": {
+        "color": "#62584c"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   },
   {
@@ -918,13 +1991,48 @@
     "brands": [
       "BEAMS",
       "Ralph Lauren",
-      "Thom Browne"
+      "Thom Browne",
+      "SHIPS"
     ],
     "source": {
-      "url": "https://www.pexels.com/photo/a-man-looking-down-while-wearing-a-sweater-vest-8558842/",
-      "artist": "cottonbro studio",
-      "license": "Pexels License",
-      "licenseUrl": "https://www.pexels.com/license/"
+      "kind": "official",
+      "brand": "SHIPS",
+      "title": "SAORI OYAMADA × SHIPS — 7 Coordinates",
+      "url": "https://www.shipsltd.co.jp/pages/sp_shipsw_collaborationsaorioyamada_20250925.aspx",
+      "site": "shipsltd.co.jp",
+      "checked": "2026-12-01"
+    },
+    "note": "建議以白襯衫配米色背心搭配卡其褲，用襯衫、針織與皮鞋的組合，帶出復古學院感。可到SHIPS官方頁面觀察實際穿著比例；示意組合並非原頁逐件復刻。",
+    "pieces": {
+      "上身": "白襯衫配米色背心",
+      "下身": "卡其褲",
+      "外套": "藍色西裝",
+      "鞋": "棕皮鞋"
+    },
+    "why": "用襯衫、針織與皮鞋的組合，帶出復古學院感",
+    "render": {
+      "engine": "LABEL ATLAS / Three.js",
+      "body": "MakeHuman CC0",
+      "sex": "f",
+      "height": 168,
+      "weight": 56,
+      "top": {
+        "type": "shirt",
+        "color": "#d7c5a6"
+      },
+      "outer": {
+        "type": "jacket",
+        "color": "#5e7992",
+        "length": 67
+      },
+      "bottom": {
+        "type": "pants",
+        "color": "#b7a17d"
+      },
+      "shoes": {
+        "color": "#76513d"
+      },
+      "note": "自製簡化人台；內外層、配色與輪廓示意，不重製品牌圖案、材質或商品。"
     }
   }
 ]

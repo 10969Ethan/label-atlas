@@ -60,7 +60,7 @@ function affinity(d,base) {
   const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
   const c=rgb(base.color);
   const delta=Math.min(...d.palette.map(([h])=>Math.hypot(...rgb(h).map((n,i)=>n-c[i]))));
-  const match={shirt:['minimal','preppy','tailored'],hoodie:['street'],jacket:['workwear','gorpcore'],knit:['preppy','layered'],tee:['minimal','street']};
+  const match={shirt:['minimal','preppy','tailored'],hoodie:['street'],jacket:['workwear','gorpcore'],knit:['preppy','layered'],vest:['preppy','layered'],tank:['minimal','street'],baselayer:['minimal','gorpcore'],cardigan:['preppy','layered'],dresspants:['tailored','minimal'],jeans:['workwear','street'],linenpants:['minimal','layered'],chinos:['preppy','workwear'],cargopants:['workwear','gorpcore'],sweatpants:['street'],tee:['minimal','street']};
   return .1*(1-delta/442) + (match[base.category]?.includes(d.id) ? .09 : 0);
 }
 export function pickDirections(styles,base) {
@@ -99,7 +99,7 @@ export function colorPairs(hex) {
   return out.slice(0, 4);
 }
 
-const SLOT_OF = { tee: 'top', shirt: 'top', knit: 'top', hoodie: 'top', jacket: 'outer', coat: 'outer', pants: 'bottom', shorts: 'bottom', skirt: 'bottom', dress: 'dress', shoes: 'shoes', bag: 'bag' };
+const SLOT_OF = { tee: 'top', vest: 'top', tank: 'top', baselayer: 'top', cardigan: 'outer', dresspants: 'bottom', jeans: 'bottom', linenpants: 'bottom', chinos: 'bottom', cargopants: 'bottom', sweatpants: 'bottom', shirt: 'top', knit: 'top', hoodie: 'top', jacket: 'outer', coat: 'outer', pants: 'bottom', shorts: 'bottom', skirt: 'bottom', dress: 'dress', shoes: 'shoes', bag: 'bag' };
 // What to add to a piece for a direction: the other slots, in colours that pair with it.
 export function outfitFormula(dir, { category, color }) {
   const slot = SLOT_OF[category] || 'top';

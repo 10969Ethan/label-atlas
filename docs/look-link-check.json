@@ -1,0 +1,115 @@
+{
+  "checkedAt": "2026-12-01T16:50:59.601Z",
+  "counts": {
+    "ok": 14,
+    "non-200": 1
+  },
+  "results": [
+    {
+      "url": "https://www.apcstore.com/blogs/a-p-c-magazine/pre-fall-26-lookbook",
+      "finalUrl": "https://www.apcstore.com/blogs/a-p-c-magazine/pre-fall-26-lookbook",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://www.lemaire.fr/fr/collections/autumn-winter-2026-collection",
+      "finalUrl": "https://www.lemaire.fr/fr/collections/autumn-winter-2026-collection",
+      "status": 429,
+      "redirects": [],
+      "result": "non-200",
+      "note": "可能是驗證或防爬限制，需人工開啟確認；不等於連結已失效。"
+    },
+    {
+      "url": "https://www.shipsltd.co.jp/pages/sp_shipsw_collaborationsaorioyamada_20250925.aspx",
+      "finalUrl": "https://www.shipsltd.co.jp/pages/sp_shipsw_collaborationsaorioyamada_20250925.aspx",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://www.beams.co.jp/styling/",
+      "finalUrl": "https://www.beams.co.jp/styling/",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://baycrews.jp/feature/detail/4400",
+      "finalUrl": "https://baycrews.jp/feature/detail/4400",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://www.visvim.tv/lookbook/wmv/fw26/",
+      "finalUrl": "https://www.visvim.tv/lookbook/wmv/fw26/",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://nepenthes.co.jp/collection/needles/needles-fall-winter-2026/",
+      "finalUrl": "https://nepenthes.co.jp/collection/needles/needles-fall-winter-2026/",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://www.carhartt-wip.com/fr-fr/e/lookbook-fall-winter-2026-men",
+      "finalUrl": "https://www.carhartt-wip.com/fr-fr/e/lookbook-fall-winter-2026-men",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://www.visvim.tv/lookbook/visvim/fw26/",
+      "finalUrl": "https://www.visvim.tv/lookbook/visvim/fw26/",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://baycrews.jp/feature/detail/14819",
+      "finalUrl": "https://baycrews.jp/feature/detail/14819",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://arcteryx.jp/pages/look-book-2023-spring-men",
+      "finalUrl": "https://arcteryx.jp/pages/look-book-2023-spring-men",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://arcteryx.jp/pages/look-book-2023-spring-women",
+      "finalUrl": "https://arcteryx.jp/pages/look-book-2023-spring-women",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://arcteryx.jp/pages/look-book-2023-summer-men",
+      "finalUrl": "https://arcteryx.jp/pages/look-book-2023-summer-men",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://arcteryx.jp/pages/look-book-2023-summer-women",
+      "finalUrl": "https://arcteryx.jp/pages/look-book-2023-summer-women",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    },
+    {
+      "url": "https://www.acnestudios.com/us/en/woman/fw26-runway/",
+      "finalUrl": "https://www.acnestudios.com/us/en/woman/fw26-runway/",
+      "status": 200,
+      "redirects": [],
+      "result": "ok"
+    }
+  ]
+}

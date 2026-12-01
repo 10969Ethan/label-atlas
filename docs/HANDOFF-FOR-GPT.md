@@ -146,3 +146,28 @@ Floating cloth-bound books drift slowly in a starry deep-space scene around a ri
 - 178cm/70kg 男性與160cm/50kg 女性，六衣型正側背共36張測試截圖完成。另量測177cm M襯衫中心下襬75.42cm，HPS減72cm目標76.33cm，差0.91cm。
 - 攝影來源逐張列於 data/style-looks.json。前側照片投影與服裝細節為視覺示意，無布料物理模擬。
 - GPU硬體路徑、手機相機和各種人體姿態的穿模仍需實機補測。
+
+
+## 第五輪：官方穿搭參考與服裝細分類（2026-12-02）
+
+本節取代第四輪的 Pexels 縮圖說明。32 張縮圖全部換成自製 3D 人台 WebP（600×800），官方照片不下載、不轉存、不 hotlink。30 張卡片提供官方連結，2 張維持 LABEL ATLAS 示意（Ralph Lauren 網址回應異常，未收入資料）。來源查核於 2026-12-01，詳見 LOOK-SOURCES.md；查核日期不是系列上市日期。
+
+實際共用元件是 assets/looks/lookbook.js 的 directionLooks / brandLooks / showLook；首頁 index.html 與 closet/closet.js 原本已呼叫此元件，因此未增加第二套 renderBrandLooks。品牌書優先精確匹配 source.brand；原有 items、palette、occasion、brands 保留，新增 pieces、why、note、source、render。官方縮圖點擊另開官方頁面；搭配詳情保留 type=look 收藏與品牌搜尋入口。卡片可能連向整季系列，已明示並非官方照片逐件復刻。
+
+同步現有 tools/sync-to-chatgpt-site.sh 即會包含 data、closet、assets/fit、assets/looks 的全部更動，清單不需再擴充。請勿修改 /api。
+
+新增 assets/looks/private-inspiration.js 與衣櫃私人截圖區，僅使用 IndexedDB。不能把這些圖片加入 account/collection API、同步或 JSON 匯出。失效回報寫 localStorage la.lookLinkReports，頁面明示不自動上傳。
+
+vision.js 新增背心、無袖內搭、長袖內搭、開襟衫、西裝褲、牛仔褲、亞麻褲、卡其褲、工裝褲、運動長褲，保留原有 knit ID（文字改「針織衫」）。分類提示、分割後允許分類、手動選項、穿搭方向、互補單品及儲存的 category 都已接通。3D type 映射為相近既有版型，畫面保留細分類名稱並標明通用示意；材質不能僅憑照片確證。
+
+部署後驗收：
+1. 衣櫃的每個方向有兩張本機 3D 縮圖，官方來源標籤、品牌與網站可見。
+2. 官方卡片及「看官方穿搭」均新分頁開啟，rel="noopener noreferrer"。
+3. 詳情顯示單品、與目前衣服的關係、品牌連結、來源與查核日期，收藏 type=look 正常。
+4. 品牌書以來源品牌精確匹配優先，沒有來源時維持原有相近品牌參考。
+5. 回報失效網址後只更新 localStorage；私人截圖重整後仍在 IndexedDB，刪除可用，沒有圖片上傳。
+6. 手動類別與照片辨識候選包含新衣型；存入衣櫃及重開保留分類。
+7. 維持 tmSearch/tmRender 的獨立命名。前端雙模式與 /api 不變。
+8. 執行 node tools/check-look-links.mjs，429/403 要人工確認，不能當作一定不存在。
+
+本機驗證（Chrome / Playwright）：32 筆資料、每方向四筆及品牌名稱一致；官方新分頁連結、type=look 收藏、失效回報、私人圖片重整後保存與刪除、來源品牌優先、390px 無水平溢位均通過。上傳私人圖片沒有 POST。新增分類手動切換、開襟衫儲存／重整保留通過，pageerror 為零。AI 使用固定分割／CLIP 測試資料驗證流程，不代表真實照片細分類準確率已驗證。未新增或修改 /api。

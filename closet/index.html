@@ -208,11 +208,20 @@
  <div class="wardrobe" id="wardrobe-grid"></div>
  <div class="wardrobe-actions"><button type="button" class="btn" id="export">匯出衣櫃（JSON）</button><label class="btn">匯入<input type="file" id="import" accept="application/json" hidden></label></div>
 </section>
+<section class="block" id="private-inspiration">
+ <p class="mini">05 / PRIVATE INSPIRATION</p>
+ <h2>我的私人穿搭靈感</h2>
+ <p class="lead">收藏你自己準備的穿搭截圖。圖片只存於此瀏覽器，不上傳、不分享，也不加入帳號收藏或衣櫃匯出。</p>
+ <label class="btn">加入私人截圖<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+ <p role="status" aria-live="polite" class="hint">支援 JPG、PNG、WebP，每張最多 15 MB。清除網站資料會刪除這些圖片。</p>
+ <div class="private-inspiration-grid"></div>
+</section>
 </main>
-<footer>3D 人台依你的身高與量身數字生成，衣服依尺寸表計算，是示意不是布料模擬；實際版型、彈性與剪裁仍以試穿為準。AI 辨識使用 SegFormer 服裝分割（mattmdjaga/segformer_b2_clothes）與 OpenAI CLIP，透過 transformers.js 在瀏覽器執行。 · <a href="../">回到 LABEL ATLAS</a></footer>
+<footer>背心、內搭、針織衫、開襟衫與各種褲裝會保留細分類；3D 使用相近的通用版型，袖型、織紋與垂墜並非該單品的精確重建。亞麻等材質請以洗標確認，照片辨識僅供參考。3D 人台依你的身高與量身數字生成，衣服依尺寸表計算，是示意不是布料模擬；實際版型、彈性與剪裁仍以試穿為準。AI 辨識使用 SegFormer 服裝分割（mattmdjaga/segformer_b2_clothes）與 OpenAI CLIP，透過 transformers.js 在瀏覽器執行。 · <a href="../">回到 LABEL ATLAS</a></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/collect/collect.js"></script>
 <script type="module" src="closet.js"></script>
+<script type="module" src="../assets/looks/private-inspiration.js"></script>
 <script src="../assets/motion/motion.js" defer></script>
 </body>
 </html>
