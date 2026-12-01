@@ -290,3 +290,29 @@ footer{max-width:1240px;margin:0 auto;padding:30px 22px 60px;color:var(--muted);
 @keyframes fit-spin{to{transform:rotate(360deg)}}
 @media(max-width:700px){.piece{grid-template-columns:70px 1fr}.piece-ph{width:70px;height:86px}.outfit-card{grid-template-columns:96px 1fr}.oph{height:120px}}
 @media(prefers-reduced-motion:reduce){.piece{animation:none}}
+
+/* styling ideas */
+.styling{margin-top:8px}
+.pair-colors{margin:0 0 16px}
+.pairs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.pair{display:grid;grid-template-columns:28px auto;column-gap:8px;align-items:center;padding:8px 14px 8px 8px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.pair i{grid-row:span 2;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.pair b{font-size:14px}.pair small{font-size:12px;color:var(--muted)}
+.directions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.direction{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:20px;background:var(--cream);animation:piece-in .55s calc(var(--i)*.08s) both}
+.dir-tag{margin:0;align-self:flex-start;padding:3px 10px;border-radius:99px;background:#25332b;color:#f4efe4;font-size:12px;letter-spacing:.08em}
+.direction:nth-child(2) .dir-tag{background:#9a7b3c}.direction:nth-child(3) .dir-tag{background:#b8432f}
+.direction h4{margin:6px 0 0;font:600 22px "Noto Serif TC",Georgia,serif}
+.direction h4 small{margin-left:8px;font:12px system-ui;color:var(--muted);letter-spacing:.06em}
+.dir-note{margin:0;font-size:14px;line-height:1.7;color:var(--ink)}
+.dir-palette{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0 8px;font-size:12px;color:var(--muted)}
+.dir-palette span{display:flex;align-items:center;gap:5px}
+.dir-palette i,.formula i{display:inline-block;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002;vertical-align:-2px;margin-right:4px}
+.formula{margin:0 0 6px;font-size:14px;line-height:1.9}
+.formula span{display:inline-block;margin:0 4px;padding:1px 10px;border-radius:99px;background:#fff}
+.dir-brands{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.dir-brands a{padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;text-decoration:none}
+.dir-brands a:hover{border-color:var(--gold)}
+.dir-tip{margin:4px 0 8px;font-size:13px;color:var(--muted)}
+.direction .btn{margin-top:auto;align-self:flex-start;padding:6px 14px;font-size:13px}
+@media(max-width:900px){.directions{grid-template-columns:1fr}}

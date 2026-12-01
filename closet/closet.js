@@ -7,6 +7,7 @@ import {
   segLoaded, segmentOutfit, readOutfit, SLOT_LABELS, SLOT_CATEGORIES,
   CATEGORY_LABELS, CATEGORY_TO_TYPE, STYLE_LABELS, MATERIAL_LABELS, PATTERN_LABELS
 } from '../assets/fit/vision.js';
+import { pickDirections, colorPairs, outfitFormula, directionBrands, SLOT_NAMES } from '../assets/fit/styling.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -494,7 +495,52 @@ async function renderReco() {
   const list = recommendBrands(brands, cur.styles || {}, { category: cur.category, material: cur.material, region: $('#region').value, limit: 8 });
   $('#reco').innerHTML = recoCards(list);
   addSaveButtons($('#reco'));
+  renderStyling(list.map(b => b.name));
 }
+// ---------- styling ideas: colours that pair, outfit formulas, brands, and styles to try ----------
+function stylingBase() {
+  if (cur.outfit) {
+    const p = cur.outfit.pieces.find(x => ['tee', 'shirt', 'knit', 'hoodie', 'jacket', 'coat', 'dress'].includes(x.category)) || cur.outfit.pieces.find(x => x.category) || cur.outfit.pieces[0];
+    return { category: p?.category || 'tee', color: p?.color || cur.color, label: `這套的${CATEGORY_LABELS[p?.category] || '上衣'}`, outfit: true };
+  }
+  const name = `${cur.colors.find(c => c.hex === cur.color)?.name || ''}${CATEGORY_LABELS[cur.category] || '衣服'}`;
+  return { category: cur.category || 'tee', color: cur.color, label: `你的${name}`, outfit: false };
+}
+function renderStyling(shown = []) {
+  const base = stylingBase();
+  const dirs = pickDirections(cur.styles || {});
+  $('#styling-sub').textContent = base.outfit ? '依這套穿搭的風格，給你三個方向' : `以${base.label}為主角，給你三個方向`;
+  const pairs = colorPairs(base.color);
+  $('#pair-colors').innerHTML = `<p class="mini">和${base.outfit ? '主色' : '這件'}好搭的顏色</p><div class="pairs">` + pairs.map(c =>
+    `<span class="pair"><i style="background:${c.hex}"></i><b>${esc(c.name)}</b><small>${esc(c.why)}</small></span>`).join('') + '</div>';
+  const used = new Set(shown);
+  $('#directions').innerHTML = dirs.map((d, i) => {
+    const bs = directionBrands(brands, d, { region: $('#region').value, exclude: [...used], limit: 3 });
+    bs.forEach(b => used.add(b.name));
+    const f = outfitFormula(d, base);
+    const formula = `<b>${esc(base.label)}</b>` + f.map(x => `＋<span>${x.color ? `<i style="background:${x.color.hex}"></i>${esc(x.color.name)}` : ''}${esc(x.piece || SLOT_NAMES[x.slot])}</span>`).join('');
+    return `<article class="direction" style="--i:${i}">
+      <p class="dir-tag">${d.tag}</p>
+      <h4>${d.name}<small>${d.en}</small></h4>
+      <p class="dir-note">${d.note}${d.blurb}</p>
+      <div class="dir-palette" aria-label="代表色">${d.palette.map(([h, n]) => `<span title="${n}"><i style="background:${h}"></i>${n}</span>`).join('')}</div>
+      <p class="mini">${base.outfit ? '保留主角，換成這個風格' : '這樣搭'}</p>
+      <p class="formula">${formula}</p>
+      <p class="mini">可以逛的牌子</p>
+      <p class="dir-brands">${bs.map(b => `<a href="../?q=${encodeURIComponent(b.name)}">${esc(b.name)}</a>`).join('') || '<span class="hint">書庫載入中</span>'}</p>
+      <p class="dir-tip">💡 ${d.tip}</p>
+      <button type="button" class="btn" data-dir="${d.id}">往這個風格推薦品牌</button>
+    </article>`;
+  }).join('');
+}
+$('#directions').addEventListener('click', e => {
+  const b = e.target.closest('[data-dir]'); if (!b) return;
+  const d = pickDirections(cur.styles || {}).find(x => x.id === b.dataset.dir); if (!d) return;
+  const st = {}; for (const k of Object.keys(STYLE_LABELS)) st[k] = (cur.styles?.[k] || 0) * 0.35 + (d.mix[k] || 0) * 0.65;
+  cur.styles = st; renderAnalysis();
+  $('#reco').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+  toast(`已把風格往「${d.name}」調整，品牌推薦更新了`);
+});
 function addSaveButtons(scope) {
   if (!window.LACollect) return;
   scope.querySelectorAll('.reco-card[data-brand]').forEach(c => {
@@ -630,7 +676,8 @@ async function renderProfile() {
   el.innerHTML = `<div><p class="mini">YOUR WARDROBE PROFILE · ${withStyles.length} 件</p><strong style="font:600 22px 'Noto Serif TC',serif">你的衣櫃偏向「${STYLE_LABELS[sorted[0][0]]}」</strong>
     <div class="bars-inline" style="margin:10px 0 6px">${sorted.map(([k, v]) => `<i style="width:${v * 100}%;background:${colors[k]}" title="${STYLE_LABELS[k]}"></i>`).join('')}</div>
     <div class="legend-inline">${sorted.map(([k, v]) => `<span><span class="dot" style="background:${colors[k]}"></span>${STYLE_LABELS[k]} ${Math.round(v * 100)}%</span>`).join('')}</div></div>
-    <div><p class="mini">整體推薦（不含已擁有的品牌）</p><p style="margin:4px 0 0">${recs.map(b => `<a href="../?q=${encodeURIComponent(b.name)}">${esc(b.name)}</a>`).join('　')}</p></div>`;
+    <div><p class="mini">整體推薦（不含已擁有的品牌）</p><p style="margin:4px 0 0">${recs.map(b => `<a href="../?q=${encodeURIComponent(b.name)}">${esc(b.name)}</a>`).join('　')}</p>
+    <p class="mini" style="margin-top:14px">下一步可以試試</p>${pickDirections(avg).slice(1).map(d => { const bs = directionBrands(brands, d, { exclude: [...owned, ...recs.map(b => b.name)], limit: 2 }); return `<p style="margin:4px 0 0"><b>${d.name}</b>（${d.tag}）　${bs.map(b => `<a href="../?q=${encodeURIComponent(b.name)}">${esc(b.name)}</a>`).join('　')}</p>`; }).join('')}</div>`;
 }
 $('#export').addEventListener('click', () => {
   const a = document.createElement('a');
