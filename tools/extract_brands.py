@@ -8,7 +8,7 @@ import json, os, re, unicodedata
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 start = html.index('const libraryBooks=[')
-end = html.index('];', start)
+end = html.index('\n].map(', start)
 body = html[start + len('const libraryBooks=['):end]
 rows = re.findall(r"\[\s*'((?:[^'\\]|\\.)*)'\s*,\s*'([^']*)'", body)
 
@@ -17,21 +17,37 @@ def slug(name):
     s = s.replace("’", '').replace("'", '').lower()
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
 
+# Books tagged 'taiwan' (or listed in the "also sold in Taiwan" line) get taiwan: true.
+m = re.search(r"also sold in Taiwan stores or outlets\.\n\[(.*?)\]\.forEach", html)
+tw_extra = {x.replace("\\'", "'") for x in re.findall(r"'((?:[^'\\]|\\.)*)'", m.group(1))} if m else set()
+profiles = {}
+pf = os.path.join(ROOT, 'data', 'brand-profiles.json')
+if os.path.exists(pf):
+    profiles = {b['name']: b for b in json.load(open(pf, encoding='utf-8'))['brands']}
+
 logos = {f[:-4] for f in os.listdir(os.path.join(ROOT, 'assets', 'brand-logo')) if f.endswith('.svg')}
 REGIONS = {'japanese', 'european', 'american', 'korean', 'asian'}
 out, seen = [], set()
+TAGS = {'japanese','european','american','korean','asian','avant','street','essential','luxury','outdoor','select','taiwan'}
 for name, tags in rows:
+    if not tags or not set(tags.split()) <= TAGS:
+        continue  # alias arrays like ['極優','ジーユー'] are not books
     name = name.replace("\\'", "'")
     if name in seen or name.startswith('#'):
         continue
     seen.add(name)
     t = tags.split()
     s = slug(name)
-    out.append({
+    row = {
         'name': name,
         'regions': [x for x in t if x in REGIONS],
-        'styles': [x for x in t if x not in REGIONS],
+        'styles': [x for x in t if x not in REGIONS and x != 'taiwan'],
         'logo': f'assets/brand-logo/{s}.svg' if s in logos else None,
-    })
+    }
+    if 'taiwan' in t or name in tw_extra:
+        row['taiwan'] = True
+    if name in profiles and profiles[name].get('zh'):
+        row['zh'] = profiles[name]['zh']
+    out.append(row)
 json.dump(out, open(os.path.join(ROOT, 'data', 'brands.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print(len(out), 'brands,', sum(1 for b in out if b['logo']), 'with logos')
+print(len(out), 'brands,', sum(1 for b in out if b['logo']), 'with logos,', sum(1 for b in out if b.get('taiwan')), 'sold in Taiwan')

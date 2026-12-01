@@ -1,0 +1,979 @@
+{
+ "_about": "Short static brand books for brands commonly found in Taiwan (malls, LaLaport, Mitsui Outlet Park, department stores, online). Used by the GitHub Pages static mode when no designer profile exists. Facts are written in our own words; 'taiwan' describes where the brand can be bought, checked 2026-12-02 against the listed sources. Re-check before relying on store details.",
+ "checked": "2026-12-02",
+ "brands": [
+  {
+   "name": "GU",
+   "zh": [
+    "極優",
+    "ジーユー"
+   ],
+   "origin": "日本",
+   "founded": "2006",
+   "group": "Fast Retailing（迅銷，UNIQLO 母公司）",
+   "about": "UNIQLO 的姊妹品牌，用更低的價格做當季流行款，比 UNIQLO 更追趨勢、換款更快。",
+   "known": "寬版褲、當季流行上衣、平價針織",
+   "taiwan": "全台百貨與購物中心；林口三井 Outlet 二館有 UNIQLO／GU 聯合店。",
+   "sources": [
+    {
+     "title": "Bella：林口三井二期品牌（UNIQLO、GU、無印良品）",
+     "url": "https://www.bella.tw/articles/travel&foodies/47040"
+    }
+   ]
+  },
+  {
+   "name": "MUJI",
+   "zh": [
+    "無印良品",
+    "むじるし"
+   ],
+   "origin": "日本",
+   "founded": "1980",
+   "group": "良品計畫",
+   "about": "從「沒有品牌標誌的好東西」出發，服裝走素色、天然材質與耐穿的基本款，和家居雜貨一起販售。",
+   "known": "素色棉麻上衣、法蘭絨襯衫、無側縫毛衣",
+   "taiwan": "全台門市；台中 LaLaport 南館 1F、林口三井二館都有店。",
+   "sources": [
+    {
+     "title": "TVBS 食尚玩家：台中 LaLaport 必逛品牌",
+     "url": "https://supertaste.tvbs.com.tw/pack/351021"
+    },
+    {
+     "title": "Bella：林口三井二期品牌",
+     "url": "https://www.bella.tw/articles/travel&foodies/47040"
+    }
+   ]
+  },
+  {
+   "name": "niko and ...",
+   "zh": [
+    "niko and",
+    "ニコアンド",
+    "妮可安德"
+   ],
+   "origin": "日本",
+   "founded": "2009",
+   "group": "Adastria",
+   "about": "名字取自「Nobody I Know Own Style」，把服裝、生活雜貨、家具和咖啡放在同一家店，風格是輕鬆的日系生活感。",
+   "known": "寬鬆休閒上衣、聯名 T 恤、生活雜貨",
+   "taiwan": "台中 LaLaport 南館 2F（全台最大店）、南港 LaLaport（台灣第 14 間）等。",
+   "sources": [
+    {
+     "title": "Marie Claire：niko and… 進駐台中 LaLaport",
+     "url": "https://www.marieclaire.com.tw/fashion/news/70806"
+    },
+    {
+     "title": "Marie Claire：南港 LaLaport 必逛",
+     "url": "https://www.marieclaire.com.tw/lifestyle/travel/86962"
+    }
+   ]
+  },
+  {
+   "name": "GLOBAL WORK",
+   "zh": [
+    "グローバルワーク"
+   ],
+   "origin": "日本",
+   "founded": "1994",
+   "group": "Adastria",
+   "about": "Adastria 旗下最大的休閒品牌之一，主打男女裝和童裝都有、全家能一起買的日常美式休閒。",
+   "known": "舒適彈性褲、基本款針織、親子同款",
+   "taiwan": "2012 年進入台灣與香港，兩地合計約 21 家店（含網路商店，2025 年 10 月）。",
+   "sources": [
+    {
+     "title": "FASHIONSNAP：GLOBAL WORK 上海一號店（含台港店數）",
+     "url": "https://www.fashionsnap.com/article/2025-11-27/global-work-shanghai-open/"
+    },
+    {
+     "title": "FASHIONSNAP：GLOBAL WORK 銀座旗艦店",
+     "url": "https://www.fashionsnap.com/article/2025-03-26/global-work-ginza/"
+    }
+   ]
+  },
+  {
+   "name": "RAGEBLUE",
+   "zh": [
+    "レイジブルー",
+    "rage blue"
+   ],
+   "origin": "日本",
+   "founded": "",
+   "group": "Adastria",
+   "about": "以美式休閒混合歐洲傳統元素的日常男裝為主，重視布料與細節，也常推出動漫聯名。",
+   "known": "丹寧褲、寬版襯衫、MA-1 外套、動漫聯名",
+   "taiwan": "目前未查到台灣實體門市的最新資料；可從日本官網 and ST 或 ZOZOTOWN 購買。",
+   "sources": [
+    {
+     "title": "ZOZOTOWN：RAGEBLUE 品牌頁",
+     "url": "https://zozo.jp/brand/rageblue/"
+    },
+    {
+     "title": "三井購物公園：RAGEBLUE ×《咒術迴戰》聯名",
+     "url": "https://mitsui-shopping-park.com/lalaport/kadoma/shopnews/3690759.html"
+    }
+   ]
+  },
+  {
+   "name": "LOWRYS FARM",
+   "zh": [
+    "ローリーズファーム"
+   ],
+   "origin": "日本",
+   "founded": "",
+   "group": "Adastria",
+   "about": "Adastria 旗下的女裝品牌，風格是甜美、帶點潮流感的日常穿搭。",
+   "known": "女裝針織、洋裝、休閒外套",
+   "taiwan": "南港 LaLaport 等購物中心。",
+   "sources": [
+    {
+     "title": "Marie Claire：南港 LaLaport 品牌介紹",
+     "url": "https://www.marieclaire.com.tw/lifestyle/travel/86962"
+    }
+   ]
+  },
+  {
+   "name": "LAKOLE",
+   "zh": [
+    "楽好楽",
+    "ラコレ"
+   ],
+   "origin": "日本",
+   "founded": "",
+   "group": "Adastria",
+   "about": "niko and… 的姊妹品牌，用很實惠的價格賣簡約服飾、廚房餐具和生活雜貨。",
+   "known": "簡約基本款、機能小物、餐具",
+   "taiwan": "台灣首店在南港 LaLaport。",
+   "sources": [
+    {
+     "title": "Marie Claire：LAKOLE 楽好楽 進駐南港 LaLaport",
+     "url": "https://www.marieclaire.com.tw/lifestyle/living/85324/lakole-opening"
+    },
+    {
+     "title": "Bella：LAKOLE 登台",
+     "url": "https://www.bella.tw/articles/shops/50968/lakole-lalaport-japan"
+    }
+   ]
+  },
+  {
+   "name": "URBAN RESEARCH",
+   "zh": [
+    "アーバンリサーチ",
+    "UR"
+   ],
+   "origin": "日本",
+   "founded": "",
+   "group": "URBAN RESEARCH",
+   "about": "源自大阪的選品店，自有商品加上國內外品牌，風格偏都會、成熟的日系休閒。",
+   "known": "都會休閒外套、選品聯名、DOORS 支線",
+   "taiwan": "林口三井 Outlet 設有 URBAN RESEARCH Outlet。",
+   "sources": [
+    {
+     "title": "FunTime：林口三井 Outlet 日系品牌",
+     "url": "https://www.funtime.com.tw/blog/funtime/outlet-in-taiwan"
+    }
+   ]
+  },
+  {
+   "name": "nano·universe",
+   "zh": [
+    "nano universe",
+    "ナノユニバース",
+    "奈米宇宙"
+   ],
+   "origin": "日本",
+   "founded": "",
+   "group": "TSI Holdings",
+   "about": "日本的選品與自有品牌服飾店，以俐落的都會男裝和合身剪裁聞名。",
+   "known": "西裝外套、機能大衣、針織衫",
+   "taiwan": "林口三井 Outlet 二館。",
+   "sources": [
+    {
+     "title": "Marie Claire：林口三井 Outlet 二館品牌",
+     "url": "https://www.marieclaire.com.tw/lifestyle/news/82347"
+    }
+   ]
+  },
+  {
+   "name": "B.C STOCK",
+   "zh": [
+    "ベーセーストック",
+    "BAYCREW'S"
+   ],
+   "origin": "日本",
+   "founded": "",
+   "group": "BAYCREW'S",
+   "about": "BAYCREW'S 集團的 Outlet 店，可以用折扣價買到 JOURNAL STANDARD 等旗下品牌。",
+   "known": "集團品牌的過季商品",
+   "taiwan": "林口三井 Outlet。",
+   "sources": [
+    {
+     "title": "FunTime：林口三井 Outlet 日系品牌",
+     "url": "https://www.funtime.com.tw/blog/funtime/outlet-in-taiwan"
+    }
+   ]
+  },
+  {
+   "name": "WEGO",
+   "zh": [
+    "ウィゴー"
+   ],
+   "origin": "日本",
+   "founded": "1994",
+   "group": "WEGO",
+   "about": "原宿起家的年輕街頭品牌，價格親民、更新快，也賣飾品和推活周邊。",
+   "known": "寬版牛仔、街頭上衣、平價配件",
+   "taiwan": "台灣首店在台北誠品武昌（2026 年）。",
+   "sources": [
+    {
+     "title": "NOWNEWS：WEGO 台灣首店",
+     "url": "https://www.nownews.com/news/6840875"
+    },
+    {
+     "title": "聯合新聞網：WEGO 台灣首店",
+     "url": "https://udn.com/news/story/7270/9531284"
+    }
+   ]
+  },
+  {
+   "name": "FREAK'S STORE",
+   "zh": [
+    "フリークスストア"
+   ],
+   "origin": "日本",
+   "founded": "1986",
+   "group": "DAYTONA INTERNATIONAL",
+   "about": "把美國文化帶進日本的選品店，涵蓋服裝、音樂、運動與生活風格，常做別注與聯名。",
+   "known": "美式復古 T 恤、別注帽款、戶外聯名",
+   "taiwan": "2026 年 11 月在台北東區開設期間店（首間海外期間店）。",
+   "sources": [
+    {
+     "title": "NOWNEWS：FREAK'S STORE TAIPEI 開幕",
+     "url": "https://www.nownews.com/news/6889626"
+    }
+   ]
+  },
+  {
+   "name": "MOUSSY",
+   "zh": [
+    "マウジー"
+   ],
+   "origin": "日本",
+   "founded": "2000",
+   "group": "BAROQUE JAPAN",
+   "about": "以丹寧起家的日本女裝品牌，帶有美式率性和性感的線條。",
+   "known": "女裝牛仔褲、合身上衣",
+   "taiwan": "台中港三井 Outlet 等。",
+   "sources": [
+    {
+     "title": "KingAutos：台中港三井二期品牌",
+     "url": "https://www.kingautos.net/340763"
+    }
+   ]
+  },
+  {
+   "name": "Onitsuka Tiger",
+   "zh": [
+    "鬼塚虎",
+    "オニツカタイガー"
+   ],
+   "origin": "日本",
+   "founded": "1949",
+   "group": "ASICS（2027 年起為獨立子公司 OT Group）",
+   "about": "ASICS 的前身品牌，2002 年復刻後從復古運動鞋走向時裝，也在米蘭時裝週發表。",
+   "known": "MEXICO 66 薄底鞋、時裝系列",
+   "taiwan": "台北微風南山有全台最大的概念店，另有多家門市。",
+   "sources": [
+    {
+     "title": "Marie Claire：鬼塚虎微風南山旗艦店",
+     "url": "https://www.marieclaire.com.tw/fashion/news/92669"
+    },
+    {
+     "title": "Bella：鬼塚虎亞洲第二家旗艦店",
+     "url": "https://www.bella.tw/articles/news/57100/onitsuka-tiger-asia-second-flagship-breeze-nanshan"
+    }
+   ]
+  },
+  {
+   "name": "ASICS",
+   "zh": [
+    "亞瑟士",
+    "アシックス"
+   ],
+   "origin": "日本",
+   "founded": "1949",
+   "group": "ASICS",
+   "about": "從跑鞋與運動科學起家的日本運動品牌，近年復古慢跑鞋也很受時尚圈歡迎。",
+   "known": "GEL 系列跑鞋、復古慢跑鞋",
+   "taiwan": "全台運動用品店與百貨常見。",
+   "sources": []
+  },
+  {
+   "name": "MIZUNO",
+   "zh": [
+    "美津濃",
+    "ミズノ"
+   ],
+   "origin": "日本",
+   "founded": "1906",
+   "group": "美津濃",
+   "about": "大阪起家的老牌運動品牌，以棒球、跑步、桌球等專業裝備為主。",
+   "known": "跑鞋、棒球用品、運動服",
+   "taiwan": "全台門市與運動用品店；也在主要電商平台販售。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館（含 MIZUNO、Lee、Roots 等）",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  },
+  {
+   "name": "Snow Peak",
+   "zh": [
+    "雪峰",
+    "スノーピーク"
+   ],
+   "origin": "日本",
+   "founded": "1958",
+   "group": "Snow Peak",
+   "about": "新潟起家的露營裝備品牌，服飾線把戶外機能帶進日常，2013 年起在台灣改為日本直營。",
+   "known": "露營裝備、TAKIBI 防火布服飾、機能外套",
+   "taiwan": "士林 HQ LOUNGE、台南 Land Station、大巨蛋韓系服飾專門店等。",
+   "sources": [
+    {
+     "title": "Marie Claire：Snow Peak 全台最大旗艦店",
+     "url": "https://www.marieclaire.com.tw/fashion/news/75629"
+    },
+    {
+     "title": "今周刊：Snow Peak 台南 Land Station",
+     "url": "https://www.businesstoday.com.tw/article/category/183031/post/202509150023/"
+    }
+   ]
+  },
+  {
+   "name": "HUF",
+   "zh": [],
+   "origin": "美國",
+   "founded": "2002",
+   "group": "",
+   "about": "舊金山滑板店起家的街頭品牌，創辦人是滑板手 Keith Hufnagel。",
+   "known": "滑板 T 恤、襪子、帽款",
+   "taiwan": "林口三井 Outlet 二館。",
+   "sources": [
+    {
+     "title": "Marie Claire：林口三井 Outlet 二館品牌",
+     "url": "https://www.marieclaire.com.tw/lifestyle/news/82347"
+    }
+   ]
+  },
+  {
+   "name": "National Geographic Apparel",
+   "zh": [
+    "國家地理服飾",
+    "國家地理"
+   ],
+   "origin": "韓國",
+   "founded": "",
+   "group": "韓國授權服飾",
+   "about": "取得國家地理授權的韓國服飾品牌，走戶外探險風格的日常穿搭。",
+   "known": "刷毛外套、羽絨、戶外感上衣",
+   "taiwan": "林口三井 Outlet 二館。",
+   "sources": [
+    {
+     "title": "Marie Claire：林口三井 Outlet 二館品牌",
+     "url": "https://www.marieclaire.com.tw/lifestyle/news/82347"
+    }
+   ]
+  },
+  {
+   "name": "Gap",
+   "zh": [
+    "蓋璞",
+    "GAP"
+   ],
+   "origin": "美國",
+   "founded": "1969",
+   "group": "Gap Inc.",
+   "about": "舊金山起家的美式休閒品牌，以 Logo 帽 T、卡其褲和丹寧聞名，近年由 Zac Posen 擔任創意總監。",
+   "known": "Logo 帽 T、卡其褲、丹寧",
+   "taiwan": "2014 年進入台灣，2026 年約 16 家店，包含南港 LaLaport、華泰名品城、台中港三井等。",
+   "sources": [
+    {
+     "title": "工商時報：Gap 台灣展店（2026）",
+     "url": "https://wantrich.chinatimes.com/news/20260422900817-420501"
+    },
+    {
+     "title": "數位時代：Gap 進軍台灣 10 週年",
+     "url": "https://www.bnext.com.tw/article/80514/gap-plan-3-years-open-10-shops"
+    }
+   ]
+  },
+  {
+   "name": "Abercrombie & Fitch",
+   "zh": [
+    "A&F",
+    "AF"
+   ],
+   "origin": "美國",
+   "founded": "1892",
+   "group": "Abercrombie & Fitch Co.",
+   "about": "歷史悠久的美式品牌，近年轉向更成熟、乾淨的美式休閒。",
+   "known": "丹寧、羽絨外套、基本款上衣",
+   "taiwan": "南港 LaLaport 2F、台中港三井 Outlet。",
+   "sources": [
+    {
+     "title": "UPtoGo：Hollister 與 A&F 進駐南港 LaLaport",
+     "url": "https://uptogo.com.tw/?p=1758241"
+    },
+    {
+     "title": "KingAutos：台中港三井二期品牌",
+     "url": "https://www.kingautos.net/340763"
+    }
+   ]
+  },
+  {
+   "name": "Hollister",
+   "zh": [
+    "HCO"
+   ],
+   "origin": "美國",
+   "founded": "2000",
+   "group": "Abercrombie & Fitch Co.",
+   "about": "A&F 集團旗下的加州衝浪風休閒品牌，主要客群是學生與年輕族群。",
+   "known": "帽 T、短褲、加州風上衣",
+   "taiwan": "南港 LaLaport 2F（台北首間正價店）、台中港三井 Outlet。",
+   "sources": [
+    {
+     "title": "UPtoGo：Hollister 與 A&F 進駐南港 LaLaport",
+     "url": "https://uptogo.com.tw/?p=1758241"
+    }
+   ]
+  },
+  {
+   "name": "Timberland",
+   "zh": [
+    "踢不爛",
+    "添柏嵐"
+   ],
+   "origin": "美國",
+   "founded": "1973",
+   "group": "VF Corporation",
+   "about": "新英格蘭的戶外鞋履與服飾品牌，黃靴是代表作。",
+   "known": "6 吋黃靴、工裝外套",
+   "taiwan": "在台約 30 年，信義區有概念店，也在各大 Outlet 設櫃。",
+   "sources": [
+    {
+     "title": "Bella：Timberland 信義概念店",
+     "url": "https://www.bella.tw/articles/news/60127/timberland-taiwan-xinyi-concept-store-collaboration"
+    }
+   ]
+  },
+  {
+   "name": "Lee",
+   "zh": [
+    "力",
+    "Lee 牛仔"
+   ],
+   "origin": "美國",
+   "founded": "1889",
+   "group": "Kontoor Brands",
+   "about": "百年美國丹寧品牌，經典工作褲與牛仔外套影響了很多後來的牛仔設計。",
+   "known": "101 牛仔褲、Storm Rider 牛仔外套",
+   "taiwan": "全台門市與 Outlet；新竹巨城有 Lee Kids。",
+   "sources": [
+    {
+     "title": "UPtoGo：Lee 門市與 Outlet 整理",
+     "url": "https://uptogo.com.tw/?p=1572675"
+    }
+   ]
+  },
+  {
+   "name": "Columbia",
+   "zh": [
+    "哥倫比亞"
+   ],
+   "origin": "美國",
+   "founded": "1938",
+   "group": "Columbia Sportswear",
+   "about": "美國奧勒岡州的戶外品牌，以平價、實用的防水保暖機能衣聞名。",
+   "known": "防水外套、刷毛、Omni-Heat 保暖衣",
+   "taiwan": "全台戶外用品店與 Outlet 常見。",
+   "sources": []
+  },
+  {
+   "name": "Champion",
+   "zh": [
+    "冠軍"
+   ],
+   "origin": "美國",
+   "founded": "1919",
+   "group": "",
+   "about": "美國運動服品牌，發明了 Reverse Weave 防縮的大學 T 剪裁。",
+   "known": "Reverse Weave 大學 T、帽 T",
+   "taiwan": "百貨、Outlet 與電商常見。",
+   "sources": []
+  },
+  {
+   "name": "Dickies",
+   "zh": [],
+   "origin": "美國",
+   "founded": "1922",
+   "group": "",
+   "about": "德州起家的工作服品牌，874 工作褲是滑板與街頭圈的經典。",
+   "known": "874 工作褲、工裝襯衫",
+   "taiwan": "潮流店與電商常見。",
+   "sources": []
+  },
+  {
+   "name": "Skechers",
+   "zh": [
+    "斯凱奇"
+   ],
+   "origin": "美國",
+   "founded": "1992",
+   "group": "",
+   "about": "主打舒適、好穿脫的休閒運動鞋品牌。",
+   "known": "健走鞋、Slip-ins 免手穿鞋",
+   "taiwan": "林口三井 Outlet 等。",
+   "sources": [
+    {
+     "title": "FunTime：林口三井 Outlet 必逛品牌",
+     "url": "https://www.funtime.com.tw/blog/funtime/outlet-in-taiwan"
+    }
+   ]
+  },
+  {
+   "name": "Michael Kors",
+   "zh": [
+    "MK"
+   ],
+   "origin": "美國",
+   "founded": "1981",
+   "group": "Capri Holdings",
+   "about": "美國輕奢品牌，包款和手錶最為人熟知。",
+   "known": "托特包、手錶",
+   "taiwan": "林口三井、台中港三井 Outlet。",
+   "sources": [
+    {
+     "title": "FunTime：林口三井 Outlet 輕奢品牌",
+     "url": "https://www.funtime.com.tw/blog/funtime/outlet-in-taiwan"
+    },
+    {
+     "title": "KingAutos：台中港三井品牌",
+     "url": "https://www.kingautos.net/340763"
+    }
+   ]
+  },
+  {
+   "name": "Kate Spade",
+   "zh": [
+    "凱特絲蓓"
+   ],
+   "origin": "美國",
+   "founded": "1993",
+   "group": "Tapestry",
+   "about": "紐約的輕奢品牌，以色彩明亮、帶點俏皮的包款聞名。",
+   "known": "包款、配件",
+   "taiwan": "林口三井 Outlet。",
+   "sources": [
+    {
+     "title": "FunTime：林口三井 Outlet 輕奢品牌",
+     "url": "https://www.funtime.com.tw/blog/funtime/outlet-in-taiwan"
+    }
+   ]
+  },
+  {
+   "name": "Marc Jacobs",
+   "zh": [
+    "馬克雅各"
+   ],
+   "origin": "美國",
+   "founded": "1984",
+   "group": "",
+   "about": "紐約設計師品牌，副線包款 The Tote Bag 很受歡迎。",
+   "known": "The Tote Bag、相機包",
+   "taiwan": "林口三井 Outlet。",
+   "sources": [
+    {
+     "title": "FunTime：林口三井 Outlet 輕奢品牌",
+     "url": "https://www.funtime.com.tw/blog/funtime/outlet-in-taiwan"
+    }
+   ]
+  },
+  {
+   "name": "Hang Ten",
+   "zh": [
+    "小腳丫"
+   ],
+   "origin": "美國",
+   "founded": "1960",
+   "group": "",
+   "about": "加州衝浪品牌，以兩個小腳丫的標誌聞名，在台灣以平價休閒服為主。",
+   "known": "大學 T、POLO 衫、休閒褲",
+   "taiwan": "全台門市與電商旗艦館。",
+   "sources": [
+    {
+     "title": "Yahoo 購物中心：Hang Ten 旗艦館",
+     "url": "https://tw.buy.yahoo.com/?catitemid=131235"
+    }
+   ]
+  },
+  {
+   "name": "ZARA",
+   "zh": [
+    "颯拉"
+   ],
+   "origin": "西班牙",
+   "founded": "1975",
+   "group": "Inditex",
+   "about": "快時尚的代表，從設計到上架的速度非常快，男女裝都跟著伸展台趨勢走。",
+   "known": "西裝外套、當季流行款",
+   "taiwan": "台北、台中、高雄等地有門市。",
+   "sources": [
+    {
+     "title": "ZARA 台灣門市查詢",
+     "url": "https://www.zara.com/tw/zt/z-stores-st1404.html"
+    }
+   ]
+  },
+  {
+   "name": "H&M",
+   "zh": [
+    "HM"
+   ],
+   "origin": "瑞典",
+   "founded": "1947",
+   "group": "H&M Group",
+   "about": "瑞典快時尚品牌，以平價基本款和設計師聯名系列聞名。",
+   "known": "平價基本款、設計師聯名",
+   "taiwan": "全台門市與官方網路商店。",
+   "sources": [
+    {
+     "title": "Bella：H&M 網路商店進駐台灣",
+     "url": "https://www.bella.tw/articles/News/11496"
+    }
+   ]
+  },
+  {
+   "name": "Massimo Dutti",
+   "zh": [],
+   "origin": "西班牙",
+   "founded": "1985",
+   "group": "Inditex",
+   "about": "Inditex 集團裡較成熟、偏質感的品牌，風格是簡潔的都會正式休閒。",
+   "known": "羊毛大衣、襯衫、皮件",
+   "taiwan": "台北 101、台中老虎城、台南夢時代。",
+   "sources": [
+    {
+     "title": "Massimo Dutti 台灣門市查詢",
+     "url": "https://www.massimodutti.com/tw/store-locator"
+    }
+   ]
+  },
+  {
+   "name": "Lacoste",
+   "zh": [
+    "鱷魚牌",
+    "法國鱷魚"
+   ],
+   "origin": "法國",
+   "founded": "1933",
+   "group": "",
+   "about": "網球選手 René Lacoste 創立，鱷魚 POLO 衫是品牌代表。",
+   "known": "L.12.12 POLO 衫、網球風服飾",
+   "taiwan": "百貨、Outlet 與電商。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  },
+  {
+   "name": "le coq sportif",
+   "zh": [
+    "公雞牌",
+    "樂卡克"
+   ],
+   "origin": "法國",
+   "founded": "1882",
+   "group": "",
+   "about": "法國老牌運動品牌，公雞標誌，風格是法式復古運動。",
+   "known": "復古網球鞋、運動外套",
+   "taiwan": "百貨與電商。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  },
+  {
+   "name": "Mammut",
+   "zh": [
+    "長毛象"
+   ],
+   "origin": "瑞士",
+   "founded": "1862",
+   "group": "",
+   "about": "從登山繩起家的瑞士戶外品牌，以專業登山裝備和機能外套聞名。",
+   "known": "Gore-Tex 外套、登山背包",
+   "taiwan": "戶外用品店與電商。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  },
+  {
+   "name": "Marithé + François Girbaud",
+   "zh": [
+    "MARITHÉ",
+    "麻哩爹",
+    "M+FG",
+    "Marithe Francois Girbaud"
+   ],
+   "origin": "法國",
+   "founded": "1972",
+   "group": "",
+   "about": "以牛仔與石洗工藝起家的法國品牌，近年透過韓國市場重新爆紅，風格是法式學院感休閒。",
+   "known": "Logo T 恤、衛衣、丹寧",
+   "taiwan": "台北信義威秀旗艦店（2024 年底），之後在板橋大遠百、新竹巨城、高雄夢時代等開店。",
+   "sources": [
+    {
+     "title": "Marie Claire：MARITHÉ 台北旗艦店開幕",
+     "url": "https://www.marieclaire.com.tw/fashion/news/83512"
+    },
+    {
+     "title": "LINE TODAY：MARITHÉ 新據點",
+     "url": "https://today.line.me/tw/v3/article/PGNqg0o"
+    }
+   ]
+  },
+  {
+   "name": "Hugo Boss",
+   "zh": [
+    "BOSS",
+    "雨果博斯"
+   ],
+   "origin": "德國",
+   "founded": "1924",
+   "group": "HUGO BOSS AG",
+   "about": "德國的男裝與西裝品牌，以俐落的商務正裝聞名。",
+   "known": "西裝、商務襯衫",
+   "taiwan": "百貨與台中港三井 Outlet。",
+   "sources": [
+    {
+     "title": "KingAutos：台中港三井品牌",
+     "url": "https://www.kingautos.net/340763"
+    }
+   ]
+  },
+  {
+   "name": "Charles & Keith",
+   "zh": [
+    "小 CK",
+    "CK 鞋包"
+   ],
+   "origin": "新加坡",
+   "founded": "1996",
+   "group": "",
+   "about": "新加坡的平價鞋包品牌，設計跟得很快、價格親民。",
+   "known": "女鞋、包款",
+   "taiwan": "百貨與華泰名品城。",
+   "sources": [
+    {
+     "title": "Bella：華泰名品城新區品牌",
+     "url": "https://www.bella.tw/articles/news/19607"
+    }
+   ]
+  },
+  {
+   "name": "MLB",
+   "zh": [
+    "MLB Korea",
+    "MLB 韓國"
+   ],
+   "origin": "韓國",
+   "founded": "1997",
+   "group": "F&F",
+   "about": "韓國 F&F 取得美國職棒授權做的潮流服飾，大 Logo 棒球帽最有名。",
+   "known": "棒球帽、大 Logo 衛衣、老爹鞋",
+   "taiwan": "百貨門市與電商。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  },
+  {
+   "name": "Discovery Expedition",
+   "zh": [
+    "DX",
+    "Discovery"
+   ],
+   "origin": "韓國",
+   "founded": "2012",
+   "group": "F&F",
+   "about": "韓國 F&F 取得 Discovery 授權的機能生活品牌，介於戶外與日常之間。",
+   "known": "輕量防風外套、羽絨、機能背包",
+   "taiwan": "台中漢神洲際購物廣場等專賣店。",
+   "sources": [
+    {
+     "title": "聯合新聞網：韓牌夏季動態",
+     "url": "https://udn.com/news/story/7270/9497752"
+    }
+   ]
+  },
+  {
+   "name": "Mark Gonzales",
+   "zh": [
+    "馬克岡薩雷斯",
+    "天使"
+   ],
+   "origin": "韓國",
+   "founded": "",
+   "group": "韓國授權品牌",
+   "about": "以滑板傳奇 Mark Gonzales 的塗鴉天使為主視覺的韓國街頭品牌。",
+   "known": "天使塗鴉 T 恤、帽款",
+   "taiwan": "百貨期間店與電商。",
+   "sources": [
+    {
+     "title": "聯合新聞網：韓牌夏季動態",
+     "url": "https://udn.com/news/story/7270/9497752"
+    }
+   ]
+  },
+  {
+   "name": "NET",
+   "zh": [
+    "NET 服飾",
+    "台灣國民品牌"
+   ],
+   "origin": "台灣",
+   "founded": "1991",
+   "group": "",
+   "about": "台灣本土的平價服飾龍頭，男裝、女裝、童裝和配件品項非常多，常被稱為台灣的國民品牌。",
+   "known": "平價襯衫、基本款、童裝",
+   "taiwan": "全台超過百家門市；副牌 NU V 自 2026 年 5 月起併入 NET 通路。",
+   "sources": [
+    {
+     "title": "NOWNEWS：NET 品牌介紹",
+     "url": "https://www.nownews.com/news/6800050"
+    },
+    {
+     "title": "數位時代：NET 的故事",
+     "url": "https://www.bnext.com.tw/article/85343/net"
+    }
+   ]
+  },
+  {
+   "name": "lativ",
+   "zh": [
+    "米格國際"
+   ],
+   "origin": "台灣",
+   "founded": "2007",
+   "group": "",
+   "about": "台灣網路起家的平價基本款品牌，主打台灣製造和穩定品質，沒有實體店面。",
+   "known": "素 T、POLO 衫、童裝",
+   "taiwan": "只在官網與網路販售。",
+   "sources": [
+    {
+     "title": "NOWNEWS：lativ 與 NET 營收",
+     "url": "https://www.nownews.com/news/6793335"
+    }
+   ]
+  },
+  {
+   "name": "GIORDANO",
+   "zh": [
+    "佐丹奴"
+   ],
+   "origin": "香港",
+   "founded": "1981",
+   "group": "",
+   "about": "香港的平價休閒品牌，以素色 T 恤和 POLO 衫等基本款為主。",
+   "known": "POLO 衫、素 T、休閒褲",
+   "taiwan": "全台門市與電商旗艦店。",
+   "sources": [
+    {
+     "title": "momo 購物網：GIORDANO 商品",
+     "url": "https://www.momoshop.com.tw/categories/2101300767"
+    }
+   ]
+  },
+  {
+   "name": "G2000",
+   "zh": [
+    "G2000 男裝"
+   ],
+   "origin": "香港",
+   "founded": "1980",
+   "group": "",
+   "about": "香港的上班族服飾品牌，提供平價的西裝、襯衫和商務休閒。",
+   "known": "平價西裝、襯衫",
+   "taiwan": "百貨與電商。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  },
+  {
+   "name": "iROO",
+   "zh": [],
+   "origin": "台灣",
+   "founded": "",
+   "group": "",
+   "about": "台灣的女裝品牌，風格是優雅、帶點設計感的上班與約會服。",
+   "known": "女裝洋裝、針織上衣",
+   "taiwan": "百貨專櫃與電商。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  },
+  {
+   "name": "plain-me",
+   "zh": [
+    "plain me"
+   ],
+   "origin": "台灣",
+   "founded": "",
+   "group": "",
+   "about": "台灣的年輕休閒品牌，做簡單好搭的日常基本款。",
+   "known": "基本款上衣、寬褲",
+   "taiwan": "門市與電商。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  },
+  {
+   "name": "OB嚴選",
+   "zh": [
+    "OB 嚴選",
+    "OB"
+   ],
+   "origin": "台灣",
+   "founded": "",
+   "group": "",
+   "about": "台灣網路起家的女裝品牌，主打日系溫柔感的平價穿搭。",
+   "known": "女裝針織、長裙",
+   "taiwan": "網路與實體門市。",
+   "sources": [
+    {
+     "title": "momo 購物網：服飾品牌館",
+     "url": "https://www.momoshop.com.tw/categories/2101300812"
+    }
+   ]
+  }
+ ]
+}
