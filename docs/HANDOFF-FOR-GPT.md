@@ -188,7 +188,7 @@ vision.js 新增背心、無袖內搭、長袖內搭、開襟衫、西裝褲、�
 - `assets/fit/vision.js`、`assets/fit/analysis-worker.js`：手機（或記憶體 ≤4 GB）只用 WASM、不用 WebGPU；分割模型用完先釋放再載入 CLIP。新增 `PRICE_TIERS`、`withinBudget()`，`recommendBrands()` 支援 `kind`（hype / fast / outdoor / select / designer…）與 `budget`。
 - `assets/fit/styling.js`：`directionBrands()` 支援 `budget`。
 - `closet/index.html`、`closet/closet.js`、`closet/closet.css`：拍吊牌按鈕與結果面板、品牌類型與預算篩選、推薦卡片顯示價格帶、照片先縮到 1280 px 再處理、3D 檢視器延遲建立（手機上 hero 模型離開畫面就釋放）、AI 辨識時暫停 3D 繪製。
-- `assets/motion/motion.js`、`assets/motion/motion.css`：動態更快更輕（0.55–0.85 秒）、已在畫面上的內容不再重新淡入（修掉拖風格滑桿時卡片閃爍）、跳到錨點時上方內容立即顯示、換頁轉場縮短、Chrome 預先載入站內連結、手機上 `rotate-show` 縮短捲動距離。
+- `assets/motion/motion.js`、`assets/motion/motion.css`：淡入與換頁動畫時間維持原樣；已在畫面上的內容不再重新淡入（修掉拖風格滑桿時卡片閃爍）、跳到錨點時上方內容立即顯示、Chrome 預先載入站內連結、手機上 `rotate-show` 縮短捲動距離。
 - `data/brands.json`（279 個品牌，含 `price` 1–5）、`data/brand-prices.json`、`data/brand-profiles.json`（新增 105 個品牌簡介）。
 - `index.html`：`libraryBooks` 新增 105 個品牌；新書架「潮牌」「快時尚」「設計師品牌」（原「戶外與機能」改名「機能與戶外」）；既有品牌加上新分類；書封下方顯示價格帶；書庫「預算」篩選；靜態品牌簡介在沒有台灣通路資料時不再顯示 undefined。
 

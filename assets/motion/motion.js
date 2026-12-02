@@ -49,7 +49,7 @@
           if (first && r.top < innerHeight * 0.9) { if (r.bottom < 0) return; }
           // stagger siblings that appear together
           n = el.parentElement === lastParent ? n + 1 : 0; lastParent = el.parentElement;
-          el.style.setProperty('--m-delay', Math.min(n, 4) * 0.05 + 's');
+          el.style.setProperty('--m-delay', Math.min(n, 6) * 0.07 + 's');
           el.classList.add(g.cls);
           pending.push(el);
         });
