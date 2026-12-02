@@ -40,16 +40,49 @@
 <section class="block" id="upload">
  <p class="mini">01 / READ THE GARMENT</p>
  <h2 data-split>上傳衣服或整身穿搭</h2>
- <p class="lead">單件衣服平拍、掛起來拍都可以；整身照（鏡子自拍、街拍）會自動拆成上身、下身、鞋子與包包，一件一件分析。照片只會在你的瀏覽器裡處理，不會上傳到任何伺服器。</p>
- <button type="button" class="btn primary" id="open-camera">拍照分析</button>
+ <p class="lead">單件衣服平拍、掛起來拍都可以；整身照（鏡子自拍、街拍）會自動拆成上身、下身、鞋子與包包，一件一件分析。也可以直接拍衣服的吊牌或洗標，讀出品牌、尺寸與材質，並判斷這個尺寸適不適合你。照片只會在你的瀏覽器裡處理，不會上傳到任何伺服器。</p>
+ <div class="capture-row">
+  <button type="button" class="btn primary" id="open-camera">拍照分析衣服</button>
+  <button type="button" class="btn" id="open-tag">拍吊牌／洗標，讀尺寸</button>
+  <label class="btn ghost">選吊牌照片<input type="file" accept="image/*" id="tag-file" hidden></label>
+ </div>
  <input type="file" accept="image/*" capture="environment" id="native-camera" hidden>
  <p id="camera-status" role="status"></p>
  <dialog id="camera-dialog" aria-labelledby="camera-title">
   <h3 id="camera-title">拍攝衣服或整身穿搭</h3>
+  <p class="hint" id="camera-tip"></p>
   <video id="camera-video" autoplay muted playsinline></video>
   <div><button class="btn primary" id="take-photo" disabled>拍下並分析</button> <button class="btn" id="cancel-camera">取消</button></div>
  </dialog>
- <style>#camera-dialog{width:min(92vw,35rem);box-sizing:border-box;border:1px solid #cfc9bc;border-radius:16px;padding:1rem;background:#faf9f5}#camera-dialog::backdrop{background:#171712aa}#camera-video{display:block;width:100%;max-height:62vh;background:#222;margin:1rem 0}#camera-status:empty{display:none}#open-camera{margin-bottom:1rem}</style>
+ <style>#camera-dialog{width:min(92vw,35rem);box-sizing:border-box;border:1px solid #cfc9bc;border-radius:16px;padding:1rem;background:#faf9f5}#camera-dialog::backdrop{background:#171712aa}#camera-video{display:block;width:100%;max-height:62vh;background:#222;margin:1rem 0}#camera-status:empty{display:none}</style>
+ <section class="tag-panel" id="tag-panel" hidden aria-labelledby="tag-title">
+  <div class="tag-head">
+   <div><p class="mini">HANG TAG / 吊牌辨識</p><h3 id="tag-title">吊牌上寫了什麼</h3></div>
+   <button type="button" class="link" id="tag-close">收起</button>
+  </div>
+  <div class="tag-grid">
+   <figure class="tag-ph"><img id="tag-img" alt="吊牌照片"><button type="button" class="btn" id="tag-rotate" title="文字是歪的或直的，就轉 90° 再讀一次">↻ 轉 90° 再讀</button></figure>
+   <div class="tag-body">
+    <p class="ai-status" id="tag-status" role="status"></p>
+    <div class="progress" id="tag-progress" hidden><i></i></div>
+    <form id="tag-form" class="tag-form" hidden>
+     <div class="form-row">
+      <label>品牌<input name="brand" list="brand-list" placeholder="沒讀到可自己填"></label>
+      <label>尺寸<input name="size" placeholder="M／W30／170/92A" maxlength="16"></label>
+      <label>貨號<input name="code" placeholder="選填" maxlength="24"></label>
+     </div>
+     <p class="tag-facts" id="tag-facts"></p>
+     <div class="tag-judge" id="tag-judge"></div>
+     <div class="tag-links" id="tag-links"></div>
+     <div class="tag-apply">
+      <label class="select">套用到<select id="tag-target"></select></label>
+      <button type="submit" class="btn solid">套用尺寸與品牌</button>
+     </div>
+     <details class="tag-raw"><summary>辨識到的原始文字</summary><pre id="tag-raw"></pre></details>
+    </form>
+   </div>
+  </div>
+ </section>
  <div class="upload-grid">
   <label class="drop" id="drop">
    <input type="file" id="file" accept="image/*" hidden>
@@ -81,8 +114,10 @@
   </div>
  </div>
  <div id="reco-wrap" hidden>
-  <div class="reco-head">
+  <div class="reco-head reco-filters">
    <div><p class="mini">FROM THE LIBRARY</p><h3 class="reco-title">氣質相近的品牌</h3></div>
+   <label class="select">品牌類型<select id="brand-kind"><option value="">全部類型</option><option value="hype">潮牌</option><option value="fast">快時尚</option><option value="outdoor">機能與戶外</option><option value="select">選品店</option><option value="designer">設計師品牌</option><option value="luxury">精品</option><option value="essential">日常基本款</option></select></label>
+   <label class="select">預算<select id="budget"><option value="">不限價格</option><option value="1">平價（NT$1,000 內）</option><option value="2">NT$3,000 以內</option><option value="3">NT$8,000 以內</option><option value="4">NT$20,000 以內</option><option value="5">只看精品</option></select></label>
    <label class="select">地區偏好<select id="region"><option value="">不限地區</option><option value="japanese">日本</option><option value="korean">韓國</option><option value="asian">台灣與亞洲其他</option><option value="european">歐洲</option><option value="american">美洲</option></select></label>
   </div>
   <div class="reco" id="reco"></div>
@@ -217,7 +252,7 @@
  <div class="private-inspiration-grid"></div>
 </section>
 </main>
-<footer>背心、內搭、針織衫、開襟衫與各種褲裝會保留細分類；3D 使用相近的通用版型，袖型、織紋與垂墜並非該單品的精確重建。亞麻等材質請以洗標確認，照片辨識僅供參考。3D 人台依你的身高與量身數字生成，衣服依尺寸表計算，是示意不是布料模擬；實際版型、彈性與剪裁仍以試穿為準。AI 辨識使用 SegFormer 服裝分割（mattmdjaga/segformer_b2_clothes）與 OpenAI CLIP，透過 transformers.js 在瀏覽器執行。 · <a href="../">回到 LABEL ATLAS</a></footer>
+<footer>背心、內搭、針織衫、開襟衫與各種褲裝會保留細分類；3D 使用相近的通用版型，袖型、織紋與垂墜並非該單品的精確重建。亞麻等材質請以洗標確認，照片辨識僅供參考。3D 人台依你的身高與量身數字生成，衣服依尺寸表計算，是示意不是布料模擬；實際版型、彈性與剪裁仍以試穿為準。吊牌文字辨識使用 Tesseract（tesseract.js）。AI 辨識使用 SegFormer 服裝分割（mattmdjaga/segformer_b2_clothes）與 OpenAI CLIP，透過 transformers.js 在瀏覽器執行。 · <a href="../">回到 LABEL ATLAS</a></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/collect/collect.js"></script>
 <script type="module" src="closet.js"></script>

@@ -827,7 +827,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .ai-video video{display:block;width:100%;max-height:360px;object-fit:cover}
 .tm-video{margin:72px 0 32px;z-index:7;box-shadow:0 0 0 1px #d8d3c7}
 .ai-video figcaption{position:absolute;right:12px;bottom:10px;font:11px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#f4efe4cc;background:#0008;padding:3px 8px;border-radius:99px}
-</style><link rel="stylesheet" href="./assets/looks/lookbook.css"></head><body><header><a class="logo" href="./">LABEL ATLAS<span>®</span></a><nav><button id="home">探索品牌</button><button id="saved">我的收藏 <span id="count">0</span></button><a class="nav-history" href="#fashion-history">服裝歷史</a><a href="#time-machine" class="nav-time-machine">時尚時光機</a><button id="library-header-link" data-enter-library>品牌圖書館</button><a href="designers/" class="nav-designers">設計師</a><a href="care/" class="nav-care">洗滌保養</a><a href="closet/" class="nav-closet">我的衣櫃</a></nav><button id="account-button" class="account-trigger">登入 / 個人收藏</button><label class="language-control">◎ <select id="language" aria-label="Language / 語言"><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option></select></label></header><div id="language-note" class="language-note" role="status" aria-live="polite"></div><section id="account-panel" class="account-panel" hidden aria-label="個人帳號"><button id="account-close" class="account-close" aria-label="關閉帳號面板">×</button><span class="mini">YOUR PRIVATE READING ROOM</span><h2 id="account-name">你的個人閱讀室</h2><p id="account-description"></p><a id="account-signin" class="account-primary" href="/signin-with-chatgpt?return_to=%2F" target="_top">使用 ChatGPT 登入 ↗</a><button id="account-import" class="account-secondary" hidden>匯入此瀏覽器的訪客紀錄</button><button id="account-retry" class="account-secondary" hidden>重試同步</button><p id="account-sync-status" role="status" aria-live="polite"></p><a id="account-signout" href="/signout-with-chatgpt?return_to=%2F" target="_top" hidden>登出帳號 ↗</a></section>
+</style><link rel="stylesheet" href="./assets/looks/lookbook.css"><style id="price-band">.volume-price{margin:2px 0 0;font-size:12px;color:#6c6a5f;letter-spacing:.02em}.volume-price b{color:#9a7b3c;margin-right:6px;font-weight:600;letter-spacing:.08em}.library-budget{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#6c6a5f;margin:10px 0 0}.library-budget select{border:1px solid #d8d3c7;border-radius:99px;padding:6px 12px;background:#fff;color:#22261f;font:inherit}</style>
+</head><body><header><a class="logo" href="./">LABEL ATLAS<span>®</span></a><nav><button id="home">探索品牌</button><button id="saved">我的收藏 <span id="count">0</span></button><a class="nav-history" href="#fashion-history">服裝歷史</a><a href="#time-machine" class="nav-time-machine">時尚時光機</a><button id="library-header-link" data-enter-library>品牌圖書館</button><a href="designers/" class="nav-designers">設計師</a><a href="care/" class="nav-care">洗滌保養</a><a href="closet/" class="nav-closet">我的衣櫃</a></nav><button id="account-button" class="account-trigger">登入 / 個人收藏</button><label class="language-control">◎ <select id="language" aria-label="Language / 語言"><option value="zh-Hant">繁體中文</option><option value="en">English</option><option value="ja">日本語</option></select></label></header><div id="language-note" class="language-note" role="status" aria-live="polite"></div><section id="account-panel" class="account-panel" hidden aria-label="個人帳號"><button id="account-close" class="account-close" aria-label="關閉帳號面板">×</button><span class="mini">YOUR PRIVATE READING ROOM</span><h2 id="account-name">你的個人閱讀室</h2><p id="account-description"></p><a id="account-signin" class="account-primary" href="/signin-with-chatgpt?return_to=%2F" target="_top">使用 ChatGPT 登入 ↗</a><button id="account-import" class="account-secondary" hidden>匯入此瀏覽器的訪客紀錄</button><button id="account-retry" class="account-secondary" hidden>重試同步</button><p id="account-sync-status" role="status" aria-live="polite"></p><a id="account-signout" href="/signout-with-chatgpt?return_to=%2F" target="_top" hidden>登出帳號 ↗</a></section>
 <div class="atlas-shell">
 <main><section id="landing"><div class="hero"><div><div class="mini eyebrow">AN INDEPENDENT FASHION INDEX / VOL. 01</div><h1>Beyond<br> the <em>Label.</em></h1><h2 class="hero-chinese">每個品牌，都有一個故事。</h2><p class="intro">從主理人的第一個想法，到你衣櫃裡的那一件。<br>搜尋品牌，讀懂它的來歷、動態與購買去處。</p><form class="search" id="form"><input id="query" aria-label="品牌或設計師名稱" placeholder="輸入品牌或設計師，翻開研究書" maxlength="80" required minlength="2"><button>翻開研究書</button></form><button class="hero-library-entry" data-enter-library>走進品牌圖書館</button><div class="recent-searches"><div class="recent-label"><span class="mini">RECENT SEARCHES / 最近查詢</span><button id="clear-recent" type="button">清除紀錄</button></div><div id="recent-list"></div><p class="local-note">查詢紀錄與品牌筆記儲存在目前瀏覽器。</p></div></div><div class="art" role="img" aria-label="抽象服裝剪裁插畫"><svg viewBox="0 0 480 420" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="420" fill="#d9d9cb"/><path d="M0 350 480 20M0 420 480 90M100 420 480 160" stroke="#c8c9bb"/><circle cx="370" cy="100" r="100" fill="#cbd64e"/><path d="M160 95 210 75Q240 105 270 75L320 95 380 210 320 242 302 200 313 365 167 365 178 200 160 242 100 210Z" fill="#343e33"/><path d="M210 75Q240 120 270 75L257 155 240 172 223 155Z" fill="#bfc2ac"/><path d="M240 172V365M180 250 220 258V292H178M260 258 301 250 303 292H260" fill="none" stroke="#879079" stroke-width="2"/><path d="M240 180 240 355" stroke="#d6ee3c" stroke-dasharray="2 18" stroke-width="4"/></svg><span class="mini number">STUDY NO. 001 / FORM & IDENTITY</span><div class="artlabel mini">BEYOND THE LABEL ↗</div></div></div><section id="brand-library" class="brand-library" aria-labelledby="library-title">
   <div class="library-mast"><span>LABEL ATLAS / THE READING ROOM</span><span class="library-motto">READ A LABEL. FIND A WORLD.</span></div>
@@ -853,7 +854,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="library-view-switch portal-view"><button id="shelf-view" aria-pressed="true">書架瀏覽</button><button id="map-view" aria-pressed="false">空間導覽</button></div>
 
   <div id="library-map" class="library-map" hidden aria-label="品牌圖書館分類地圖"><div class="library-floor-label">THE LIBRARY<br><em>Choose your aisle.</em></div><div id="library-map-zones"></div><p>依編輯分類探索；同一品牌可以出現在不同書區。</p></div>
-  <div id="library-regions" class="library-regions" role="group" aria-label="品牌地區分類"></div><div class="library-controls"><div id="library-categories" class="library-categories" role="group" aria-label="品牌書架分類"></div><form id="library-search-form" class="library-find"><label for="library-filter">搜尋品牌研究書</label><div class="library-search-row"><input id="library-filter" type="search" maxlength="80" minlength="2" required placeholder="輸入任何品牌，按 Enter 搜尋" autocomplete="off"><button>翻開並搜尋</button></div><p class="library-search-hint">輸入名稱後按 Enter，或直接點選下方書封，即開始品牌搜尋。</p></form></div>
+  <div id="library-regions" class="library-regions" role="group" aria-label="品牌地區分類"></div><div class="library-controls"><div id="library-categories" class="library-categories" role="group" aria-label="品牌書架分類"></div><label class="library-budget">預算<select id="library-budget"><option value="">不限價格</option><option value="1">平價（一件 NT$1,000 內）</option><option value="2">NT$3,000 以內</option><option value="3">NT$8,000 以內</option><option value="4">NT$20,000 以內</option><option value="5">只看精品</option></select></label><form id="library-search-form" class="library-find"><label for="library-filter">搜尋品牌研究書</label><div class="library-search-row"><input id="library-filter" type="search" maxlength="80" minlength="2" required placeholder="輸入任何品牌，按 Enter 搜尋" autocomplete="off"><button>翻開並搜尋</button></div><p class="library-search-hint">輸入名稱後按 Enter，或直接點選下方書封，即開始品牌搜尋。</p></form></div>
   <div class="library-shelf-label"><p id="library-count" role="status" aria-live="polite"></p><span>拿起書本 · 點開探索</span></div>
   <div id="library-shelves" class="library-shelves"></div><button id="library-load-more" class="library-load-more">展開更多品牌</button>
   <div id="library-empty" class="library-empty" hidden><p>按下書封，即時搜尋這個品牌的故事。</p><button id="library-open-query">為這個名字打開一本研究書</button></div>
@@ -1031,7 +1032,8 @@ const DESIGNER_ALIAS={'gabrielle chanel':'coco-chanel','comme des garcons':'rei-
 async function findDesigner(name){const norm=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s*[（(][^）)]*[）)]/g,'').trim();const q=norm(name),books=await loadDesignerBooks();return books.find(b=>b.id===DESIGNER_ALIAS[q])||books.find(b=>norm(b.name)===q||norm(b.zh)===q)||null}
 async function findDesignerByBrand(q){const norm=s=>String(s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9぀-鿿]/g,'');const k=norm(q),books=await loadDesignerBooks();return books.find(b=>String(b.brand).split('/').some(x=>norm(x)===k))||books.find(b=>norm(b.name)===k||norm(b.zh)===k)||null}
 let brandProfilesPromise=null;function loadBrandProfiles(){return brandProfilesPromise||=fetch('data/brand-profiles.json').then(r=>r.ok?r.json():{brands:[]}).then(j=>j.brands||[]).catch(()=>[])}
-async function profileResearch(q){const k=bookKey(q),list=await loadBrandProfiles(),b=list.find(x=>bookKey(x.name)===k||(x.zh||[]).some(z=>bookKey(z)===k));if(!b)return null;const src=b.sources||[];return{query:b.name,updated:Date.now(),searchConfigured:true,notices:['站內品牌簡介（台灣常見品牌）：門市資訊查核於 2026-12，購買前請以官方公告為準'],warnings:[],summary:{text:b.about+(b.known?' 代表單品：'+b.known+'。':''),method:'LABEL ATLAS 站內簡介 · '+b.name,source:src[0]?.url||'https://www.google.com/search?q='+encodeURIComponent(b.name),sourceTitle:src[0]?.title||'搜尋 '+b.name,citations:src},facts:{country:b.origin||'—',year:b.founded?b.founded+' 年':'—',founder:'—',story:(b.group?'所屬集團：'+b.group+'。\n\n':'')+'在台灣哪裡買：'+b.taiwan,sources:src},images:[],overview:[],market:[],shops:src.map(x=>({...x,description:'台灣通路資訊來源'})),wiki:[]}}
+const PRICE_TIERS=[null,{label:'平價',range:'一件約 NT$1,000 以下'},{label:'中價',range:'一件約 NT$1,000–3,000'},{label:'中高價',range:'一件約 NT$3,000–8,000'},{label:'高價',range:'一件約 NT$8,000–20,000'},{label:'精品',range:'一件約 NT$20,000 以上'}];let brandPrices={};fetch('data/brand-prices.json').then(r=>r.ok?r.json():{}).then(j=>{brandPrices=j;if(typeof renderLibrary==='function'&&document.querySelector('#library-shelves'))renderLibrary()}).catch(()=>{});function priceText(n){const t=PRICE_TIERS[brandPrices[n]];return t?t.label+'・'+t.range:''}
+async function profileResearch(q){const k=bookKey(q),list=await loadBrandProfiles(),b=list.find(x=>bookKey(x.name)===k||(x.zh||[]).some(z=>bookKey(z)===k));if(!b)return null;const src=b.sources||[];return{query:b.name,updated:Date.now(),searchConfigured:true,notices:[b.taiwan?'站內品牌簡介（台灣常見品牌）：門市資訊查核於 2026-12，購買前請以官方公告為準':'站內品牌簡介：品牌背景與代表單品，價格帶為一般單品的參考區間'],warnings:[],summary:{text:b.about+(b.known?' 代表單品：'+b.known+'。':''),method:'LABEL ATLAS 站內簡介 · '+b.name,source:src[0]?.url||'https://www.google.com/search?q='+encodeURIComponent(b.name),sourceTitle:src[0]?.title||'搜尋 '+b.name,citations:src},facts:{country:b.origin||'—',year:b.founded?b.founded+' 年':'—',founder:'—',story:(b.group?'所屬集團：'+b.group+'。\n\n':'')+(b.taiwan?'在台灣哪裡買：'+b.taiwan:'通路資訊：請以品牌官方網站與台灣代理商公告為準。')+(priceText(b.name)?'\n\n價格帶（參考）：'+priceText(b.name):''),sources:src},images:[],overview:[],market:[],shops:src.map(x=>({...x,description:'台灣通路資訊來源'})),wiki:[]}}
 async function staticResearch(q){const d=await findDesignerByBrand(q);if(!d){const b=await profileResearch(q);if(b)return b}if(!d)throw Error('「'+q+'」的品牌研究需要線上搜尋服務，這個靜態版本還沒有收錄。可以先到「設計師宇宙書庫」看看有沒有相關的設計師。');const p=d.profile||{},wiki='https://en.wikipedia.org/wiki/'+encodeURIComponent(String(d.wiki||d.name).replaceAll(' ','_')),src=[{title:d.sourceLabel||'英文維基百科：'+d.name,url:d.source||wiki}];const pic=m=>({url:m.src,source:m.url,title:m.title,description:m.title,author:m.artist,license:m.license});return{query:q,updated:Date.now(),searchConfigured:true,notices:['靜態版：以下內容取自站內的設計師人物誌'],warnings:[],summary:{text:String(p.story||d.note||'').split('\n\n')[0],method:'站內人物誌 · '+d.name+(d.zh?'（'+d.zh+'）':''),source:'designers/#designer/'+d.id,sourceTitle:'閱讀完整人物誌',citations:src},facts:{country:p.country||'—',year:p.timeline?.[0]?.year?p.timeline[0].year+' 年起（年表首項）':'—',founder:d.name+(d.zh?'（'+d.zh+'）':''),story:[p.context,p.influence].filter(Boolean).join('\n\n'),sources:src},images:[...(d.portrait&&!d.portraitUnavailable?[d.portrait]:[]),...(d.works||[])].filter(m=>m?.src).map(pic),overview:[],market:[],shops:[],wiki:[]}}
 async function runBrandResearch(q,refresh=false){q=String(q||'').trim();if(q.length<2||q.length>80)return null;controller?.abort();controller=new AbortController();const signal=controller.signal;$('#landing').hidden=true;$('#results').hidden=false;$('#results').innerHTML='<div class="loading"><span class="spinner"></span><h2>正在翻閱 '+esc(q)+'</h2><p>整理品牌故事、設計特色與相關影像，可能需要約一分鐘。</p><button class="outline" id="cancel">取消搜尋</button></div>';$('#cancel').onclick=home;history.replaceState(null,'','?q='+encodeURIComponent(q));try{const j=await fetchResearch(q,refresh);if(signal.aborted)return null;data=j;updateRecent(q);tab='story';render();return j}catch(e){if(e.name==='AbortError')return null;$('#results').innerHTML='<div class="loading"><h2>暫時無法完成搜尋</h2><p>'+esc(e.message)+'</p><button class="outline" id="retry">重新翻閱</button> <button class="outline" id="back">返回圖書館</button></div>';$('#retry').onclick=()=>search(q,true);$('#back').onclick=enterLibrary;return null}}
 function search(q,refresh=false){return openResearchBook(q,null,refresh)}
@@ -1165,7 +1167,10 @@ const libraryCategories=[
  {id:'street',label:'街頭與運動',en:'MOVEMENT',type:'style'},
  {id:'essential',label:'日常與工藝',en:'EVERYDAY',type:'style'},
  {id:'luxury',label:'時裝與精品',en:'FASHION HOUSES',type:'style'},
- {id:'outdoor',label:'戶外與機能',en:'UTILITY',type:'style'},
+ {id:'outdoor',label:'機能與戶外',en:'UTILITY',type:'style'},
+ {id:'hype',label:'潮牌',en:'HYPE',type:'style'},
+ {id:'fast',label:'快時尚',en:'FAST FASHION',type:'style'},
+ {id:'designer',label:'設計師品牌',en:'DESIGNERS',type:'style'},
  {id:'select',label:'選品店',en:'CURATION',type:'style'},
  {id:'taiwan',label:'台灣買得到',en:'IN TAIWAN',type:'style'}
 ];
@@ -1266,11 +1271,119 @@ const libraryBooks=[
  ['iROO','asian essential taiwan','pleat','paper',[]],
  ['plain-me','asian essential street taiwan','court','sand',['plain me']],
  ['OB嚴選','asian essential taiwan','orbit','forest',['OB 嚴選','OB']],
- ['Charles & Keith','asian essential taiwan','arc','paper',['小 CK','CK 鞋包']]
+ ['Charles & Keith','asian essential taiwan','arc','paper',['小 CK','CK 鞋包']],
+ // 2026-12 expansion: streetwear (潮牌), fast fashion, technical/outdoor, select shops and designer labels. Profiles: data/brand-profiles.json
+ ['A BATHING APE','japanese street hype','seam','forest',['BAPE','猿人頭']],
+ ['NEIGHBORHOOD','japanese street hype','arc','paper',['NBHD']],
+ ['WTAPS','japanese street hype','weave','sand',['W)TAPS']],
+ ['HUMAN MADE','japanese street hype','court','forest',['HM']],
+ ['mastermind JAPAN','japanese street hype luxury','wing','paper',['MMJ']],
+ ['WACKO MARIA','japanese street hype','orbit','sand',['瓦可瑪莉亞']],
+ ['AMBUSH','japanese street luxury hype designer','pleat','forest',[]],
+ ['Palace','european street hype','branch','paper',['Palace Skateboards','三角牌']],
+ ['Off-White','european street luxury hype designer','shelf','sand',['Off-White c/o Virgil Abloh','OW']],
+ ['KITH','american street hype select','seam','forest',['基斯']],
+ ['Noah','american street essential hype','arc','paper',[]],
+ ['Awake NY','american street hype','weave','sand',[]],
+ ['Corteiz','european street hype','court','forest',['CRTZ']],
+ ['Denim Tears','american street hype designer','wing','paper',[]],
+ ['Gallery Dept.','american street hype luxury','orbit','sand',[]],
+ ['Represent','european street hype','pleat','forest',[]],
+ ['CLOT','asian street hype','branch','paper',['陳冠希潮牌']],
+ ['MADNESS','asian street hype','shelf','sand',[]],
+ ['Brain Dead','american street avant hype','seam','forest',[]],
+ ['Pleasures','american street hype','arc','paper',[]],
+ ['Cav Empt','japanese street avant hype','weave','sand',['C.E']],
+ ['Billionaire Boys Club','american street hype','court','forest',['BBC']],
+ ['Anti Social Social Club','american street hype','wing','paper',['ASSC']],
+ ['LMC','korean street hype','orbit','sand',['Lost Management Cities']],
+ ['mahagrid','korean street hype','pleat','forest',['馬哈格利']],
+ ['NERDY','korean street','branch','paper',['諾迪']],
+ ['EMIS','korean street essential','shelf','sand',[]],
+ ['Remix','asian street hype taiwan','seam','forest',['REMIX','瑞米克斯']],
+ ['Bershka','european street fast taiwan','arc','paper',[]],
+ ['Pull&Bear','european street fast taiwan','weave','sand',['Pull and Bear']],
+ ['Stradivarius','european essential fast taiwan','court','forest',[]],
+ ['COS','european essential fast taiwan','wing','paper',[]],
+ ['Weekday','european street fast','orbit','sand',[]],
+ ['Monki','european street fast','pleat','forest',[]],
+ ['& Other Stories','european essential fast','branch','paper',['Other Stories']],
+ ['MANGO','european essential fast taiwan','shelf','sand',['芒果']],
+ ['Primark','european essential fast','seam','forest',[]],
+ ['SHEIN','asian fast','arc','paper',['希音']],
+ ['Forever 21','american street fast','weave','sand',['F21']],
+ ['Old Navy','american essential fast','court','forest',[]],
+ ['American Eagle','american essential fast','wing','paper',['AE','美國老鷹']],
+ ['SPAO','korean essential fast','orbit','sand',['斯帕奧']],
+ ['8seconds','korean essential fast','pleat','forest',['8 seconds']],
+ ['TOPTEN10','korean essential fast','branch','paper',['TOPTEN']],
+ ['Urban Revivo','asian essential fast','shelf','sand',['UR 中國']],
+ ['Bossini','asian essential fast taiwan','seam','forest',['堡獅龍']],
+ ['Salomon','european outdoor street taiwan','arc','paper',['薩洛蒙']],
+ ['and wander','japanese outdoor designer','weave','sand',['アンドワンダー']],
+ ['Goldwin','japanese outdoor','court','forest',['ゴールドウイン']],
+ ['mont-bell','japanese outdoor taiwan','wing','paper',['montbell','モンベル','夢倍樂']],
+ ['Norrøna','european outdoor','orbit','sand',['Norrona','諾羅納']],
+ ['Haglöfs','european outdoor','pleat','forest',['Haglofs']],
+ ['Fjällräven','european outdoor essential taiwan','branch','paper',['Fjallraven','小狐狸']],
+ ['Klättermusen','european outdoor','shelf','sand',['攀爬鼠']],
+ ['Houdini','european outdoor essential','seam','forest',[]],
+ ['Mountain Hardwear','american outdoor','arc','paper',['MHW']],
+ ['Marmot','american outdoor','weave','sand',['土撥鼠']],
+ ['Canada Goose','american outdoor luxury','court','forest',['加拿大鵝']],
+ ['DESCENTE ALLTERRAIN','japanese outdoor designer','wing','paper',['迪桑特 水沢']],
+ ['ACRONYM','european outdoor avant designer','orbit','sand',['ACR']],
+ ['Arc’teryx Veilance','american outdoor luxury essential','pleat','forest',['Veilance']],
+ ['HOKA','american outdoor street taiwan','branch','paper',['HOKA ONE ONE']],
+ ['On','european outdoor street taiwan','shelf','sand',['On Running','昂跑']],
+ ['Gramicci','american outdoor essential taiwan','seam','forest',['格拉米奇']],
+ ['Satisfy','european outdoor designer','arc','paper',[]],
+ ['Wildland','asian outdoor taiwan','weave','sand',['荒野']],
+ ['MOUNTNEER','asian outdoor taiwan','court','forest',['山林']],
+ ['Dover Street Market','european select designer','wing','paper',['DSM']],
+ ['SSENSE','american select designer','orbit','sand',[]],
+ ['END.','european select street','pleat','forest',['END Clothing']],
+ ['10 Corso Como','european select luxury','branch','paper',[]],
+ ['Ron Herman','american select essential','shelf','sand',['朗赫曼']],
+ ['EDIFICE','japanese select essential','seam','forest',[]],
+ ['BEAUTY&YOUTH','japanese select essential','arc','paper',['B&Y']],
+ ['1LDK','japanese select essential designer','weave','sand',[]],
+ ['Graphpaper','japanese essential designer select','court','forest',[]],
+ ['29CM','korean select','wing','paper',[]],
+ ['W Concept','korean select designer','orbit','sand',[]],
+ ['Boon the Shop','korean select luxury','pleat','forest',[]],
+ ['LABELHOOD','asian select designer','branch','paper',['蕾虎']],
+ ['Opening Ceremony','american select designer','shelf','sand',[]],
+ ['Kiko Kostadinov','european avant designer outdoor','seam','forest',[]],
+ ['Craig Green','european avant designer','arc','paper',[]],
+ ['Simone Rocha','european avant designer luxury','weave','sand',[]],
+ ['Martine Rose','european street designer','court','forest',[]],
+ ['Wales Bonner','european essential designer luxury','wing','paper',[]],
+ ['Ann Demeulemeester','european avant designer','orbit','sand',[]],
+ ['Raf Simons','european avant designer luxury','pleat','forest',[]],
+ ['Marni','european avant designer luxury','branch','paper',[]],
+ ['JW Anderson','european avant designer luxury','shelf','sand',['JWA']],
+ ['Y/Project','european avant designer','seam','forest',[]],
+ ['Hed Mayner','european avant designer','arc','paper',[]],
+ ['Our Legacy Work Shop','european essential select','weave','sand',[]],
+ ['Kolor','japanese avant designer','court','forest',['カラー']],
+ ['TOGA','japanese avant designer','wing','paper',['TOGA ARCHIVES']],
+ ['Mame Kurogouchi','japanese avant designer luxury','orbit','sand',['マメクロゴウチ']],
+ ['AURALEE','japanese essential designer','pleat','forest',['オーラリー']],
+ ['Feng Chen Wang','asian avant designer','branch','paper',['王逢陳']],
+ ['Samuel Gui Yang','asian avant designer','shelf','sand',['桂陽']],
+ ['Susan Fang','asian avant designer','seam','forest',['方舒舒']],
+ ['APUJAN','asian avant designer taiwan','arc','paper',['詹朴','Apu Jan']],
+ ['Claudia Wang','asian avant designer','weave','sand',['王鈺涵']],
+ ['Rokh','european essential designer luxury','court','forest',[]],
+ ['GANNI','european essential designer','wing','paper',['甘妮']],
+ ['Kenzo','european street luxury designer','orbit','sand',['高田賢三']]
 ].map(([name,tags,art,theme,zh])=>({name,zh:zh||[],categories:tags.split(' '),art,theme,subtitle:'A STUDY OF '+(tags.includes('avant')?'FORM':tags.includes('street')?'CULTURE':tags.includes('outdoor')?'UTILITY':tags.includes('luxury')?'FASHION':'EVERYDAY')}));
 
 // Existing books that are also sold in Taiwan stores or outlets.
 ['UNIQLO','Nike','adidas','Levi’s','BEAMS','UNITED ARROWS','Puma','FILA','New Balance','Converse','Vans','The North Face','Tommy Hilfiger','Calvin Klein','Under Armour','Coach','Ralph Lauren','Lululemon','Roots','Matin Kim','COVERNAT','SHIATZY CHEN'].forEach(n=>{const b=libraryBooks.find(x=>x.name===n);if(b&&!b.categories.includes('taiwan'))b.categories.push('taiwan')});
+// Extra shelves for existing books (潮牌 / 快時尚 / 設計師品牌 / 機能).
+Object.entries({"hype": ["Supreme", "Stüssy", "Fear of God", "RHUDE", "Aimé Leon Dore", "thisisneverthat", "ADER ERROR", "COVERNAT", "Mark Gonzales", "HUF", "Carhartt WIP", "We11done", "Post Archive Faction", "Needles", "UNDERCOVER", "Telfar", "MLB", "Kith"], "fast": ["ZARA", "H&M", "UNIQLO", "GU", "Gap", "Hollister", "Abercrombie & Fitch", "niko and ...", "GLOBAL WORK", "LOWRYS FARM", "WEGO", "lativ", "NET", "GIORDANO", "OB嚴選", "MUSINSA STANDARD", "Massimo Dutti", "plain-me", "iROO", "RAGEBLUE", "LAKOLE"], "designer": ["Maison Margiela", "COMME des GARÇONS", "Issey Miyake", "sacai", "Yohji Yamamoto", "Lemaire", "mfpen", "Acne Studios", "Our Legacy", "Dries Van Noten", "Rick Owens", "Jacquemus", "Andersson Bell", "WOOYOUNGMI", "JUUN.J", "KUSIKOHC", "HYEIN SEO", "Thom Browne", "The Row", "Bode", "Pyer Moss", "Carla Fernández", "Vivienne Westwood", "Alexander McQueen", "Jil Sander", "UMA WANG", "SHUSHU/TONG", "XANDER ZHOU", "ANGEL CHEN", "SANKUANZ", "Seivson", "JUST IN XX", "PRONOUNCE", "Professor.E", "HAMCUS", "UNDERCOVER", "visvim", "NAMESAKE", "RECTO", "LOW CLASSIC", "Matin Kim", "Sabyasachi", "Raw Mango", "Bodice", "11.11 / eleven eleven", "SHIATZY CHEN", "oqLiq", "DYCTEAM", "KIRSH", "Mardi Mercredi", "Solid Homme", "JieDa", "MARKAWARE", "GOOPiMADE", "Telfar", "Martine Rose"], "outdoor": ["Stone Island", "C.P. Company", "Moncler", "Gramicci"]}).forEach(([tag,names])=>names.forEach(n=>{const b=libraryBooks.find(x=>x.name===n);if(b&&!b.categories.includes(tag))b.categories.push(tag)}));
 const libraryZh={UNIQLO:['優衣庫'],MUJI:['無印良品'],Nike:['耐吉'],adidas:['愛迪達'],'New Balance':['紐巴倫'],'The North Face':['北臉'],'Levi’s':['Levis','李維斯'],Coach:['蔻馳'],'Ralph Lauren':['Polo','拉夫勞倫'],Lululemon:['露露檸檬']};libraryBooks.forEach(b=>{if(libraryZh[b.name])b.zh=[...b.zh,...libraryZh[b.name]]});
 function bookKey(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[\s·.'’&+\-]/g,'')}
 function findLibraryBook(q){const k=bookKey(q);if(!k)return null;return libraryBooks.find(b=>bookKey(b.name)===k)||libraryBooks.find(b=>(b.zh||[]).some(z=>bookKey(z)===k))||null}
@@ -1354,15 +1467,15 @@ initLibraryScene();
 function coverMarkup(book){const logo=findCoverLogo(book.name);return '<div class="cover-layout" data-layout="'+coverStyle(book.name).layout+'"><span class="jacket-shape jacket-one" aria-hidden="true"></span><span class="jacket-shape jacket-two" aria-hidden="true"></span><div class="cover-identity '+(logo?'has-logo':'')+'">'+(logo?'<img class="cover-logo '+(['Patagonia','Supreme','Tommy Hilfiger'].includes(book.name)?'brand-mark-color ':'')+(['needles','nike','adidas','puma','new balance','the north face','under armour','carhartt','ralph lauren','stone island','arc’teryx'].includes(book.name.toLowerCase())?'brand-symbol':'')+'" src="assets/brand-logo/'+logo.slug+'.svg?v=20261122b" alt="'+esc(book.name)+' LOGO" loading="lazy" decoding="async">':'')+'<strong>'+esc(book.name)+'</strong></div></div>'}
 
 function categoryLabel(id){return libraryCategories.find(c=>c.id===id)?.label||id}
-function filteredLibraryBooks(){const term=$('#library-filter').value.trim().toLocaleLowerCase();return libraryBooks.filter(b=>(selectedRegion==='all'||b.categories.includes(selectedRegion))&&(selectedShelf==='all'||b.categories.includes(selectedShelf))&&(!term||[b.name,b.subtitle,...(b.zh||[]),...b.categories.map(categoryLabel)].join(' ').toLocaleLowerCase().includes(term)))}
+function filteredLibraryBooks(){const term=$('#library-filter').value.trim().toLocaleLowerCase();const budget=+($('#library-budget')?.value||0);return libraryBooks.filter(b=>(!budget||(budget===5?brandPrices[b.name]===5:(brandPrices[b.name]||3)<=budget))&&(selectedRegion==='all'||b.categories.includes(selectedRegion))&&(selectedShelf==='all'||b.categories.includes(selectedShelf))&&(!term||[b.name,b.subtitle,...(b.zh||[]),...b.categories.map(categoryLabel)].join(' ').toLocaleLowerCase().includes(term)))}
 function renderLibrary(){const term=$('#library-filter').value.trim(),books=filteredLibraryBooks(),shown=books.slice(0,visibleBookLimit);$('#library-count').textContent=(selectedRegion==='all'?'全球書架':categoryLabel(selectedRegion))+' · '+books.length+' 本品牌研究書';$('#library-empty').hidden=books.length>0;$('#library-open-query').hidden=term.length<2;$('#library-shelves').innerHTML=shown.map((b,i)=>volumeMarkup(b,i)).join('')+(term.length>=2&&!books.some(b=>b.name.toLowerCase()===term.toLowerCase())?volumeMarkup({name:term,subtitle:'OPEN A LIVE RESEARCH',theme:'paper',art:'orbit',categories:[],isQuery:true},shown.length):'');$('#library-load-more').hidden=books.length<=visibleBookLimit;$('#library-load-more').textContent='展開更多品牌（'+Math.max(0,books.length-visibleBookLimit)+'）';document.querySelectorAll('[data-book-name]').forEach(b=>{b.onclick=()=>openResearchBook(b.dataset.bookName,b);b.onpointerenter=b.onfocus=()=>schedulePrefetch(b.dataset.bookName);b.onpointerleave=()=>clearTimeout(prefetchTimer)});document.querySelectorAll('[data-shelf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shelf===selectedShelf)));document.querySelectorAll('[data-region]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.region===selectedRegion)));document.querySelectorAll('.cover-logo').forEach(img=>img.onerror=()=>{img.hidden=true;img.closest('.cover-identity')?.classList.add('logo-unavailable')});triggerLibraryScan()}
-function volumeMarkup(b,i){return '<article class="library-volume '+(b.isQuery?'live-query-volume':'')+'" style="'+coverPalette(b.name)+';--book-delay:'+Math.min(i,7)*35+'ms"><button class="shelf-book theme-'+b.theme+'" style="'+coverPalette(b.name)+'" data-book-name="'+esc(b.name)+'" aria-label="翻開 '+esc(b.name)+' 品牌研究書"><span class="book-spine" aria-hidden="true"></span><span class="book-face">'+coverMarkup(b)+'</span><span class="book-paper-edge" aria-hidden="true"></span></button><div class="volume-caption"><h3>'+esc(b.name)+'</h3><p>'+esc(b.isQuery?'按封面，即時搜尋這個品牌':b.categories.map(categoryLabel).slice(0,3).join(' / '))+'</p></div></article>'}
+function volumeMarkup(b,i){return '<article class="library-volume '+(b.isQuery?'live-query-volume':'')+'" style="'+coverPalette(b.name)+';--book-delay:'+Math.min(i,7)*35+'ms"><button class="shelf-book theme-'+b.theme+'" style="'+coverPalette(b.name)+'" data-book-name="'+esc(b.name)+'" aria-label="翻開 '+esc(b.name)+' 品牌研究書"><span class="book-spine" aria-hidden="true"></span><span class="book-face">'+coverMarkup(b)+'</span><span class="book-paper-edge" aria-hidden="true"></span></button><div class="volume-caption"><h3>'+esc(b.name)+'</h3><p>'+esc(b.isQuery?'按封面，即時搜尋這個品牌':b.categories.filter(c=>c!=='taiwan').map(categoryLabel).slice(0,3).join(' / '))+'</p>'+(!b.isQuery&&brandPrices[b.name]?'<p class="volume-price" title="'+esc(PRICE_TIERS[brandPrices[b.name]].range)+'（參考）"><b>'+'$'.repeat(brandPrices[b.name])+'</b>'+esc(PRICE_TIERS[brandPrices[b.name]].label)+'</p>':'')+'</div></article>'}
 function chooseShelf(id){if(!libraryCategories.some(c=>c.id===id))return;selectedShelf=id;visibleBookLimit=18;renderLibrary()}
 function chooseRegion(id){if(id!=='all'&&!libraryCategories.some(c=>c.id===id&&c.type==='region'))return;selectedRegion=id;visibleBookLimit=18;renderLibrary()}
 $('#library-regions').innerHTML='<button data-region="all" aria-pressed="true">全球書架</button>'+libraryCategories.filter(c=>c.type==='region').map(c=>'<button data-region="'+c.id+'" aria-pressed="false">'+esc(c.label)+'</button>').join('');
 $('#library-categories').innerHTML='<button data-shelf="all" aria-pressed="true">所有風格</button>'+libraryCategories.filter(c=>c.type==='style').map(c=>'<button data-shelf="'+c.id+'" aria-pressed="false">'+esc(c.label)+'</button>').join('');
 $('#library-map-zones').innerHTML=libraryCategories.filter(c=>c.type==='region').map(c=>'<button class="map-zone zone-'+c.id+'" data-region="'+c.id+'" aria-pressed="false"><span class="map-stacks" aria-hidden="true"></span><strong>'+esc(c.label)+'</strong><span>'+esc(c.en)+'</span></button>').join('');
-document.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>chooseShelf(b.dataset.shelf));document.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>chooseRegion(b.dataset.region));
+document.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>chooseShelf(b.dataset.shelf));$('#library-budget')?.addEventListener('change',()=>{visibleBookLimit=18;renderLibrary()});document.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>chooseRegion(b.dataset.region));
 $('#library-filter').oninput=()=>{visibleBookLimit=18;renderLibrary()};$('#library-search-form').onsubmit=e=>{e.preventDefault();const q=$('#library-filter').value.trim();if(q.length>=2||findLibraryBook(q))openResearchBook(findLibraryBook(q)?.name||q)};
 $('#library-load-more').onclick=()=>{visibleBookLimit+=18;renderLibrary()};$('#library-open-query').onclick=()=>openResearchBook($('#library-filter').value);$('#library-custom').onsubmit=e=>{e.preventDefault();openResearchBook($('#library-name').value)};
 function triggerLibraryScan(){const el=$('#library-shelves');el.classList.remove('is-scanning');requestAnimationFrame(()=>el.classList.add('is-scanning'))}

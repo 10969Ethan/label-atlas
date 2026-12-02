@@ -18,7 +18,7 @@
 ## 頁面
 - `/`：首頁（品牌圖書館、時光機、服裝歷史、小辭典）
 - `/designers/`：設計師宇宙書庫，91 位設計師的人物誌、職涯經歷與聯名合作
-- `/closet/`：我的衣櫃與 3D 試穿間（上傳單件或整身穿搭照→瀏覽器內服裝分割＋CLIP 逐件辨識→推薦相似品牌；整套存進衣櫃；身形與尺寸紀錄；依身高與量身數字生成的真人比例 3D 人台，上衣＋褲子一起試穿、比較 S–XL）
+- `/closet/`：我的衣櫃與 3D 試穿間（拍吊牌／洗標讀品牌、尺寸、號型與材質並判斷合不合身；推薦品牌可依類型與預算篩選；上傳單件或整身穿搭照→瀏覽器內服裝分割＋CLIP 逐件辨識→推薦相似品牌；整套存進衣櫃；身形與尺寸紀錄；依身高與量身數字生成的真人比例 3D 人台，上衣＋褲子一起試穿、比較 S–XL）
 - `/care/`：洗滌保養（洗標解讀、材質保養、去漬速查、洗衣步驟、晾曬熨燙收納、課堂測驗）
 - 交給 GPT 同步到 chatgpt.site：見 `docs/HANDOFF-FOR-GPT.md`（含 Grok 影片提示詞）
 
@@ -51,6 +51,11 @@ GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡�
 - `assets/vendor/three-bundle.min.js`：three.js r187 + OrbitControls（MIT）。
 - `data/brands.json`：推薦用的品牌標籤，由 `python3 tools/extract_brands.py` 從 `index.html` 的 `libraryBooks` 產生；新增品牌後重跑。
 - 衣櫃、身形與尺寸表都只存在瀏覽器 localStorage，可在頁面上匯出／匯入 JSON。
+
+## 品牌分類與價格帶
+- 書架分類：前衛、街頭運動、日常、精品、機能與戶外、潮牌（`hype`）、快時尚（`fast`）、設計師品牌（`designer`）、選品店（`select`）、台灣買得到。既有品牌的額外分類寫在 `index.html` 的 `Object.entries({...}).forEach` 那一行。
+- 價格帶：`data/brand-prices.json`（1 平價 < NT$1,000、2 中價 1,000–3,000、3 中高價 3,000–8,000、4 高價 8,000–20,000、5 精品 > 20,000，指一般單品的台灣售價，參考用）。新增品牌時一併加上，再跑 `python3 tools/extract_brands.py`。
+- `assets/fit/tag-reader.js`：吊牌 OCR（tesseract.js，在瀏覽器執行）與解析；chatgpt.site 版可實作 `/api/size-chart`（見 `docs/HANDOFF-FOR-GPT.md`）自動抓官方尺寸表。
 
 ## 收藏
 - `assets/collect/`：全站收藏。右下角「收藏」按鈕打開收藏面板（可依類型篩選、移除、匯出／匯入），首頁頂部「我的收藏」也會打開同一個面板。

@@ -175,3 +175,34 @@ vision.js 新增背心、無袖內搭、長袖內搭、開襟衫、西裝褲、�
 8. 執行 node tools/check-look-links.mjs，429/403 要人工確認，不能當作一定不存在。
 
 本機驗證（Chrome / Playwright）：32 筆資料、每方向四筆及品牌名稱一致；官方新分頁連結、type=look 收藏、失效回報、私人圖片重整後保存與刪除、來源品牌優先、390px 無水平溢位均通過。上傳私人圖片沒有 POST。新增分類手動切換、開襟衫儲存／重整保留通過，pageerror 為零。AI 使用固定分割／CLIP 測試資料驗證流程，不代表真實照片細分類準確率已驗證。未新增或修改 /api。
+
+---
+
+## 2026-12-02 更新：品牌擴充、價格帶、吊牌辨識、手機拍照閃退、3D 照片貼圖、動態體驗
+
+**請把以下內容整段交給 GPT / Codex，套用到 chatgpt.site 版本。** GitHub 版的檔案就是最新實作，可直接複製。
+
+### 1. 需要同步的檔案（直接覆蓋）
+- `assets/fit/tag-reader.js`（新）：吊牌／洗標 OCR（tesseract.js，英文＋繁中）與解析：品牌、尺寸（S–XXL、170/92A 號型、W30 L32、歐規、韓規 90–110、日本号）、材質百分比、貨號、產地；`judgeTag()` 會和使用者身形比對（偏小／合身／偏大）。
+- `assets/fit/fit3d.js`、`assets/fit/drape.js`：3D 照片貼圖改成「正面投影印花」——照片去背、裁掉袖子後印在前胸，保留照片比例；袖子用照片平均色；條紋／格紋等重複花紋背面也會印。也加上 `maxDpr` 與觸控螢幕可直向捲動（`touch-action: pan-y`）。
+- `assets/fit/vision.js`、`assets/fit/analysis-worker.js`：手機（或記憶體 ≤4 GB）只用 WASM、不用 WebGPU；分割模型用完先釋放再載入 CLIP。新增 `PRICE_TIERS`、`withinBudget()`，`recommendBrands()` 支援 `kind`（hype / fast / outdoor / select / designer…）與 `budget`。
+- `assets/fit/styling.js`：`directionBrands()` 支援 `budget`。
+- `closet/index.html`、`closet/closet.js`、`closet/closet.css`：拍吊牌按鈕與結果面板、品牌類型與預算篩選、推薦卡片顯示價格帶、照片先縮到 1280 px 再處理、3D 檢視器延遲建立（手機上 hero 模型離開畫面就釋放）、AI 辨識時暫停 3D 繪製。
+- `assets/motion/motion.js`、`assets/motion/motion.css`：動態更快更輕（0.55–0.85 秒）、已在畫面上的內容不再重新淡入（修掉拖風格滑桿時卡片閃爍）、跳到錨點時上方內容立即顯示、換頁轉場縮短、Chrome 預先載入站內連結、手機上 `rotate-show` 縮短捲動距離。
+- `data/brands.json`（279 個品牌，含 `price` 1–5）、`data/brand-prices.json`、`data/brand-profiles.json`（新增 105 個品牌簡介）。
+- `index.html`：`libraryBooks` 新增 105 個品牌；新書架「潮牌」「快時尚」「設計師品牌」（原「戶外與機能」改名「機能與戶外」）；既有品牌加上新分類；書封下方顯示價格帶；書庫「預算」篩選；靜態品牌簡介在沒有台灣通路資料時不再顯示 undefined。
+
+### 2. 價格帶定義（一般單品，例如一件 T 恤／襯衫的台灣售價，參考用）
+1 平價：NT$1,000 以下 ・ 2 中價：NT$1,000–3,000 ・ 3 中高價：NT$3,000–8,000 ・ 4 高價：NT$8,000–20,000 ・ 5 精品：NT$20,000 以上
+
+### 3. chatgpt.site 專屬：線上抓尺寸表 API（GitHub Pages 做不到，請在伺服器實作）
+前端在非 github.io 網域會呼叫：
+```
+GET /api/size-chart?brand=UNIQLO&code=465185&size=M&category=tee
+```
+請回傳（任一形式即可，找不到回 404）：
+```json
+{ "table": "S M L\n胸寬 50 53 56\n衣長 66 69 72", "source": "UNIQLO 官方商品頁", "url": "https://..." }
+```
+或 `{ "sizes": { "M": { "chest": 53, "length": 69, "shoulder": 47, "sleeve": 20 } }, "source": "..." }`。
+`table` 會交給既有的 `parseSizeChart()` 解析（可含一圈或平量）。實作建議：用既有的品牌搜尋服務搜尋「品牌 + 貨號 + 尺寸表」，抓官方商品頁的尺寸表格轉成純文字；結果快取 7 天；只回傳官方或大型通路的資料並附來源網址。

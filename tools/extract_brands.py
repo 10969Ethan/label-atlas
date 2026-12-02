@@ -25,10 +25,16 @@ pf = os.path.join(ROOT, 'data', 'brand-profiles.json')
 if os.path.exists(pf):
     profiles = {b['name']: b for b in json.load(open(pf, encoding='utf-8'))['brands']}
 
+extra = {}
+m2 = re.search(r"Object\.entries\((\{.*?\})\)\.forEach\(\(\[tag,names\]\)", html)
+if m2:
+    for tag, names in json.loads(m2.group(1)).items():
+        for n in names: extra.setdefault(n, []).append(tag)
 logos = {f[:-4] for f in os.listdir(os.path.join(ROOT, 'assets', 'brand-logo')) if f.endswith('.svg')}
 REGIONS = {'japanese', 'european', 'american', 'korean', 'asian'}
 out, seen = [], set()
-TAGS = {'japanese','european','american','korean','asian','avant','street','essential','luxury','outdoor','select','taiwan'}
+TAGS = {'japanese','european','american','korean','asian','avant','street','essential','luxury','outdoor','select','taiwan','hype','fast','designer'}
+PRICES = json.load(open(os.path.join(ROOT, 'data', 'brand-prices.json'), encoding='utf-8'))
 for name, tags in rows:
     if not tags or not set(tags.split()) <= TAGS:
         continue  # alias arrays like ['極優','ジーユー'] are not books
@@ -36,7 +42,7 @@ for name, tags in rows:
     if name in seen or name.startswith('#'):
         continue
     seen.add(name)
-    t = tags.split()
+    t = tags.split() + [x for x in extra.get(name, []) if x not in tags.split()]
     s = slug(name)
     row = {
         'name': name,
@@ -44,6 +50,8 @@ for name, tags in rows:
         'styles': [x for x in t if x not in REGIONS and x != 'taiwan'],
         'logo': f'assets/brand-logo/{s}.svg' if s in logos else None,
     }
+    if name in PRICES:
+        row['price'] = PRICES[name]
     if 'taiwan' in t or name in tw_extra:
         row['taiwan'] = True
     if name in profiles and profiles[name].get('zh'):

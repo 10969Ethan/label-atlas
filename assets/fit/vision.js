@@ -53,8 +53,12 @@ export const PATTERN_LABELS = { solid: '素色', stripe: '條紋', check: '格�
 
 const GROUPS = { category: CATEGORY_PROMPTS, style: STYLE_PROMPTS, material: MATERIAL_PROMPTS, pattern: PATTERN_PROMPTS };
 
+// Phones (or ≤4 GB devices): WASM only. Mobile WebGPU plus the page's WebGL models can run the GPU
+// process out of memory, which takes the whole Chrome tab down with it.
+let lowMemory = false;
+export function setLowMemory(v) { lowMemory = !!v || (self.navigator?.deviceMemory || 8) <= 4; }
 async function loadOnDevice(factory, progress_callback, report) {
-  const gpu = await navigator.gpu?.requestAdapter?.().catch(() => null);
+  const gpu = lowMemory ? null : await navigator.gpu?.requestAdapter?.().catch(() => null);
   for (const device of gpu ? ['webgpu', 'wasm'] : ['wasm']) {
     report?.({stage: '初始化模型 · ' + device.toUpperCase()});
     try { return await factory({device, dtype: 'q8', progress_callback}); }
@@ -170,6 +174,11 @@ export function loadSegmenter(onProgress) {
   })();
   segLoading.promise.catch(() => { segLoading = null; });
   return segLoading.promise;
+}
+export async function unloadSegmenter() {
+  const s = segLoading; segLoading = null;
+  if (!s) return;
+  try { const { seg } = await s.promise; await seg?.dispose?.(); } catch {}
 }
 
 // img: HTMLImageElement. Returns { person, pieces: [{slot, box, crop (dataURL), blob, colors, area, mask}] , width, height }
@@ -318,7 +327,12 @@ export async function dominantColors(img, k = 4) {
 
 // --- brand matching --------------------------------------------------------
 // styles: {avant: p, ...}; brands: data/brands.json
-export function recommendBrands(brands, styles, { category, material, region, exclude = [], limit = 8 } = {}) {
+// price tier of a brand (1 平價 … 5 精品); budget = highest tier wanted (5 = luxury only)
+export const PRICE_TIERS = [null,
+  { label: '平價', range: '一件約 NT$1,000 以下' }, { label: '中價', range: '一件約 NT$1,000–3,000' },
+  { label: '中高價', range: '一件約 NT$3,000–8,000' }, { label: '高價', range: '一件約 NT$8,000–20,000' }, { label: '精品', range: '一件約 NT$20,000 以上' }];
+export function withinBudget(b, budget) { if (!budget) return true; const t = b.price || 3; return budget >= 5 ? t === 5 : t <= budget; }
+export function recommendBrands(brands, styles, { category, material, region, kind, budget, exclude = [], limit = 8 } = {}) {
   const st = { ...styles };
   // category/material nudges: technical fabrics read as utility, graphics/hoodies as street, etc.
   const nudge = (k, v) => { st[k] = (st[k] || 0) + v; };
@@ -328,8 +342,9 @@ export function recommendBrands(brands, styles, { category, material, region, ex
   if (category === 'coat' || material === 'leather') nudge('luxury', 0.08);
   const sum = Object.values(st).reduce((a, b) => a + b, 0) || 1;
   for (const k in st) st[k] /= sum;
-  const ranked = brands.filter(b => !exclude.includes(b.name)).map(b => {
+  const ranked = brands.filter(b => !exclude.includes(b.name) && (!kind || b.styles.includes(kind)) && withinBudget(b, budget)).map(b => {
     const s = b.styles.filter(x => x in st);
+    if (!s.length && kind) s.push(...Object.keys(st).filter(x => b.styles.includes(x)));
     let score = s.reduce((a, x) => a + st[x], 0) / Math.sqrt(Math.max(s.length, 1));
     if (b.styles.includes('select')) score += 0.6 * Math.max(...Object.values(st)) * 0.25;
     if (region && b.regions.includes(region)) score *= 1.35;
@@ -341,6 +356,9 @@ export function recommendBrands(brands, styles, { category, material, region, ex
   for (const b of ranked) {
     const r = b.regions[0] || 'other';
     if (!region && (perRegion[r] || 0) >= 3) continue;
+    const tk = 'p' + (b.price || 3);
+    if (!budget && (perRegion[tk] || 0) >= Math.ceil(limit / 2)) continue; // mix price levels
+    perRegion[tk] = (perRegion[tk] || 0) + 1;
     perRegion[r] = (perRegion[r] || 0) + 1;
     out.push(b);
     if (out.length >= limit) break;

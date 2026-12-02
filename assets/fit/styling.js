@@ -110,8 +110,8 @@ export function outfitFormula(dir, { category, color }) {
 }
 
 // Brands for a direction, avoiding ones already shown elsewhere.
-export function directionBrands(brands, dir, { region, exclude = [], limit = 3 } = {}) {
-  return recommendBrands(brands, dir.mix, { region, exclude, limit });
+export function directionBrands(brands, dir, { region, kind, budget, exclude = [], limit = 3 } = {}) {
+  return recommendBrands(brands, dir.mix, { region, kind, budget, exclude, limit });
 }
 export const SLOT_NAMES = { top: '上身', bottom: '下身', outer: '外套', shoes: '鞋', dress: '洋裝', bag: '包' };
 export { CATEGORY_LABELS };

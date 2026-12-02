@@ -331,8 +331,45 @@ export function fabricMaterial(color, kind, { photo = null, transparent = false,
   const mat = new THREE.MeshPhysicalMaterial({ color, roughness: kind === 'twill' ? 0.86 : 0.9, metalness: 0, sheen: 0.6, sheenRoughness: 0.6, sheenColor: 0xffffff,
     side: THREE.DoubleSide, normalMap: nm ? nm.clone() : null, normalScale: new THREE.Vector2(0.55, 0.55), transparent, opacity, depthWrite: !transparent, vertexColors });
   if (mat.normalMap) { mat.normalMap.needsUpdate = true; mat.normalMap.repeat.set(1 / TILE[kind], 1 / TILE[kind]); }
-  if (photo) { const p = photo.clone(); p.needsUpdate = true; p.wrapS = p.wrapT = THREE.MirroredRepeatWrapping; p.repeat.set(1 / 22, 1 / 22); mat.map = p; mat.color.set(0xffffff); }
+  if (photo) projectPhoto(mat, photo);
   return mat;
+}
+// Print a garment photo onto the cloth like a screen print: projected straight on from the front
+// (and optionally the back) in the garment's own space, fading out on the sides where a flat photo
+// has nothing to say. Where the photo is transparent the fabric colour shows through.
+// mat.userData.photoBox (x0, x1, y0, y1 in mesh units) is filled in once the garment is built.
+function projectPhoto(mat, photo) {
+  const uni = { uPhoto: { value: photo.tex }, uBox: { value: new THREE.Vector4(-1, 1, 0, 1) }, uBack: { value: photo.back ? 1 : 0 } };
+  mat.userData.photoBox = uni.uBox.value; mat.userData.photoAspect = photo.aspect || 0;
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, uni);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLaObj;\nvarying vec3 vLaNrm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLaObj = position;\nvLaNrm = normal;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uPhoto;\nuniform vec4 uBox;\nuniform float uBack;\nvarying vec3 vLaObj;\nvarying vec3 vLaNrm;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec2 puv = vec2((vLaObj.x - uBox.x) / (uBox.y - uBox.x), (vLaObj.y - uBox.z) / (uBox.w - uBox.z));
+        float nz = normalize(vLaNrm).z;
+        float face = max(smoothstep(0.08, 0.5, nz), uBack * smoothstep(0.08, 0.5, -nz));
+        if (nz < 0.0) puv.x = 1.0 - puv.x;
+        float inside = step(0.0, puv.x) * step(puv.x, 1.0) * step(0.0, puv.y) * step(puv.y, 1.0);
+        vec4 pc = texture2D(uPhoto, clamp(puv, 0.002, 0.998));
+        diffuseColor.rgb = mix(diffuseColor.rgb, pc.rgb, pc.a * inside * face);
+      }`);
+  };
+  mat.customProgramCacheKey = () => 'la-photo-print';
+}
+function fitPhotoBox(mat, geos) {
+  if (!mat?.userData?.photoBox || !geos.length) return;
+  const b = new THREE.Box3(), t = new THREE.Box3();
+  for (const g of geos) { g.computeBoundingBox(); t.copy(g.boundingBox); b.union(t); }
+  // a little inset so the print does not wrap round the outermost folds
+  const ix = (b.max.x - b.min.x) * 0.04, x0 = b.min.x + ix, x1 = b.max.x - ix;
+  // keep the photo's proportions: as tall as its width says, hanging from the collar / waistband
+  const a = mat.userData.photoAspect, h = a ? Math.min(b.max.y - b.min.y, (x1 - x0) * a) : b.max.y - b.min.y;
+  mat.userData.photoBox.set(x0, x1, b.max.y - h, b.max.y);
 }
 
 // ------------------------------------------------------------------ the mannequin head and hair
@@ -896,18 +933,24 @@ export function buildOutfit(ba, items, { shoes = true, shoeColor = '#ece9e2', he
       metal: new THREE.MeshStandardMaterial({ color: 0xa8957a, roughness: 0.3, metalness: 0.8 }), cord: fabricMaterial('#f2efe8', 'rib')
     };
     const add = (g, m) => { if (!ghost || m === body) mk(g, m); else g.dispose(); };
+    // with a photo print, the body panels carry the photo and the sleeves / legs-only parts use its average colour
+    const plain = it.photo && !ghost && !heat ? fabricMaterial(it.color, kind) : body;
+    const printed = [];
+    const addP = g => { printed.push(g); add(g, body); };
     if (it.type === 'pants' || it.type === 'shorts' || it.type === 'skirt') {
       const B = it.type === 'skirt' ? buildSkirt(ba, it.size) : buildBottom(ba, it.size, it.type, built);
       const colorFn = heat && it.role === 'main' ? heat.bottom(ba, B) : null;
-      add(shellMesh(B.pelvis, B.pcols, { lipLo: B.type === 'skirt' ? 0.45 : 0, color: colorFn ? (s, i) => colorFn(B.pelvis, s, i) : null }), body);
-      for (const l of B.legs) add(shellMesh(l, () => [0, l.sHem], { lipLo: 0, lipHi: 0.5, color: colorFn ? (s, i) => colorFn(l, s, i) : null }), body);
+      addP(shellMesh(B.pelvis, B.pcols, { lipLo: B.type === 'skirt' ? 0.45 : 0, color: colorFn ? (s, i) => colorFn(B.pelvis, s, i) : null }));
+      for (const l of B.legs) addP(shellMesh(l, () => [0, l.sHem], { lipLo: 0, lipHi: 0.5, color: colorFn ? (s, i) => colorFn(l, s, i) : null }));
+      fitPhotoBox(body, printed);
       if (!ghost && !heat) bottomDetails(ba, B, add, mats);
       if (!ghost) { built.pelvis = B.pelvis; built.pelvisCols = (i, s) => { const c = B.pcols(i); return s >= c[0] && s <= c[1]; }; built.legs = B.legs; shells.push({ sh: B.pelvis, idx: 'pelvis' }, ...B.legs.map((l, k) => ({ sh: l, idx: 'leg' + k }))); }
     } else {
       const T = buildTop(ba, it.size, it.type, built, { open: it.open });
       const colorFn = heat && it.role === 'main' ? heat.top(ba, T) : null;
-      add(shellMesh(T.torso, T.cols, { lipLo: 0.45, color: colorFn ? (s, i) => colorFn(T.torso, s, i) : null }), body);
-      for (const sl of T.sleeves) add(shellMesh(sl, () => [2.5, sl.sEnd], { lipLo: 0, lipHi: 0.45, color: colorFn ? (s, i) => colorFn(sl, s, i) : null }), body);
+      addP(shellMesh(T.torso, T.cols, { lipLo: 0.45, color: colorFn ? (s, i) => colorFn(T.torso, s, i) : null }));
+      fitPhotoBox(body, printed);
+      for (const sl of T.sleeves) add(shellMesh(sl, () => [2.5, sl.sEnd], { lipLo: 0, lipHi: 0.45, color: colorFn ? (s, i) => colorFn(sl, s, i) : null }), plain);
       if (!ghost && !heat) topDetails(ba, T, add, mats);
       if (!ghost) { built.torso = T.torso; built.torsoCols = (i, s) => { const c = T.cols(i); return c && s >= c[0] && s <= c[1]; }; built.sleeves = T.sleeves; shells.push({ sh: T.torso, idx: 'top', T }, ...T.sleeves.map((s, k) => ({ sh: s, idx: 'arm' + k }))); }
     }

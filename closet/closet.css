@@ -316,3 +316,45 @@ footer{max-width:1240px;margin:0 auto;padding:30px 22px 60px;color:var(--muted);
 .dir-tip{margin:4px 0 8px;font-size:13px;color:var(--muted)}
 .direction .btn{margin-top:auto;align-self:flex-start;padding:6px 14px;font-size:13px}
 @media(max-width:900px){.directions{grid-template-columns:1fr}}
+
+/* capture buttons + hang tag reader */
+.capture-row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.btn.ghost{border-color:var(--line);color:var(--muted)}
+.btn.ghost:hover{border-color:var(--ink);color:var(--paper)}
+.tag-panel{border:1px solid var(--line);border-radius:18px;background:#fff;padding:18px 20px;margin:0 0 26px;animation:tag-in .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes tag-in{from{opacity:0;transform:translateY(10px)}}
+.tag-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px}
+.tag-head h3{margin:0;font:600 20px "Noto Serif TC",serif}
+.tag-grid{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px}
+.tag-ph{margin:0;display:grid;gap:8px;align-content:start}
+.tag-ph img{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:var(--cream)}
+.tag-ph .btn{justify-self:start;font-size:13px;padding:5px 12px}
+.tag-form{display:grid;gap:12px}
+.tag-form .form-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tag-form .form-row label{display:grid;font-size:12px;color:var(--muted);gap:4px}
+.tag-form input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);min-width:0}
+.tag-facts{margin:0;color:var(--muted);font-size:14px}
+.tag-facts b{color:var(--ink);font-weight:600}
+.tag-judge{border-left:3px solid var(--gold);padding:4px 0 4px 12px;font-size:14px;display:grid;gap:4px}
+.tag-judge:empty{display:none}
+.tag-judge .verdict{display:inline-block;font-size:12px;padding:1px 10px;border-radius:99px;color:#fff;background:var(--gold);justify-self:start}
+.tag-judge .verdict.fit{background:var(--ok)}.tag-judge .verdict.small{background:var(--warn)}.tag-judge .verdict.big{background:#2f7d86}
+.tag-judge p{margin:0}
+.tag-links{display:flex;flex-wrap:wrap;gap:8px}
+.tag-links a,.tag-links button{font-size:13px;padding:5px 12px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--ink);background:var(--paper);cursor:pointer;font-family:inherit}
+.tag-links a:hover,.tag-links button:hover{border-color:var(--ink)}
+.tag-apply{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.tag-raw summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.tag-raw pre{white-space:pre-wrap;font-size:12px;background:var(--cream);padding:10px;border-radius:10px;max-height:200px;overflow:auto}
+@media (max-width:700px){
+ .tag-grid{grid-template-columns:1fr}
+ .tag-ph img{max-height:200px}
+ .tag-form .form-row{grid-template-columns:1fr 1fr}
+ .tag-form .form-row label:last-child{grid-column:1/-1}
+ .capture-row .btn{flex:1 1 auto;justify-content:center}
+}
+.reco-card .price{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.reco-card .price b{color:var(--gold);letter-spacing:.08em;margin-right:6px}
+.reco-filters{flex-wrap:wrap;gap:10px 16px}
+.reco-filters .select{flex-wrap:nowrap}
+@media (max-width:700px){.reco-filters .select{flex:1 1 calc(50% - 8px)}.reco-filters .select select{flex:1;min-width:0}}

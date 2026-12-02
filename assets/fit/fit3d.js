@@ -199,31 +199,74 @@ function heatOf(e) {
   let i = 0; while (e > STOPS[i + 1]) i++;
   return STOP_COLORS[i].clone().lerp(STOP_COLORS[i + 1], (e - STOPS[i]) / (STOPS[i + 1] - STOPS[i])).toArray();
 }
-// A tile of cloth from a garment photo (the crop has a white background): the largest square around
-// the middle of the garment with almost no background, used as a mirrored repeating texture.
-function photoTile(img) {
-  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, c = document.createElement('canvas');
-  const k = Math.min(1, 256 / Math.max(W, H)); c.width = Math.round(W * k); c.height = Math.round(H * k);
+// A garment photo becomes a printed panel for the front of the 3D garment.
+// The background is found from the photo's border colour (white for parsed crops, a table or a wall
+// for a flat-lay), made transparent, and the panel is cut to the body of the garment: for tops the
+// sleeves are trimmed away using the hem rows, so a print sits on the chest instead of being tiled.
+export function photoPanel(img, kind = 'top', pattern = '') {
+  const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height;
+  if (!W0 || !H0) return null;
+  const k = Math.min(1, 420 / Math.max(W0, H0)), c = document.createElement('canvas');
+  c.width = Math.max(8, Math.round(W0 * k)); c.height = Math.max(8, Math.round(H0 * k));
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height);
-  const d = x.getImageData(0, 0, c.width, c.height).data, bg = (i, j) => { const o = (j * c.width + i) * 4; return d[o] > 245 && d[o + 1] > 245 && d[o + 2] > 245; };
-  let sx = 0, sy = 0, n = 0; for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) if (!bg(i, j)) { sx += i; sy += j; n++; }
-  if (!n) return null;
-  const cx = sx / n, cy = sy / n * 0.9;
-  let r = 4;
-  for (; r < Math.min(c.width, c.height) / 2; r += 2) {
-    let bad = 0, tot = 0; for (let j = Math.round(cy - r); j <= cy + r; j += 2) for (let i = Math.round(cx - r); i <= cx + r; i += 2) { tot++; if (i < 0 || j < 0 || i >= c.width || j >= c.height || bg(i, j)) bad++; }
-    if (bad / tot > 0.03) break;
+  const W = c.width, H = c.height, id = x.getImageData(0, 0, W, H), d = id.data;
+  // background colour = median of the border pixels
+  const border = [];
+  for (let i = 0; i < W; i += 2) border.push(i, (H - 1) * W + i);
+  for (let j = 0; j < H; j += 2) border.push(j * W, j * W + W - 1);
+  const med = ch => { const v = border.map(p => d[p * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; };
+  const bgc = [med(0), med(1), med(2)];
+  const isBg = p => { const o = p * 4; if (d[o + 3] < 128) return true; const dr = d[o] - bgc[0], dg = d[o + 1] - bgc[1], db = d[o + 2] - bgc[2]; return dr * dr + dg * dg + db * db < 34 * 34; };
+  const m = new Uint8Array(W * H); let n = 0, sx = 0, y0 = H, y1 = -1;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (!isBg(j * W + i)) { m[j * W + i] = 1; n++; sx += i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  if (n < W * H * 0.04) return null;
+  const cx = Math.round(sx / n);
+  let x0 = 0, x1 = W - 1;
+  { let a = W, b = -1; for (let p = 0; p < W * H; p++) if (m[p]) { const i = p % W; if (i < a) a = i; if (i > b) b = i; } x0 = a; x1 = b; }
+  if (kind === 'top') {
+    // the body run (through the centre column) on the lower rows of the garment
+    const L = [], R = [];
+    for (let j = Math.round(y0 + (y1 - y0) * 0.66); j <= y1 - (y1 - y0) * 0.04; j++) {
+      let c0 = cx; while (c0 < W && !m[j * W + c0]) c0++;
+      if (c0 >= W) continue;
+      let l = c0, r = c0; while (l > 0 && m[j * W + l - 1]) l--; while (r < W - 1 && m[j * W + r + 1]) r++;
+      L.push(l); R.push(r);
+    }
+    if (L.length > 3) {
+      L.sort((a, b) => a - b); R.sort((a, b) => a - b);
+      const l = L[L.length >> 1], r = R[R.length >> 1];
+      if (r - l > (x1 - x0) * 0.28) { x0 = l; x1 = r; }
+    }
+    // collar line: highest garment pixel inside the body columns
+    let top = y1; for (let j = y0; j <= y1 && top === y1; j++) for (let i = x0; i <= x1; i++) if (m[j * W + i]) { top = j; break; }
+    y0 = top;
   }
-  r = Math.max(6, r - 2);
-  const t = document.createElement('canvas'); t.width = t.height = 128;
-  t.getContext('2d').drawImage(c, cx - r, cy - r, 2 * r, 2 * r, 0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(t); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
-  return tex;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  if (w < 8 || h < 8) return null;
+  // garment average fills the transparent pixels so texture filtering never pulls in the background
+  let ar = 0, ag = 0, ab = 0, an = 0;
+  for (let j = y0; j <= y1; j += 2) for (let i = x0; i <= x1; i += 2) { const p = j * W + i; if (m[p]) { ar += d[p * 4]; ag += d[p * 4 + 1]; ab += d[p * 4 + 2]; an++; } }
+  ar /= an || 1; ag /= an || 1; ab /= an || 1;
+  const out = new ImageData(w, h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const p = (y0 + j) * W + x0 + i, o = (j * w + i) * 4, on = m[p];
+    // soften the cut edge by one pixel
+    const edge = on && (!m[p - 1] || !m[p + 1] || !m[p - W] || !m[p + W]);
+    out.data[o] = on ? d[p * 4] : ar; out.data[o + 1] = on ? d[p * 4 + 1] : ag; out.data[o + 2] = on ? d[p * 4 + 2] : ab;
+    out.data[o + 3] = on ? (edge ? 150 : 255) : 0;
+  }
+  const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').putImageData(out, 0, 0);
+  const tex = new THREE.CanvasTexture(t); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
+  // repeating patterns also show on the back; a single graphic / logo only on the front
+  const back = ['stripe', 'check', 'floral', 'camo'].includes(pattern) ? 1 : 0;
+  const avg = '#' + [ar, ag, ab].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  return { tex, back, avg, aspect: h / w, dispose() { tex.dispose(); } };
 }
 
 export function createFitViewer(container, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: !!opts.preserve });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
@@ -253,7 +296,7 @@ export function createFitViewer(container, opts = {}) {
   const hairMat = new THREE.MeshPhysicalMaterial({ color: opts.hairColor || 0x2e2824, roughness: 0.62, sheen: 0.6, sheenColor: 0x8a7a6a, sheenRoughness: 0.4 });
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0x25332b, roughness: 0.9, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
   const ghostOwnMat = new THREE.MeshStandardMaterial({ color: 0xb08a3e, roughness: 0.9, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
-  let photoTexture = null, textureKey = '', fabricColor = opts.fabric || '#e9c8c0';
+  let photoImg = null, photoOpts = {}, photoPanels = new Map(), textureKey = '', fabricColor = opts.fabric || '#e9c8c0';
 
   let view2d = false, autoWanted = !!opts.autoRotate, tween = null;
   let body = normalizeBody(DEFAULT_BODY), sex = 'm', garment = null, layers = [], compare = null, mode = 'fabric', showBody = true, shoes = opts.shoes !== false, shoeColor = '#ece9e2';
@@ -265,6 +308,8 @@ export function createFitViewer(container, opts = {}) {
   controls.minDistance = 1.0; controls.maxDistance = 7;
   controls.autoRotate = !!opts.autoRotate; controls.autoRotateSpeed = 1.2;
   controls.enabled = opts.controls !== false;
+  // on touch screens a vertical swipe over the model scrolls the page; a sideways drag still turns it
+  if (opts.touchScroll !== false && matchMedia('(pointer: coarse)').matches) renderer.domElement.style.touchAction = 'pan-y';
 
   container.classList.add('fit-loading');
   const flatCache = new Map();
@@ -277,13 +322,20 @@ export function createFitViewer(container, opts = {}) {
     current = null;
   }
   async function rebuild() {
+    if (disposed) return;
     const my = ++gen;
     const human = await humanFor(body, sex);
     if (my !== gen) return;
     if (!human) { container.classList.remove('fit-loading'); return; }
     const ba = analyzeBody(human.fit, body, sex);
     const items = [];
-    if (garment) items.push({ type: garment.type, size: normalizeGarment(garment.type, garment.size), color: fabricColor, role: 'main', photo: photoTexture, open: garment.open });
+    const gKind = garment && GARMENT_TYPES[garment.type]?.kind;
+    let photo = null;
+    if (garment && photoImg && mode !== 'heat') {
+      if (!photoPanels.has(gKind)) photoPanels.set(gKind, photoPanel(photoImg, gKind, photoOpts.pattern));
+      photo = photoPanels.get(gKind);
+    }
+    if (garment) items.push({ type: garment.type, size: normalizeGarment(garment.type, garment.size), color: photo?.avg || fabricColor, role: 'main', photo, open: garment.open });
     for (const l of layers) items.push({ type: l.type, size: l.type === 'skirt' ? { ...l.size } : normalizeGarment(l.type, l.size), color: l.color || '#3c4650', role: 'layer', open: l.open, fabric: l.fabric, jeans: l.jeans });
     let outfit;
     try {
@@ -334,11 +386,11 @@ export function createFitViewer(container, opts = {}) {
   }
   const ro = new ResizeObserver(resize); ro.observe(container); resize();
 
-  let raf = 0, visible = true, running = true;
+  let raf = 0, visible = true, running = true, disposed = false;
   const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '100px' });
   io.observe(container);
   function loop() {
-    raf = requestAnimationFrame(loop); if (!visible || !running) return;
+    if (disposed) return; raf = requestAnimationFrame(loop); if (!visible || !running || document.hidden) return;
     if (tween) {
       const t = Math.min(1, (performance.now() - tween.t0) / tween.dur), e = 1 - Math.pow(1 - t, 3);
       root.rotation.y = tween.from + (tween.to - tween.from) * e;
@@ -374,11 +426,14 @@ export function createFitViewer(container, opts = {}) {
     rotateBy(rad) { if (view2d) return; controls.autoRotate = false; autoWanted = false; tween = { from: root.rotation.y, to: (tween ? tween.to : root.rotation.y) + rad, t0: performance.now(), dur: 650 }; },
     setMode(m) { mode = m; schedule(); },
     setFabricColor(hex) { if (hex === fabricColor) return; fabricColor = hex; schedule(); },
-    setPhoto(src) {
-      if (textureKey === src) return; textureKey = src; photoTexture?.dispose(); photoTexture = null;
+    // src: a garment photo (data URL); opts.pattern ('stripe', 'graphic'…) decides whether the back is printed too
+    setPhoto(src, o = {}) {
+      const key = src ? src.length + ':' + src.slice(-48) + ':' + (o.pattern || '') : '';
+      if (textureKey === key) return; textureKey = key;
+      photoPanels.forEach(p => p?.dispose()); photoPanels.clear(); photoImg = null; photoOpts = o;
       if (!src) { schedule(); return; }
       const img = new Image(); img.crossOrigin = 'anonymous';
-      img.onload = () => { if (textureKey !== src) return; photoTexture = photoTile(img); schedule(); };
+      img.onload = () => { if (textureKey !== key) return; photoImg = img; schedule(); };
       img.src = src;
     },
     // resolves after the next rebuild has finished (used by the look renderer)
@@ -387,7 +442,7 @@ export function createFitViewer(container, opts = {}) {
     setRotation(rad) { root.rotation.y = rad; },
     setAutoRotate(v) { autoWanted = v; controls.autoRotate = v && !view2d; },
     pause(v) { running = !v; },
-    dispose() { textureKey = null; photoTexture?.dispose(); clear(); gen++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
+    dispose() { textureKey = null; photoPanels.forEach(p => p?.dispose()); photoPanels.clear(); clear(); gen++; disposed = true; gen++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
   };
 }
 

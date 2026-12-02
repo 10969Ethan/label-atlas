@@ -6,13 +6,15 @@ import {
 import {
   classifyImage, clipLoaded, dominantColors, recommendBrands, nameColor,
   segLoaded, segmentOutfit, readOutfit, SLOT_LABELS, SLOT_CATEGORIES,
-  CATEGORY_LABELS, CATEGORY_TO_TYPE, STYLE_LABELS, MATERIAL_LABELS, PATTERN_LABELS
+  CATEGORY_LABELS, CATEGORY_TO_TYPE, STYLE_LABELS, MATERIAL_LABELS, PATTERN_LABELS, PRICE_TIERS
 } from '../assets/fit/vision.js';
 import { pickDirections, colorPairs, outfitFormula, directionBrands, SLOT_NAMES } from '../assets/fit/styling.js';
+import { prepareTagImage, ocrTag, parseTag, judgeTag, chartLinks, fetchChartOnline, FIBRE_TO_MATERIAL } from '../assets/fit/tag-reader.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = 'la-closet-v1', LS_AI = 'la-clip-ready';
+const KIND_LABELS = { select: '選品店', hype: '潮牌', fast: '快時尚', designer: '設計師品牌' };
 const REGION_LABELS = { japanese: '日本', korean: '韓國', asian: '亞洲', european: '歐洲', american: '美洲' };
 const BODY_FIELDS = { height: '身高', chest: '胸圍', waist: '腰圍', hip: '臀圍', shoulder: '肩寬', inseam: '內側腿長', arm: '手臂長', neck: '頸圍' };
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
@@ -44,18 +46,41 @@ const brandsReady = fetch('../data/brands.json').then(r => r.json()).then(b => {
 // ---------- 3D viewers ----------
 function webglOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Phones: less GPU memory, so render at a lower pixel ratio, only keep the hero model while it is on
+// screen, and pause both models while the AI models run (they need the memory far more).
+const LOW_MEM = (navigator.deviceMemory || 8) <= 4 || matchMedia('(pointer: coarse)').matches;
+const VIEW_OPTS = LOW_MEM ? { maxDpr: 1.5 } : {};
 let viewer = null, heroViewer = null;
-if (webglOK()) {
-  heroViewer = createFitViewer($('#hero-stage'), { autoRotate: !reduceMotion });
+const canGL = webglOK();
+function mountHero() {
+  if (heroViewer || !canGL) return;
+  heroViewer = createFitViewer($('#hero-stage'), { ...VIEW_OPTS, autoRotate: !reduceMotion });
   heroViewer.controls.enableZoom = false;
   heroViewer.setBody(viewBody());
   heroViewer.setGarment('shirt', SIZE_TEMPLATES.shirt.L);
-  viewer = createFitViewer($('#viewer'), { autoRotate: !reduceMotion, grid: true });
+}
+function mountViewer() {
+  if (viewer || !canGL) return;
+  viewer = createFitViewer($('#viewer'), { ...VIEW_OPTS, autoRotate: !reduceMotion && $('#auto-rotate').checked, grid: true });
+  viewer.setBody(viewBody());
+  if (!$('#view3d').checked) { viewer.setView2D(true); $('#viewer').classList.add('is-2d'); }
+  const m = document.querySelector('[data-mode][aria-pressed="true"]')?.dataset.mode; if (m && m !== 'fabric') viewer.setMode(m);
+  applyFit();
+}
+if (canGL) {
   if (reduceMotion) $('#auto-rotate').checked = false;
+  new IntersectionObserver(es => {
+    const on = es[0].isIntersecting;
+    if (on) mountHero();
+    else if (LOW_MEM && heroViewer) { heroViewer.dispose(); heroViewer = null; }
+  }, { rootMargin: '120px' }).observe($('#hero-stage'));
+  const near = new IntersectionObserver(es => { if (es[0].isIntersecting) { near.disconnect(); mountViewer(); } }, { rootMargin: '700px 0px' });
+  near.observe($('#viewer'));
 } else {
   $('#viewer-fallback').hidden = false;
   $('#hero-stage').innerHTML = '';
 }
+function pauseViewers(v) { heroViewer?.pause(v); viewer?.pause(v); }
 
 // ---------- legend ----------
 $('#legend').innerHTML = EASE_SCALE.map((e, i) => {
@@ -226,8 +251,9 @@ function applyFit() {
   const basicSize=recommendSize(state.body,counterpart,SIZE_TEMPLATES[counterpart],'regular')?.[0]?.size || 'M';
   const basic={type:counterpart,size:SIZE_TEMPLATES[counterpart][basicSize] || SIZE_TEMPLATES[counterpart].M,color:counterpart==='tee'?'#f8f6f1':'#45505a'};
   viewer?.setLayers(fittable(pair) ? [{ type: pair.type, size: sizeOf(pair), color: pair.color || '#3c4650' }] : $('#basic-layer').checked ? [basic] : []);
-  $('#photo-texture').disabled=!it?.crop;
-  viewer?.setPhoto($('#photo-texture').checked && it?.crop ? it.crop : null);
+  const pic = it?.crop || it?.photo;
+  $('#photo-texture').disabled = !pic;
+  viewer?.setPhoto($('#photo-texture').checked && pic ? pic : null, { pattern: it?.pattern });
   renderProductRow();
   if (fit.tab === 'compare') renderCompareTable(ct); else renderReport();
 }
@@ -307,6 +333,128 @@ $('#auto-rotate').addEventListener('change', e => viewer?.setAutoRotate(e.target
 for(const id of ['#photo-texture','#basic-layer']) $(id).addEventListener('change',applyFit);
 $('#fabric-color').addEventListener('input', e => viewer?.setFabricColor(e.target.value));
 
+// ---------- hang tag / care label ----------
+const tagState = { blob: null, rotate: 0, run: 0, parsed: null, url: '' };
+$('#tag-close').onclick = () => { $('#tag-panel').hidden = true; };
+$('#tag-rotate').onclick = () => { if (tagState.blob) { tagState.rotate = (tagState.rotate + 90) % 360; $('#tag-img').style.transform = `rotate(${tagState.rotate}deg)`; runTag(); } };
+async function readTagPhoto(file) {
+  let blob;
+  try { blob = await shrinkPhoto(file, 2000); } catch { toast('這張照片無法讀取，請換成 JPG 或 PNG'); return; }
+  tagState.blob = blob; tagState.rotate = 0;
+  if (tagState.url) URL.revokeObjectURL(tagState.url);
+  tagState.url = URL.createObjectURL(blob);
+  $('#tag-img').src = tagState.url; $('#tag-img').style.transform = '';
+  $('#tag-panel').hidden = false;
+  $('#tag-panel').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  runTag();
+}
+async function runTag() {
+  const run = ++tagState.run, st = $('#tag-status'), pr = $('#tag-progress');
+  $('#tag-form').hidden = true; pr.hidden = false; pr.querySelector('i').style.width = '0%';
+  st.textContent = '準備照片…';
+  if (LOW_MEM) pauseViewers(true);
+  try {
+    const canvas = await prepareTagImage(tagState.blob, tagState.rotate);
+    const { text, confidence } = await ocrTag(canvas, p => {
+      if (run !== tagState.run) return;
+      st.textContent = p.stage + (p.ratio != null ? ` · ${Math.round(p.ratio * 100)}%` : '');
+      if (p.ratio != null) pr.querySelector('i').style.width = Math.round(p.ratio * 100) + '%';
+    });
+    if (run !== tagState.run) return;
+    await brandsReady;
+    const t = parseTag(text, brands);
+    tagState.parsed = t;
+    const found = [t.brand && '品牌', t.size && '尺寸', t.asia && '號型', t.materials.length && '材質'].filter(Boolean);
+    st.textContent = found.length ? `讀到${found.join('、')}。可以直接修改下面的欄位。` : (text.trim().length < 6 ? '沒有讀到文字：請拍近一點、拍正，或按「轉 90° 再讀」。' : '讀到文字，但找不到尺寸。可以手動填，或轉 90° 再讀一次。');
+    if (confidence && confidence < 45 && found.length) st.textContent += '（照片有點模糊，請核對）';
+    renderTag(t);
+  } catch (err) {
+    if (run !== tagState.run) return;
+    console.error('tag', err);
+    st.textContent = '辨識沒有完成：' + String(err.message || err).slice(0, 120);
+  } finally {
+    if (run === tagState.run) { pr.hidden = true; if (LOW_MEM) pauseViewers(false); }
+  }
+}
+function tagFromForm() {
+  const f = $('#tag-form'), t = { ...(tagState.parsed || { materials: [] }) };
+  const size = f.size.value.trim().toUpperCase();
+  const reparsed = parseTag(`SIZE ${size}`, []);
+  t.size = reparsed.size || size || null;
+  if (/1[4-9]\d\s*\/\s*\d{2,3}/.test(size)) t.asia = reparsed.asia;
+  if (reparsed.waist) { t.waist = reparsed.waist; t.inseam = reparsed.inseam; }
+  const bn = f.brand.value.trim();
+  const b = brands.find(x => x.name.toLowerCase() === bn.toLowerCase() || (x.zh || []).includes(bn));
+  t.brand = bn ? { name: b ? b.name : bn } : null;
+  t.code = f.code.value.trim() || null;
+  return t;
+}
+function renderTag(t) {
+  const f = $('#tag-form');
+  f.hidden = false;
+  f.brand.value = t.brand?.name || '';
+  f.size.value = t.asia && t.size ? `${t.size} (${t.asia.code})` : t.asia ? t.asia.code : (t.size || '');
+  f.code.value = t.code || '';
+  $('#tag-raw').textContent = t.raw.trim() || '（沒有文字）';
+  renderTagJudge();
+  const targets = [];
+  if (cur.photo && !cur.outfit) targets.push(['cur', '正在分析的這件']);
+  state.items.forEach(i => targets.push([i.id, `衣櫃：${i.name}${i.size ? '（' + i.size + '）' : ''}`]));
+  targets.push(['new', '只看結果，不套用']);
+  $('#tag-target').innerHTML = targets.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+}
+function renderTagJudge() {
+  const t = tagFromForm();
+  const brand = brands.find(b => b.name === t.brand?.name);
+  const facts = [];
+  if (t.materials?.length) facts.push('材質 <b>' + t.materials.map(m => `${esc(m.fibre)} ${m.pct}%`).join('、') + '</b>');
+  if (t.origin) facts.push('產地 <b>' + esc(t.origin) + '</b>');
+  if (brand) facts.push(`<a href="../?q=${encodeURIComponent(brand.name)}">翻開 ${esc(brand.name)} 研究書</a>`);
+  $('#tag-facts').innerHTML = facts.join('・');
+  const j = judgeTag(t, state.body, prof().sex, brand);
+  $('#tag-judge').innerHTML = j.lines.length ? (j.label ? `<span class="verdict ${j.verdict}">${prof().estimated ? '依估算身形：' : ''}${j.label}</span>` : '') + j.lines.map(l => `<p>${esc(l)}</p>`).join('') : '<p class="hint">填入尺寸後，會和你的身形比對。</p>';
+  const links = chartLinks(t).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`);
+  links.push('<button type="button" data-tag-act="paste">貼上找到的尺寸表</button>');
+  if (t.materials?.length) links.push('<a href="../care/">看這個材質怎麼洗</a>');
+  $('#tag-links').innerHTML = links.join('');
+}
+$('#tag-form').addEventListener('input', () => renderTagJudge());
+$('#tag-links').addEventListener('click', e => {
+  if (e.target.closest('[data-tag-act="paste"]')) { $('#chart-edit').open = true; $('#fitting').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); setTimeout(() => $('#paste-chart').focus({ preventScroll: true }), 500); }
+});
+$('#tag-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const t = tagFromForm(), target = $('#tag-target').value;
+  const size = (t.size || '').toUpperCase();
+  const material = t.materials?.map(m => FIBRE_TO_MATERIAL[m.fibre]).find(Boolean) || null;
+  const tagInfo = { size: t.size, asia: t.asia?.code || null, waist: t.waist || null, materials: t.materials || [], code: t.code, origin: t.origin || null, read: Date.now() };
+  if (target === 'new') { toast('結果已顯示在上方，沒有套用到任何衣服'); return; }
+  if (target === 'cur') {
+    const f = $('#save-form');
+    if (t.brand) f.brand.value = t.brand.name;
+    if (size) f.size.value = size;
+    if (material && !cur.material) { cur.material = material; renderAnalysis(); }
+    cur.tag = tagInfo;
+    f.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    toast('已填進「加入我的衣櫃」，確認後按存進衣櫃');
+    return;
+  }
+  const it = state.items.find(i => i.id === target); if (!it) return;
+  if (t.brand) it.brand = t.brand.name;
+  if (size) { it.size = size; if (it.type && it.sizes && !it.sizes[size] && SIZE_ORDER.includes(size)) it.sizes[size] = clone(SIZE_TEMPLATES[it.type][size] || SIZE_TEMPLATES[it.type].M); }
+  if (material) it.material = material;
+  it.tag = tagInfo;
+  save(); renderWardrobe(); renderGarmentPick();
+  // a server (chatgpt.site version) may find the real measurement table for this garment
+  const online = it.type ? await fetchChartOnline(t, it.category) : null;
+  if (online) {
+    const r = online.table ? parseSizeChart(online.table) : { sizes: online.sizes };
+    if (r?.sizes && Object.keys(r.sizes).length) { it.sizes = clone(r.sizes); it.chartEdited = true; save(); toast(`找到 ${it.brand || '這件'} 的尺寸表${online.source ? '（' + online.source + '）' : ''}`); }
+  }
+  if (it.type) { loadItemIntoFit(it.id); $('#fitting').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' }); }
+  if (!online) toast(`已把 ${size || '尺寸'} 套用到「${it.name}」${it.type ? '，3D 人台換上這個尺寸' : ''}`);
+});
+
 // ---------- upload & analysis ----------
 const cur = { blob: null, img: null, photo: null, colors: [], color: null, category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: false };
 const drop = $('#drop');
@@ -329,13 +477,23 @@ cameraDialog.addEventListener('close', stopCamera);
 window.addEventListener('pagehide', () => { stopCamera(); if (cameraDialog.open) cameraDialog.close(); });
 $('#cancel-camera').onclick = () => cameraDialog.close();
 cameraVideo.onloadeddata = () => { $('#take-photo').disabled = !cameraVideo.videoWidth; };
-$('#open-camera').onclick = async () => {
+let cameraMode = 'garment';
+const CAMERA_TEXT = {
+  garment: ['拍攝衣服或整身穿搭', '整件衣服放進畫面，光線均勻、背景越單純越好。', '拍下並分析'],
+  tag: ['拍攝吊牌或洗標', '把印有尺寸的那一面拍清楚、拍正，文字盡量水平並填滿畫面，避免反光。', '拍下並讀取']
+};
+$('#open-camera').onclick = () => openCamera('garment');
+$('#open-tag').onclick = () => openCamera('tag');
+async function openCamera(mode) {
+  cameraMode = mode;
+  const [title, tip, shot] = CAMERA_TEXT[mode];
+  $('#camera-title').textContent = title; $('#camera-tip').textContent = tip; $('#take-photo').textContent = shot;
   $('#camera-status').textContent = '';
   if (!navigator.mediaDevices?.getUserMedia) { $('#native-camera').click(); return; }
   const session = ++cameraSession;
   cameraDialog.showModal();
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
+    const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}, audio: false});
     if (session !== cameraSession || !cameraDialog.open) { stream.getTracks().forEach(track => track.stop()); return; }
     cameraVideo.srcObject = stream;
     await cameraVideo.play();
@@ -344,29 +502,36 @@ $('#open-camera').onclick = async () => {
     cameraDialog.close();
     $('#camera-status').textContent = err.name === 'NotAllowedError' ? '請允許使用相機後再試一次，或從下方選擇照片。' : '無法開啟相機，請確認裝置已連接，或從下方選擇照片。';
   }
-};
+}
 $('#take-photo').onclick = () => {
   if (!cameraVideo.videoWidth) return;
   $('#take-photo').disabled = true;
-  const frame = document.createElement('canvas');
-  frame.width = cameraVideo.videoWidth; frame.height = cameraVideo.videoHeight;
-  frame.getContext('2d').drawImage(cameraVideo, 0, 0);
+  const frame = document.createElement('canvas'), k = Math.min(1, MAX_SIDE / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
+  frame.width = Math.round(cameraVideo.videoWidth * k); frame.height = Math.round(cameraVideo.videoHeight * k);
+  frame.getContext('2d').drawImage(cameraVideo, 0, 0, frame.width, frame.height);
+  const mode = cameraMode;
   cameraDialog.close();
-  frame.toBlob(blob => { if (blob) handleFile(blob); else $('#camera-status').textContent = '照片未能儲存，請重新拍攝。'; }, 'image/jpeg', 0.92);
+  frame.toBlob(blob => {
+    frame.width = frame.height = 0;
+    if (!blob) { $('#camera-status').textContent = '照片未能儲存，請重新拍攝。'; return; }
+    if (mode === 'tag') readTagPhoto(blob); else handleFile(blob);
+  }, 'image/jpeg', 0.9);
 };
 $('#native-camera').onchange = e => {
   const photo = e.target.files[0];
-  if (photo) handleFile(photo);
+  if (photo) (cameraMode === 'tag' ? readTagPhoto : handleFile)(photo);
   e.target.value = '';
 };
-async function handleFile(blob, sampleName) {
+$('#tag-file').onchange = e => { const f = e.target.files[0]; if (f) readTagPhoto(f); e.target.value = ''; };
+async function handleFile(original, sampleName) {
   const revision = ++photoRevision;
   cancelAnalysis();
-  let img;
-  try { img = await loadImage(blob); }
+  let img, blob;
+  // phone photos are 12–50 MP; everything downstream only needs ~1280 px, so shrink once, right away
+  try { blob = await shrinkPhoto(original); img = await loadImage(blob); }
   catch { toast('這張照片無法讀取，請換成 JPG 或 PNG'); return; }
   if (revision !== photoRevision) return;
-  Object.assign(cur, { crop:null, masked:false, blob, img, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: !!sampleName });
+  Object.assign(cur, { crop:null, masked:false, tag:null, blob, img, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: !!sampleName });
   $('#preview').src = cur.photo; $('#preview').hidden = false;
   $('.drop-empty').hidden = true;
   $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
@@ -380,7 +545,69 @@ async function handleFile(blob, sampleName) {
   runAI();
 }
 function loadImage(blob) {
-  return new Promise((res, rej) => { const u = typeof blob === 'string' ? blob : URL.createObjectURL(blob); const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+  return new Promise((res, rej) => {
+    const own = typeof blob !== 'string', u = own ? URL.createObjectURL(blob) : blob, i = new Image();
+    i.decoding = 'async';
+    i.onload = () => { res(i); };
+    i.onerror = e => { if (own) URL.revokeObjectURL(u); rej(e); };
+    i.src = u;
+  });
+}
+const MAX_SIDE = 1280;
+// Decode once at reduced size (createImageBitmap can resize while decoding), respect EXIF rotation,
+// and hand back a small JPEG. Falls back to an <img> + canvas on browsers without resize options.
+async function shrinkPhoto(blob, max = MAX_SIDE) {
+  if (!(blob instanceof Blob)) return blob;
+  let src = null, url = '';
+  try {
+    // oriented size from the file header, then decode straight to the small size
+    const { w, h } = await imageSize(blob);
+    const k = Math.min(1, max / Math.max(w, h)), tw = Math.max(1, Math.round(w * k)), th = Math.max(1, Math.round(h * k));
+    src = await createImageBitmap(blob, { imageOrientation: 'from-image', resizeWidth: tw, resizeHeight: th, resizeQuality: 'high' });
+    // some engines resize before rotating: if the shape came out wrong, decode the slow way
+    if (Math.abs(src.width / src.height - tw / th) > 0.02) { src.close(); src = null; throw 0; }
+  } catch {
+    url = URL.createObjectURL(blob);
+    src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  }
+  const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight, k = Math.min(1, max / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  src.close?.(); if (url) { URL.revokeObjectURL(url); src.src = ''; }
+  const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+  c.width = c.height = 0;
+  return out || blob;
+}
+// width/height of an image without decoding all of its pixels (JPEG SOF / PNG IHDR / WebP headers)
+async function imageSize(blob) {
+  const b = new Uint8Array(await blob.slice(0, Math.min(blob.size, 512 * 1024)).arrayBuffer());
+  const u16 = i => (b[i] << 8) | b[i + 1];
+  if (b[0] === 0x89 && b[1] === 0x50) return { w: (b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, h: (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0 };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let orient = 1;
+    for (let i = 2; i < b.length - 9;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1], len = u16(i + 2);
+      if (m === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78) {
+        // EXIF orientation (5–8 swap width and height)
+        const t = i + 10, le = b[t] === 0x49, r16 = o => le ? b[t + o] | b[t + o + 1] << 8 : b[t + o] << 8 | b[t + o + 1];
+        const r32 = o => le ? (b[t + o] | b[t + o + 1] << 8 | b[t + o + 2] << 16 | b[t + o + 3] << 24) : (b[t + o] << 24 | b[t + o + 1] << 16 | b[t + o + 2] << 8 | b[t + o + 3]);
+        const ifd = r32(4), n = r16(ifd);
+        for (let e = 0; e < n; e++) { const o = ifd + 2 + e * 12; if (r16(o) === 0x112) orient = r16(o + 8); }
+      }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        const h = u16(i + 5), w = u16(i + 7);
+        return orient >= 5 ? { w: h, h: w } : { w, h };
+      }
+      i += 2 + len;
+    }
+  }
+  if (b[8] === 0x57 && b[9] === 0x45) { // WEBP
+    if (String.fromCharCode(b[12], b[13], b[14], b[15]) === 'VP8X') return { w: 1 + (b[24] | b[25] << 8 | b[26] << 16), h: 1 + (b[27] | b[28] << 8 | b[29] << 16) };
+    if (String.fromCharCode(b[12], b[13], b[14], b[15]) === 'VP8 ') return { w: (b[26] | b[27] << 8) & 0x3fff, h: (b[28] | b[29] << 8) & 0x3fff };
+    if (String.fromCharCode(b[12], b[13], b[14], b[15]) === 'VP8L') { const v = b[21] | b[22] << 8 | b[23] << 16 | b[24] << 24; return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; }
+  }
+  throw Error('unknown size');
 }
 function thumb(img, S = 360) {
   const c = document.createElement('canvas'); const r = Math.min(1, S / Math.max(img.width, img.height));
@@ -436,6 +663,7 @@ async function runAI() {
   }, 45000);
   $('#retry-note').hidden = true;
   st.textContent = '下載模型 · 正在連線';
+  if (LOW_MEM) pauseViewers(true);
   try {
     const answer = await new Promise((resolve,reject) => {
       const worker = analysisWorker ||= new Worker(new URL('../assets/fit/analysis-worker.js',import.meta.url), {type:'module'});
@@ -454,7 +682,7 @@ async function runAI() {
         if(p.total) pr.querySelector('i').style.width = Math.round(p.ratio*100)+'%';
         st.textContent = p.stage || (p.ratio>=1 ? '初始化模型 · 已下載 ' : '下載模型 · ') + Math.round(p.loaded/1048576)+' / '+Math.round(p.total/1048576)+' MB';
       };
-      worker.postMessage({blob:cur.blob,single:cur.single});
+      worker.postMessage({blob:cur.blob,single:cur.single,lowMem:LOW_MEM});
     });
     const {res,seg,piece} = answer;
     if (answer.outfit) {
@@ -492,6 +720,7 @@ async function runAI() {
   } finally {
     clearTimeout(slow);
     if (activeRun === controller) {
+      if (LOW_MEM) pauseViewers(false);
       activeRun = null; controller.signal.onabort = null;
       btn.disabled = false; pr.hidden = true; $('#retry-note').hidden = true; drop.classList.remove('scanning');
     }
@@ -567,10 +796,13 @@ $('#style-bars').addEventListener('input', e => {
   renderReco();
 });
 $('#region').addEventListener('change', renderReco);
+$('#brand-kind').addEventListener('change', renderReco);
+$('#budget').addEventListener('change', renderReco);
 
 async function renderReco() {
   await brandsReady;
-  const list = recommendBrands(brands, cur.styles || {}, { category: cur.category, material: cur.material, region: $('#region').value, limit: 8 });
+  const list = recommendBrands(brands, cur.styles || {}, { category: cur.category, material: cur.material, region: $('#region').value, kind: $('#brand-kind').value, budget: +$('#budget').value || 0, limit: 8 });
+  if (!list.length) { $('#reco').innerHTML = '<p class="hint">這個類型與預算的組合沒有符合的品牌，放寬一個條件試試。</p>'; renderStyling([]); return; }
   $('#reco').innerHTML = recoCards(list);
   addSaveButtons($('#reco'));
   renderStyling(list.map(b => b.name));
@@ -600,7 +832,7 @@ function renderStyling(shown = []) {
     `<span class="pair"><i style="background:${c.hex}"></i><b>${esc(c.name)}</b><small>${esc(c.why)}</small></span>`).join('') + '</div>';
   const used = new Set(shown);
   $('#directions').innerHTML = dirs.map((d, i) => {
-    const bs = directionBrands(brands, d, { region: $('#region').value, exclude: [...used], limit: 3 });
+    const bs = directionBrands(brands, d, { region: $('#region').value, budget: +$('#budget').value || 0, exclude: [...used], limit: 3 });
     bs.forEach(b => used.add(b.name));
     const f = outfitFormula(d, base);
     const formula = `<b>${esc(base.label)}</b>` + f.map(x => `＋<span>${x.color ? `<i style="background:${x.color.hex}"></i>${esc(x.color.name)}` : ''}${esc(x.piece || SLOT_NAMES[x.slot])}</span>`).join('');
@@ -641,7 +873,8 @@ function recoCards(list) {
     <a class="reco-link" href="../?q=${encodeURIComponent(b.name)}" aria-label="翻開 ${esc(b.name)} 研究書"></a>
     <span class="match">${Math.round(Math.min(0.97, b.score / max * 0.94) * 100)}%</span>
     <div class="logo">${b.logo ? `<img src="../${b.logo}" alt="${esc(b.name)}" loading="lazy">` : `<span>${esc(b.name)}</span>`}</div>
-    <div><h4>${esc(b.name)}</h4><p>${b.regions.map(r => REGION_LABELS[r]).join('・')}｜${b.styles.map(s => STYLE_LABELS[s] || '選品').join('、')}</p>
+    <div><h4>${esc(b.name)}</h4><p>${b.regions.map(r => REGION_LABELS[r]).join('・')}｜${b.styles.map(s => STYLE_LABELS[s] || KIND_LABELS[s]).filter(Boolean).join('、')}</p>
+    ${b.price ? `<p class="price" title="${esc(PRICE_TIERS[b.price].range)}（一般單品參考價）"><b>${'$'.repeat(b.price)}</b>${PRICE_TIERS[b.price].label}・${PRICE_TIERS[b.price].range.replace('一件約 ', '')}</p>` : ''}
     <p>${b.why ? `因為你的衣服偏「${STYLE_LABELS[b.why]}」` : ''}</p><span class="go">翻開研究書 ↗</span></div></article>`).join('');
 }
 
@@ -655,7 +888,7 @@ $('#save-form').addEventListener('submit', async e => {
   const item = {
     id: 'i' + Date.now().toString(36), name: f.name.value.trim() || '未命名衣服', brand: f.brand.value.trim(),
     category: cur.category, type, size, crop: cur.crop, photo: cur.photo, color: cur.color, colorName: cur.colors.find(c => c.hex === cur.color)?.name,
-    styles: cur.styles, material: cur.material, pattern: cur.pattern, ai: !!cur.ai, created: Date.now()
+    styles: cur.styles, material: cur.material, pattern: cur.pattern, ai: !!cur.ai, tag: cur.tag || null, created: Date.now()
   };
   if (type) { item.sizes = clone(SIZE_TEMPLATES[type]); if (size && !item.sizes[size]) item.sizes[size] = clone(SIZE_TEMPLATES[type].M); }
   state.items.unshift(item);

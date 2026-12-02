@@ -1,5 +1,5 @@
 {
- "_about": "Short static brand books for brands commonly found in Taiwan (malls, LaLaport, Mitsui Outlet Park, department stores, online). Used by the GitHub Pages static mode when no designer profile exists. Facts are written in our own words; 'taiwan' describes where the brand can be bought, checked 2026-12-02 against the listed sources. Re-check before relying on store details.",
+ "_about": "Short static brand books for brands commonly found in Taiwan (malls, LaLaport, Mitsui Outlet Park, department stores, online). Used by the GitHub Pages static mode when no designer profile exists. Facts are written in our own words; 'taiwan' describes where the brand can be bought, checked 2026-12-02 against the listed sources. Re-check before relying on store details. 2026-12 expansion entries (streetwear, fast fashion, outdoor, select shops, designers) carry origin/founding/known items only, without store details.",
  "checked": "2026-12-02",
  "brands": [
   {
@@ -974,6 +974,1011 @@
      "url": "https://www.momoshop.com.tw/categories/2101300812"
     }
    ]
+  },
+  {
+   "name": "A BATHING APE",
+   "zh": [
+    "BAPE",
+    "猿人頭"
+   ],
+   "origin": "日本",
+   "founded": "1993",
+   "about": "NIGO 在東京裏原宿創立的街頭品牌，猿人頭標誌與迷彩鯊魚帽 T 是 2000 年代潮流的代表。",
+   "known": "迷彩、Shark Hoodie、BAPE STA 球鞋"
+  },
+  {
+   "name": "NEIGHBORHOOD",
+   "zh": [
+    "NBHD"
+   ],
+   "origin": "日本",
+   "founded": "1994",
+   "about": "瀧澤伸介創立，以機車文化、軍裝與工裝為根底的裏原宿品牌。",
+   "known": "工作外套、骷髏印花、機車夾克"
+  },
+  {
+   "name": "WTAPS",
+   "zh": [
+    "W)TAPS"
+   ],
+   "origin": "日本",
+   "founded": "1996",
+   "about": "西山徹的品牌，把美軍軍品的版型與細節改成日常街頭服。",
+   "known": "軍裝外套、工作襯衫、窄口工裝褲"
+  },
+  {
+   "name": "HUMAN MADE",
+   "zh": [
+    "HM"
+   ],
+   "origin": "日本",
+   "founded": "2010",
+   "about": "NIGO 第二個品牌，復古美式印花、紅心標誌，用料講究的懷舊街頭服。",
+   "known": "愛心 Logo T、Varsity 外套、帆布包"
+  },
+  {
+   "name": "mastermind JAPAN",
+   "zh": [
+    "MMJ"
+   ],
+   "origin": "日本",
+   "founded": "1997",
+   "about": "本間正章創立，以骷髏標誌與全黑高價街頭服聞名。",
+   "known": "骷髏刺繡、黑色帽 T"
+  },
+  {
+   "name": "WACKO MARIA",
+   "zh": [
+    "瓦可瑪莉亞"
+   ],
+   "origin": "日本",
+   "founded": "2005",
+   "about": "前足球員森敦彥與石塚啟次創立，夏威夷襯衫、爵士與雷鬼音樂文化。",
+   "known": "夏威夷襯衫、豹紋單品"
+  },
+  {
+   "name": "AMBUSH",
+   "zh": [],
+   "origin": "日本",
+   "founded": "2008",
+   "about": "YOON 與 VERBAL 從飾品起家，後擴展成成衣，具未來感的街頭時裝。",
+   "known": "金屬飾品、寬版西裝"
+  },
+  {
+   "name": "Palace",
+   "zh": [
+    "Palace Skateboards",
+    "三角牌"
+   ],
+   "origin": "英國",
+   "founded": "2009",
+   "about": "倫敦滑板品牌，三角形 Tri-Ferg 標誌，以幽默跨界與每週發售聞名。",
+   "known": "Tri-Ferg Logo T、聯名系列"
+  },
+  {
+   "name": "Off-White",
+   "zh": [
+    "Off-White c/o Virgil Abloh",
+    "OW"
+   ],
+   "origin": "義大利",
+   "founded": "2012",
+   "about": "Virgil Abloh 創立，引號字樣與斜條紋把街頭服帶進巴黎時裝週。",
+   "known": "斜紋 Logo、引號字樣、工業束帶"
+  },
+  {
+   "name": "KITH",
+   "zh": [
+    "基斯"
+   ],
+   "origin": "美國",
+   "founded": "2011",
+   "about": "Ronnie Fieg 在紐約創立的選品店暨品牌，以大量品牌聯名與店舖設計聞名。",
+   "known": "Box Logo 帽 T、聯名球鞋"
+  },
+  {
+   "name": "Noah",
+   "zh": [],
+   "origin": "美國",
+   "founded": "2015",
+   "about": "前 Supreme 創意總監 Brendon Babenzien 的品牌，混合衝浪、學院風與環保理念。",
+   "known": "橄欖球衫、十字 Logo T"
+  },
+  {
+   "name": "Awake NY",
+   "zh": [],
+   "origin": "美國",
+   "founded": "2012",
+   "about": "Angelo Baque 創立，紐約街頭與移民文化，常見經典運動品牌聯名。",
+   "known": "刺繡 Logo T、棒球帽"
+  },
+  {
+   "name": "Corteiz",
+   "zh": [
+    "CRTZ"
+   ],
+   "origin": "英國",
+   "founded": "2017",
+   "about": "倫敦品牌，以限量突襲式發售與「Alcatraz」標誌爆紅。",
+   "known": "Cargo 工裝褲、Alcatraz Logo 帽 T"
+  },
+  {
+   "name": "Denim Tears",
+   "zh": [],
+   "origin": "美國",
+   "founded": "2019",
+   "about": "Tremaine Emory 的品牌，用棉花花圈牛仔褲討論非裔美國人的歷史。",
+   "known": "棉花花圈印花牛仔褲"
+  },
+  {
+   "name": "Gallery Dept.",
+   "zh": [],
+   "origin": "美國",
+   "founded": "2016",
+   "about": "Josué Thomas 在洛杉磯以手繪、潑漆二手改造做出的高價街頭服。",
+   "known": "潑漆喇叭牛仔褲"
+  },
+  {
+   "name": "Represent",
+   "zh": [],
+   "origin": "英國",
+   "founded": "2011",
+   "about": "曼徹斯特的兄弟品牌，高磅數棉料與做舊印花的高級街頭服。",
+   "known": "Owners Club 帽 T"
+  },
+  {
+   "name": "CLOT",
+   "zh": [
+    "陳冠希潮牌"
+   ],
+   "origin": "香港",
+   "founded": "2003",
+   "about": "陳冠希與 Kevin Poon 創立，融合東方元素與街頭文化，常與 Nike 聯名。",
+   "known": "絲綢印花、Nike 聯名球鞋"
+  },
+  {
+   "name": "MADNESS",
+   "zh": [],
+   "origin": "香港",
+   "founded": "2016",
+   "about": "余文樂創立的街頭品牌，以軍裝與工裝為主調。",
+   "known": "軍裝夾克、Logo T"
+  },
+  {
+   "name": "Brain Dead",
+   "zh": [],
+   "origin": "美國",
+   "founded": "2014",
+   "about": "Kyle Ng 與 Ed Davis 在洛杉磯創立，龐克、地下漫畫與藝術拼貼風格。",
+   "known": "迷幻字體印花、針織衫"
+  },
+  {
+   "name": "Pleasures",
+   "zh": [],
+   "origin": "美國",
+   "founded": "2015",
+   "about": "洛杉磯品牌，以龐克、後龐克樂團與次文化圖像做印花。",
+   "known": "樂團風印花 T"
+  },
+  {
+   "name": "Cav Empt",
+   "zh": [
+    "C.E"
+   ],
+   "origin": "日本",
+   "founded": "2011",
+   "about": "Sk8thing 與 Toby Feltwell 創立，賽博龐克式的資訊圖表印花。",
+   "known": "數位雜訊印花、拼接帽 T"
+  },
+  {
+   "name": "Billionaire Boys Club",
+   "zh": [
+    "BBC"
+   ],
+   "origin": "美國",
+   "founded": "2003",
+   "about": "Pharrell Williams 與 NIGO 創立，太空人與美元符號印花。",
+   "known": "太空人印花 T"
+  },
+  {
+   "name": "Anti Social Social Club",
+   "zh": [
+    "ASSC"
+   ],
+   "origin": "美國",
+   "founded": "2015",
+   "about": "Neek Lurk 創立，以粉紅字樣與自嘲語錄引發排隊搶購。",
+   "known": "粉紅 Logo 帽 T"
+  },
+  {
+   "name": "LMC",
+   "zh": [
+    "Lost Management Cities"
+   ],
+   "origin": "韓國",
+   "founded": "2010",
+   "about": "韓國街頭品牌，運動校隊風 Logo 在年輕人間流行。",
+   "known": "Logo 帽 T、棒球帽"
+  },
+  {
+   "name": "mahagrid",
+   "zh": [
+    "馬哈格利"
+   ],
+   "origin": "韓國",
+   "founded": "2014",
+   "about": "從滑板文化出發的韓國街頭品牌，大 Logo 寬版剪裁。",
+   "known": "寬版 Logo T"
+  },
+  {
+   "name": "NERDY",
+   "zh": [
+    "諾迪"
+   ],
+   "origin": "韓國",
+   "founded": "2013",
+   "about": "韓國運動休閒品牌，運動套裝與 Logo 單品受年輕人喜愛。",
+   "known": "運動外套、成套運動服"
+  },
+  {
+   "name": "EMIS",
+   "zh": [],
+   "origin": "韓國",
+   "founded": "2017",
+   "about": "以帽子起家的韓國品牌，金屬小 Logo 球帽是代表。",
+   "known": "金屬 Logo 球帽"
+  },
+  {
+   "name": "Remix",
+   "zh": [
+    "REMIX",
+    "瑞米克斯"
+   ],
+   "origin": "台灣",
+   "founded": "2003",
+   "about": "台灣早期街頭品牌之一，結合流行音樂與次文化。",
+   "known": "Logo T、帽 T"
+  },
+  {
+   "name": "Bershka",
+   "zh": [],
+   "origin": "西班牙",
+   "founded": "1998",
+   "group": "Inditex（ZARA 母集團）",
+   "about": "ZARA 集團旗下，主打年輕族群的潮流平價服飾。",
+   "known": "寬褲、短版上衣"
+  },
+  {
+   "name": "Pull&Bear",
+   "zh": [
+    "Pull and Bear"
+   ],
+   "origin": "西班牙",
+   "founded": "1991",
+   "group": "Inditex",
+   "about": "Inditex 旗下休閒品牌，偏衝浪與校園風。",
+   "known": "Logo T、寬版牛仔褲"
+  },
+  {
+   "name": "Stradivarius",
+   "zh": [],
+   "origin": "西班牙",
+   "founded": "1994",
+   "group": "Inditex",
+   "about": "Inditex 旗下女裝品牌，價格親民的流行款。",
+   "known": "洋裝、針織上衣"
+  },
+  {
+   "name": "COS",
+   "zh": [],
+   "origin": "瑞典／英國",
+   "founded": "2007",
+   "group": "H&M 集團",
+   "about": "H&M 集團的極簡線，用較好的布料做建築感的基本款。",
+   "known": "寬版襯衫、羊毛針織、極簡大衣"
+  },
+  {
+   "name": "Weekday",
+   "zh": [],
+   "origin": "瑞典",
+   "founded": "2002",
+   "group": "H&M 集團",
+   "about": "H&M 集團的丹寧與北歐街頭品牌。",
+   "known": "寬版牛仔褲"
+  },
+  {
+   "name": "Monki",
+   "zh": [],
+   "origin": "瑞典",
+   "founded": "2006",
+   "group": "H&M 集團",
+   "about": "H&M 集團的年輕女裝，斯堪地那維亞式的玩味風格。",
+   "known": "牛仔、印花上衣"
+  },
+  {
+   "name": "& Other Stories",
+   "zh": [
+    "Other Stories"
+   ],
+   "origin": "瑞典",
+   "founded": "2013",
+   "group": "H&M 集團",
+   "about": "H&M 集團的女裝，巴黎、斯德哥爾摩、洛杉磯設計工作室輪流出款。",
+   "known": "洋裝、皮件"
+  },
+  {
+   "name": "MANGO",
+   "zh": [
+    "芒果"
+   ],
+   "origin": "西班牙",
+   "founded": "1984",
+   "about": "巴塞隆納的平價時裝品牌，偏通勤與度假感。",
+   "known": "西裝外套、洋裝"
+  },
+  {
+   "name": "Primark",
+   "zh": [],
+   "origin": "愛爾蘭",
+   "founded": "1969",
+   "about": "英愛地區超低價服飾連鎖，只做實體店。",
+   "known": "平價基本款"
+  },
+  {
+   "name": "SHEIN",
+   "zh": [
+    "希音"
+   ],
+   "origin": "中國（總部新加坡）",
+   "founded": "2008",
+   "about": "超快時尚電商，每天上架大量新款，價格極低，也因環境與勞動問題受批評。",
+   "known": "平價流行女裝"
+  },
+  {
+   "name": "Forever 21",
+   "zh": [
+    "F21"
+   ],
+   "origin": "美國",
+   "founded": "1984",
+   "about": "洛杉磯快時尚品牌，主打青少年流行款。",
+   "known": "平價流行上衣"
+  },
+  {
+   "name": "Old Navy",
+   "zh": [],
+   "origin": "美國",
+   "founded": "1994",
+   "group": "Gap Inc.",
+   "about": "Gap 集團的平價家庭服飾。",
+   "known": "基本款 T、家庭裝"
+  },
+  {
+   "name": "American Eagle",
+   "zh": [
+    "AE",
+    "美國老鷹"
+   ],
+   "origin": "美國",
+   "founded": "1977",
+   "about": "美式休閒與牛仔，校園風代表。",
+   "known": "牛仔褲、連帽外套"
+  },
+  {
+   "name": "SPAO",
+   "zh": [
+    "斯帕奧"
+   ],
+   "origin": "韓國",
+   "founded": "2009",
+   "group": "E-Land",
+   "about": "韓國本土 SPA 品牌，常與動漫角色聯名。",
+   "known": "聯名 T、基本款"
+  },
+  {
+   "name": "8seconds",
+   "zh": [
+    "8 seconds"
+   ],
+   "origin": "韓國",
+   "founded": "2012",
+   "group": "三星物產",
+   "about": "三星物產的韓國快時尚品牌。",
+   "known": "襯衫、寬褲"
+  },
+  {
+   "name": "TOPTEN10",
+   "zh": [
+    "TOPTEN"
+   ],
+   "origin": "韓國",
+   "founded": "2002",
+   "group": "Shinsung Tongsang",
+   "about": "韓國平價基本款品牌。",
+   "known": "基本款 T、刷毛"
+  },
+  {
+   "name": "Urban Revivo",
+   "zh": [
+    "UR 中國"
+   ],
+   "origin": "中國",
+   "founded": "2006",
+   "about": "中國本土快時尚，偏都會女裝。",
+   "known": "洋裝、西裝外套"
+  },
+  {
+   "name": "Bossini",
+   "zh": [
+    "堡獅龍"
+   ],
+   "origin": "香港",
+   "founded": "1987",
+   "about": "香港平價休閒服飾，90 年代在台灣也很常見。",
+   "known": "Polo 衫、基本款"
+  },
+  {
+   "name": "Salomon",
+   "zh": [
+    "薩洛蒙"
+   ],
+   "origin": "法國",
+   "founded": "1947",
+   "group": "Amer Sports",
+   "about": "從滑雪裝備起家的法國越野品牌，越野跑鞋成為機能穿搭必備。",
+   "known": "XT-6、Speedcross 越野鞋"
+  },
+  {
+   "name": "and wander",
+   "zh": [
+    "アンドワンダー"
+   ],
+   "origin": "日本",
+   "founded": "2011",
+   "about": "前 ISSEY MIYAKE 設計師創立，把登山機能做成時髦的都會服裝。",
+   "known": "輕量羽絨、反光字樣外套"
+  },
+  {
+   "name": "Goldwin",
+   "zh": [
+    "ゴールドウイン"
+   ],
+   "origin": "日本",
+   "founded": "1950",
+   "about": "日本運動服大廠，旗下機能線以精緻剪裁與素材著稱（也是 TNF 日本代理）。",
+   "known": "Gore-Tex 外套、機能長褲"
+  },
+  {
+   "name": "mont-bell",
+   "zh": [
+    "montbell",
+    "モンベル",
+    "夢倍樂"
+   ],
+   "origin": "日本",
+   "founded": "1975",
+   "about": "辰野勇創立的登山品牌，輕量、價格實在，台灣山友很常見。",
+   "known": "Storm Cruiser 雨衣、輕羽絨"
+  },
+  {
+   "name": "Norrøna",
+   "zh": [
+    "Norrona",
+    "諾羅納"
+   ],
+   "origin": "挪威",
+   "founded": "1929",
+   "about": "挪威家族經營的戶外品牌，高彩度、極地等級的硬殼外套。",
+   "known": "Lofoten 硬殼外套"
+  },
+  {
+   "name": "Haglöfs",
+   "zh": [
+    "Haglofs"
+   ],
+   "origin": "瑞典",
+   "founded": "1914",
+   "about": "瑞典歷史悠久的登山品牌，背包與硬殼外套。",
+   "known": "登山背包、硬殼外套"
+  },
+  {
+   "name": "Fjällräven",
+   "zh": [
+    "Fjallraven",
+    "小狐狸"
+   ],
+   "origin": "瑞典",
+   "founded": "1960",
+   "about": "北極狐標誌的瑞典品牌，Kånken 方包與 G-1000 耐磨布料。",
+   "known": "Kånken 背包、Greenland 外套"
+  },
+  {
+   "name": "Klättermusen",
+   "zh": [
+    "攀爬鼠"
+   ],
+   "origin": "瑞典",
+   "founded": "1975",
+   "about": "以環保材料與嚴謹設計聞名的瑞典登山品牌。",
+   "known": "高價硬殼、羊毛層"
+  },
+  {
+   "name": "Houdini",
+   "zh": [],
+   "origin": "瑞典",
+   "founded": "1993",
+   "about": "以可回收、循環設計為核心的瑞典機能服飾。",
+   "known": "Power Air 刷毛"
+  },
+  {
+   "name": "Mountain Hardwear",
+   "zh": [
+    "MHW"
+   ],
+   "origin": "美國",
+   "founded": "1993",
+   "group": "Columbia",
+   "about": "高海拔攀登裝備起家，羽絨與帳篷。",
+   "known": "Ghost Whisperer 羽絨"
+  },
+  {
+   "name": "Marmot",
+   "zh": [
+    "土撥鼠"
+   ],
+   "origin": "美國",
+   "founded": "1974",
+   "about": "以 PreCip 防水外套聞名的美國戶外品牌。",
+   "known": "PreCip 雨衣"
+  },
+  {
+   "name": "Canada Goose",
+   "zh": [
+    "加拿大鵝"
+   ],
+   "origin": "加拿大",
+   "founded": "1957",
+   "about": "極地羽絨大衣，郊狼毛帽緣是早期標誌（2022 年起停用皮草）。",
+   "known": "Expedition 派克大衣"
+  },
+  {
+   "name": "DESCENTE ALLTERRAIN",
+   "zh": [
+    "迪桑特 水沢"
+   ],
+   "origin": "日本",
+   "founded": "2008",
+   "group": "Descente",
+   "about": "Descente 的高階機能線，水沢羽絨以無縫熱壓技術聞名。",
+   "known": "Mizusawa Down"
+  },
+  {
+   "name": "ACRONYM",
+   "zh": [
+    "ACR"
+   ],
+   "origin": "德國",
+   "founded": "1994",
+   "about": "Errolson Hugh 的機能服裝實驗室，techwear 一詞的代名詞。",
+   "known": "J1A 外套、P30 工裝褲"
+  },
+  {
+   "name": "Arc’teryx Veilance",
+   "zh": [
+    "Veilance"
+   ],
+   "origin": "加拿大",
+   "founded": "2009",
+   "group": "Amer Sports",
+   "about": "始祖鳥的都會極簡線，把登山技術做成西裝外套與大衣。",
+   "known": "Monitor 大衣、機能西裝"
+  },
+  {
+   "name": "HOKA",
+   "zh": [
+    "HOKA ONE ONE"
+   ],
+   "origin": "美國（法國創立）",
+   "founded": "2009",
+   "group": "Deckers",
+   "about": "厚底緩震跑鞋，從越野跑圈紅到日常穿搭。",
+   "known": "Clifton、Bondi 跑鞋"
+  },
+  {
+   "name": "On",
+   "zh": [
+    "On Running",
+    "昂跑"
+   ],
+   "origin": "瑞士",
+   "founded": "2010",
+   "about": "CloudTec 鏤空大底的瑞士跑鞋與運動服。",
+   "known": "Cloudmonster 跑鞋"
+  },
+  {
+   "name": "Gramicci",
+   "zh": [
+    "格拉米奇"
+   ],
+   "origin": "美國",
+   "founded": "1982",
+   "about": "攀岩褲起家，腰帶與菱形補強襠部是經典。",
+   "known": "攀岩褲、短褲"
+  },
+  {
+   "name": "Satisfy",
+   "zh": [],
+   "origin": "法國",
+   "founded": "2015",
+   "about": "巴黎跑步品牌，做舊、帶龐克味的高價跑步服。",
+   "known": "MothTech 跑步 T"
+  },
+  {
+   "name": "Wildland",
+   "zh": [
+    "荒野"
+   ],
+   "origin": "台灣",
+   "founded": "1999",
+   "about": "台灣本土戶外品牌，價格親民，機能外套與排汗衣很普及。",
+   "known": "防水外套、排汗衣"
+  },
+  {
+   "name": "MOUNTNEER",
+   "zh": [
+    "山林"
+   ],
+   "origin": "台灣",
+   "founded": "1988",
+   "about": "台灣老字號登山服飾品牌。",
+   "known": "防風外套、登山褲"
+  },
+  {
+   "name": "Dover Street Market",
+   "zh": [
+    "DSM"
+   ],
+   "origin": "英國",
+   "founded": "2004",
+   "group": "COMME des GARÇONS",
+   "about": "川久保玲與 Adrian Joffe 創立的概念百貨，店中店形式陳列前衛品牌。",
+   "known": "CDG 全線、前衛設計師"
+  },
+  {
+   "name": "SSENSE",
+   "zh": [],
+   "origin": "加拿大",
+   "founded": "2003",
+   "about": "蒙特婁的線上精品選品網站，以獨立設計師與編輯內容著稱。",
+   "known": "線上設計師品牌"
+  },
+  {
+   "name": "END.",
+   "zh": [
+    "END Clothing"
+   ],
+   "origin": "英國",
+   "founded": "2005",
+   "about": "英國選品店與電商，球鞋發售與獨立品牌齊全。",
+   "known": "球鞋、北歐與日本品牌"
+  },
+  {
+   "name": "10 Corso Como",
+   "zh": [],
+   "origin": "義大利",
+   "founded": "1990",
+   "about": "米蘭的概念店先驅，結合藝廊、書店與時裝。",
+   "known": "精品與藝術選品"
+  },
+  {
+   "name": "Ron Herman",
+   "zh": [
+    "朗赫曼"
+   ],
+   "origin": "美國",
+   "founded": "1976",
+   "about": "洛杉磯 Melrose 的老牌選品店，加州休閒與高價基本款。",
+   "known": "加州休閒選品"
+  },
+  {
+   "name": "EDIFICE",
+   "zh": [],
+   "origin": "日本",
+   "founded": "1988",
+   "group": "BAYCREW'S",
+   "about": "BAYCREW'S 旗下男裝選品店，偏法式通勤。",
+   "known": "西裝、針織"
+  },
+  {
+   "name": "BEAUTY&YOUTH",
+   "zh": [
+    "B&Y"
+   ],
+   "origin": "日本",
+   "founded": "1998",
+   "group": "UNITED ARROWS",
+   "about": "UNITED ARROWS 旗下較年輕、休閒的選品線。",
+   "known": "日系休閒選品"
+  },
+  {
+   "name": "1LDK",
+   "zh": [],
+   "origin": "日本",
+   "founded": "2008",
+   "about": "東京中目黑的選品店，帶起寬鬆極簡的日系穿法。",
+   "known": "Graphpaper、AURALEE 等"
+  },
+  {
+   "name": "Graphpaper",
+   "zh": [],
+   "origin": "日本",
+   "founded": "2015",
+   "about": "1LDK 創辦人南貴之的品牌，寬版、無色彩的極簡服裝。",
+   "known": "寬版西褲、厚磅 T"
+  },
+  {
+   "name": "29CM",
+   "zh": [],
+   "origin": "韓國",
+   "founded": "2011",
+   "group": "MUSINSA",
+   "about": "韓國設計師品牌選品電商。",
+   "known": "韓國設計師品牌"
+  },
+  {
+   "name": "W Concept",
+   "zh": [],
+   "origin": "韓國",
+   "founded": "2008",
+   "about": "韓國設計師品牌線上選品。",
+   "known": "韓國設計師女裝"
+  },
+  {
+   "name": "Boon the Shop",
+   "zh": [],
+   "origin": "韓國",
+   "founded": "2000",
+   "group": "新世界",
+   "about": "首爾清潭洞的高端選品店。",
+   "known": "國際精品"
+  },
+  {
+   "name": "LABELHOOD",
+   "zh": [
+    "蕾虎"
+   ],
+   "origin": "中國",
+   "founded": "2016",
+   "about": "上海的中國獨立設計師平台與時裝週。",
+   "known": "中國新銳設計師"
+  },
+  {
+   "name": "Opening Ceremony",
+   "zh": [],
+   "origin": "美國",
+   "founded": "2002",
+   "about": "紐約選品店，引進大量亞洲設計師（實體店已於 2020 年關閉，品牌仍營運）。",
+   "known": "選品、聯名"
+  },
+  {
+   "name": "Kiko Kostadinov",
+   "zh": [],
+   "origin": "英國",
+   "founded": "2016",
+   "about": "保加利亞裔設計師，把工作服的結構拆解重組，也與 ASICS 長期合作。",
+   "known": "ASICS 聯名鞋、拼接夾克"
+  },
+  {
+   "name": "Craig Green",
+   "zh": [],
+   "origin": "英國",
+   "founded": "2012",
+   "about": "以綁帶、填充與雕塑感的工作服聞名的倫敦設計師。",
+   "known": "綁帶工作外套"
+  },
+  {
+   "name": "Simone Rocha",
+   "zh": [],
+   "origin": "英國",
+   "founded": "2010",
+   "about": "愛爾蘭設計師，珍珠、薄紗與蓬袖的浪漫女裝。",
+   "known": "珍珠裝飾、蓬袖洋裝"
+  },
+  {
+   "name": "Martine Rose",
+   "zh": [],
+   "origin": "英國",
+   "founded": "2007",
+   "about": "倫敦設計師，把錯位比例與英國次文化做成男裝。",
+   "known": "寬肩西裝、球衣"
+  },
+  {
+   "name": "Wales Bonner",
+   "zh": [],
+   "origin": "英國",
+   "founded": "2014",
+   "about": "Grace Wales Bonner 融合歐洲剪裁與非洲、加勒比海文化，與 adidas 合作 Samba。",
+   "known": "adidas Samba 聯名、針織"
+  },
+  {
+   "name": "Ann Demeulemeester",
+   "zh": [],
+   "origin": "比利時",
+   "founded": "1985",
+   "about": "安特衛普六君子之一，黑白、詩意的長版層次。",
+   "known": "長版外套、綁帶靴"
+  },
+  {
+   "name": "Raf Simons",
+   "zh": [],
+   "origin": "比利時",
+   "founded": "1995",
+   "about": "青年次文化與藝術的男裝先鋒（同名品牌 2022 年結束）。",
+   "known": "樂團印花、Oversize 毛衣"
+  },
+  {
+   "name": "Marni",
+   "zh": [],
+   "origin": "義大利",
+   "founded": "1994",
+   "group": "OTB",
+   "about": "Consuelo Castiglioni 創立，以配色、印花與手作感著稱。",
+   "known": "條紋針織、色塊皮件"
+  },
+  {
+   "name": "JW Anderson",
+   "zh": [
+    "JWA"
+   ],
+   "origin": "英國",
+   "founded": "2008",
+   "about": "Jonathan Anderson 的同名品牌，玩味的比例與工藝。",
+   "known": "Anchor Logo、怪趣配件"
+  },
+  {
+   "name": "Y/Project",
+   "zh": [],
+   "origin": "法國",
+   "founded": "2010",
+   "about": "Glenn Martens 時期以可變形、多種穿法的衣服聞名。",
+   "known": "多層牛仔褲"
+  },
+  {
+   "name": "Hed Mayner",
+   "zh": [],
+   "origin": "以色列",
+   "founded": "2014",
+   "about": "超大比例、垂墜的長版西裝與大衣。",
+   "known": "寬版西裝"
+  },
+  {
+   "name": "Our Legacy Work Shop",
+   "zh": [],
+   "origin": "瑞典",
+   "founded": "2012",
+   "group": "Our Legacy",
+   "about": "Our Legacy 的回收再製與選品計畫。",
+   "known": "再製單品"
+  },
+  {
+   "name": "Kolor",
+   "zh": [
+    "カラー"
+   ],
+   "origin": "日本",
+   "founded": "1994",
+   "about": "阿部潤一的品牌，拼接異材質與錯位色彩。",
+   "known": "拼接外套"
+  },
+  {
+   "name": "TOGA",
+   "zh": [
+    "TOGA ARCHIVES"
+   ],
+   "origin": "日本",
+   "founded": "1997",
+   "about": "古田泰子的品牌，金屬扣件與西部風的實驗女裝。",
+   "known": "金屬扣靴、透明上衣"
+  },
+  {
+   "name": "Mame Kurogouchi",
+   "zh": [
+    "マメクロゴウチ"
+   ],
+   "origin": "日本",
+   "founded": "2010",
+   "about": "黑河內真衣子以日本工藝與日常記憶為靈感的女裝。",
+   "known": "刺繡、竹籃造型包"
+  },
+  {
+   "name": "AURALEE",
+   "zh": [
+    "オーラリー"
+   ],
+   "origin": "日本",
+   "founded": "2015",
+   "about": "岩井良太以自家開發布料做極簡衣服，質感取勝。",
+   "known": "Super Fine 羊毛、厚磅 T"
+  },
+  {
+   "name": "Feng Chen Wang",
+   "zh": [
+    "王逢陳"
+   ],
+   "origin": "中國",
+   "founded": "2015",
+   "about": "以解構、雙重拼接與中國工藝聞名，常與 Converse、Levi’s 合作。",
+   "known": "拼接外套、聯名鞋"
+  },
+  {
+   "name": "Samuel Gui Yang",
+   "zh": [
+    "桂陽"
+   ],
+   "origin": "中國",
+   "founded": "2016",
+   "about": "倫敦起家的中國設計師，雕塑感剪裁與性別流動男裝。",
+   "known": "雕塑剪裁"
+  },
+  {
+   "name": "Susan Fang",
+   "zh": [
+    "方舒舒"
+   ],
+   "origin": "中國",
+   "founded": "2017",
+   "about": "以空氣編織技術與珠串包聞名的上海設計師。",
+   "known": "珠串包"
+  },
+  {
+   "name": "APUJAN",
+   "zh": [
+    "詹朴",
+    "Apu Jan"
+   ],
+   "origin": "台灣",
+   "founded": "2013",
+   "about": "台灣設計師詹朴，以文學與台灣故事為靈感的針織與印花，登上倫敦時裝週。",
+   "known": "故事印花、針織"
+  },
+  {
+   "name": "Claudia Wang",
+   "zh": [
+    "王鈺涵"
+   ],
+   "origin": "台灣",
+   "founded": "2014",
+   "about": "台灣設計師王鈺涵，前衛的運動元素女裝，曾在倫敦、巴黎發表。",
+   "known": "運動拼接女裝"
+  },
+  {
+   "name": "Rokh",
+   "zh": [],
+   "origin": "英國",
+   "founded": "2016",
+   "about": "韓裔設計師 Rok Hwang（曾任職 Celine）的倫敦品牌，可拆解的經典單品。",
+   "known": "可拆解風衣"
+  },
+  {
+   "name": "GANNI",
+   "zh": [
+    "甘妮"
+   ],
+   "origin": "丹麥",
+   "founded": "2000",
+   "about": "哥本哈根的當代女裝，印花洋裝與環保理念。",
+   "known": "印花洋裝"
+  },
+  {
+   "name": "Kenzo",
+   "zh": [
+    "高田賢三"
+   ],
+   "origin": "法國",
+   "founded": "1970",
+   "group": "LVMH",
+   "about": "高田賢三在巴黎創立，以花卉與虎頭圖案著稱，現由 NIGO 擔任創意總監。",
+   "known": "虎頭毛衣、Boke Flower"
   }
  ]
 }

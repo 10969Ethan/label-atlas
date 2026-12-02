@@ -23,7 +23,7 @@
     var pending = [], checking = false;
     function check() {
       checking = false;
-      var h = innerHeight * 0.92;
+      var h = innerHeight * 0.94;
       pending = pending.filter(function (el) {
         var r = el.getBoundingClientRect();
         if (r.top < h && r.bottom > 0) { el.classList.add('is-in'); return false; }
@@ -33,6 +33,7 @@
     function queue() { if (!checking) { checking = true; requestAnimationFrame(check); } }
     addEventListener('scroll', queue, { passive: true });
     addEventListener('resize', queue);
+    var first = true;
     function scan(scope) {
       GROUPS.forEach(function (g) {
         var list = (scope || document).querySelectorAll(g.sel);
@@ -41,18 +42,27 @@
           if (el.dataset.mDone || el.closest(SKIP)) return;
           if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return;
           el.dataset.mDone = '1';
+          // Only things still below the fold get the entrance. Content that is already on screen or
+          // above it (re-rendered cards, a restored scroll position, a jump to #anchor) never blinks.
+          var r = el.getBoundingClientRect();
+          if (!first && r.top < innerHeight * 0.98) return;
+          if (first && r.top < innerHeight * 0.9) { if (r.bottom < 0) return; }
           // stagger siblings that appear together
           n = el.parentElement === lastParent ? n + 1 : 0; lastParent = el.parentElement;
-          el.style.setProperty('--m-delay', Math.min(n, 6) * 0.07 + 's');
+          el.style.setProperty('--m-delay', Math.min(n, 4) * 0.05 + 's');
           el.classList.add(g.cls);
-          // anything already on screen shows on the next frame instead of waiting for a scroll
           pending.push(el);
         });
       });
     }
-    scan();
+    scan(); first = false;
     // first frame: let the hidden state paint, then reveal what is already on screen
     requestAnimationFrame(function () { requestAnimationFrame(queue); });
+    // jumping to an anchor or far down the page: show everything above the landing point at once
+    addEventListener('hashchange', function () { requestAnimationFrame(flushAbove); });
+    function flushAbove() { pending = pending.filter(function (el) { if (el.getBoundingClientRect().top < innerHeight) { el.classList.add('is-in'); return false; } return true; }); }
+    var lastY = scrollY;
+    addEventListener('scroll', function () { if (Math.abs(scrollY - lastY) > innerHeight * 1.5) flushAbove(); lastY = scrollY; }, { passive: true });
     var t;
     new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { scan(); queue(); }, 120); }).observe(document.body, { childList: true, subtree: true });
 
@@ -65,6 +75,16 @@
 
     cursor();
     showcase();
+    prefetch();
+  }
+
+  // Pages open faster: Chrome prefetches same-site pages the moment a link is hovered or pressed.
+  function prefetch() {
+    if (!HTMLScriptElement.supports || !HTMLScriptElement.supports('speculationrules')) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    var s = document.createElement('script'); s.type = 'speculationrules';
+    s.textContent = JSON.stringify({ prefetch: [{ source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: '*.json' } }] }, eagerness: 'moderate' }] });
+    document.head.appendChild(s);
   }
 
   function cursor() {

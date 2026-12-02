@@ -1,11 +1,15 @@
-import { segmentOutfit, readOutfit, classifyImage, SLOT_CATEGORIES } from './vision.js';
+import { segmentOutfit, readOutfit, classifyImage, SLOT_CATEGORIES, setLowMemory, unloadSegmenter } from './vision.js';
 
-self.onmessage = async ({data: {blob, single}}) => {
+self.onmessage = async ({data: {blob, single, lowMem}}) => {
+  setLowMemory(!!lowMem);
   const progress = p => self.postMessage({progress:p});
   let bitmap;
   try {
     bitmap = await createImageBitmap(blob, {imageOrientation:'from-image'});
     const seg = single ? null : await segmentOutfit(bitmap, progress);
+    bitmap.close(); bitmap = null;
+    // on phones the two models do not fit in memory together: free the parser before CLIP loads
+    if (lowMem) await unloadSegmenter();
     const pieces = seg?.pieces.filter(p => SLOT_CATEGORIES[p.slot]) || [];
     if (pieces.length) self.postMessage({isolated:pieces.map(({colors,slot}) => ({colors,slot}))});
     progress({stage:'逐件辨識 · 載入風格模型'});
