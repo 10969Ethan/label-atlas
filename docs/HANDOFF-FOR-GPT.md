@@ -221,3 +221,6 @@ GET /api/size-chart?brand=UNIQLO&code=465185&size=M&category=tee
   - `.chrono-hud`（年代讀數、時間碼、掃描線、錯位閃爍）。
   - `.tm-timeline` 章節時間軸，點了就跳。
   - 捲動進場的全息傾斜展開。
+
+## 2026-12-05：照片做成 3D 衣服、手機版面、補同步
+完整指令：`docs/GPT-SYNC-1205-PROMPT.md`（含上次漏掉的衣櫃 hero 長褲與 3D 長褲引擎）。
