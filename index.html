@@ -408,7 +408,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .tm-rail{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 34%;perspective:700px;scrollbar-width:none;overscroll-behavior-inline:contain}
 .tm-rail::-webkit-scrollbar{display:none}
 .tm-stop{flex:none;scroll-snap-align:center;width:108px;min-height:66px;border-radius:11px;border:1px solid var(--edge);background:linear-gradient(180deg,#1b252b,#11181c);cursor:pointer;text-align:left;padding:7px 9px;transform:rotateY(var(--ty,0deg)) scale(var(--ts,1));transition:transform .15s,border-color .2s}
-.tm-stop span{display:block;font:700 23px/1 'Barlow Condensed',sans-serif;color:var(--amber)}
+.tm-stop>*{opacity:var(--to,1);transition:opacity .2s}.tm-stop span{display:block;font:700 23px/1 'Barlow Condensed',sans-serif;color:var(--amber)}
 .tm-stop strong{display:block;font-size:12px;line-height:1.25;margin-top:4px}
 .tm-stop[aria-current=location]{border-color:var(--green);box-shadow:0 0 0 2px #5ef0b055}
 .tm-stop[aria-pressed=true] span{color:var(--red)}
@@ -455,6 +455,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 #tm .tm-face img{border-radius:6px}
 .search-trail{max-width:1540px;margin:0 auto;padding:9px 4%;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#f3f0e9,#fdfcf9 60%);overflow:hidden}.trail-label{flex:none;display:flex;align-items:center;gap:8px;color:#8d7748;font-size:8px;letter-spacing:2px}.trail-label i{width:6px;height:6px;border-radius:50%;background:#a18a58;box-shadow:0 0 0 0 #a18a5866;animation:trail-pulse 2.4s infinite}@keyframes trail-pulse{70%{box-shadow:0 0 0 7px #a18a5800}100%{box-shadow:0 0 0 0 #a18a5800}}#recent-list.trail-list{flex-wrap:nowrap;margin-top:0}.trail-list{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;mask-image:linear-gradient(90deg,#000 92%,transparent)}.trail-list::-webkit-scrollbar{display:none}.search-trail .recent-item{flex:none;display:flex;border:1px solid #ddd5c4;background:#fff;animation:ink-in .35s both;animation-delay:calc(var(--i)*40ms)}.search-trail .recent-item button{border:0;background:none;font-size:11px;padding:5px 9px;color:var(--ink);white-space:nowrap}.search-trail .recent-query b{font:9px ui-monospace,monospace;color:#a18a58;margin-right:7px;font-weight:400}.search-trail .recent-save{border-left:1px solid #ece6d8!important;color:#8d7748!important}.search-trail .recent-item:hover{border-color:#a18a58}.search-trail .recent-item button:hover{background:#f3eee2}.trail-clear{flex:none;border:0;background:none;font-size:10px;color:var(--muted);padding:5px}.trail-clear:hover{color:var(--ink)}@media(max-width:600px){.search-trail{padding:8px 5%;gap:10px}.trail-label{font-size:0;gap:0;letter-spacing:0}.trail-label i{margin-right:2px}}@media(prefers-reduced-motion:reduce){.trail-label i{animation:none}}
+@media(max-width:600px){#tm .log-ch{flex-wrap:wrap;row-gap:8px}#tm .log-ch>span:first-child{flex:1 1 100%;white-space:nowrap}footer{display:flex;flex-wrap:wrap;gap:6px 14px}footer span{display:block}}
 </style><style id="tm-cinema-fx">
 /* time machine film: full frame (no crop) on a moving stage */
 .tm-cinema{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 50%,#101828 0,#05070d 70%);padding:clamp(26px,5vw,70px) clamp(14px,7vw,110px);border-radius:20px;box-shadow:0 0 0 1px #d8d3c7}
@@ -2275,7 +2276,7 @@ function renderRail(){
 function tilt(){
   const rail=$('#tm-rail'); if(!rail)return;
   const mid=rail.scrollLeft+rail.clientWidth/2;
-  rail.querySelectorAll('.tm-stop').forEach(el=>{const d=(el.offsetLeft+el.offsetWidth/2-mid)/Math.max(rail.clientWidth/2,1);el.style.setProperty('--ty',`${d*22}deg`);el.style.setProperty('--ts',String(1-Math.min(Math.abs(d)*.16,.22)))});
+  rail.querySelectorAll('.tm-stop').forEach(el=>{const d=(el.offsetLeft+el.offsetWidth/2-mid)/Math.max(rail.clientWidth/2,1);el.style.setProperty('--ty',`${d*22}deg`);el.style.setProperty('--ts',String(1-Math.min(Math.abs(d)*.16,.22)));el.style.setProperty('--to',String(Math.max(0,Math.min(1,1-(Math.abs(d)-.55)*2.6))))});
 }
 $('#tm-rail').addEventListener('scroll',()=>requestAnimationFrame(tilt),{passive:true});
 $('#tm-rail').addEventListener('click',e=>{const b=e.target.closest('.tm-stop');if(b)plan(b.dataset.i)});

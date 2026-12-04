@@ -90,7 +90,7 @@
 .tm-rail{position:relative;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 40%;perspective:700px;scrollbar-width:none}
 .tm-rail::-webkit-scrollbar{display:none}
 .tm-stop{flex:none;scroll-snap-align:center;width:128px;min-height:92px;border-radius:14px;border:1px solid var(--edge);background:linear-gradient(180deg,#1b252b,#11181c);cursor:pointer;text-align:left;padding:10px 12px;transform:rotateY(var(--ty,0deg)) scale(var(--ts,1));transition:transform .15s,border-color .2s}
-.tm-stop span{display:block;font:700 28px/1 'Barlow Condensed',sans-serif;color:var(--amber)}
+.tm-stop>*{opacity:var(--to,1);transition:opacity .2s}.tm-stop span{display:block;font:700 28px/1 'Barlow Condensed',sans-serif;color:var(--amber)}
 .tm-stop strong{display:block;font-size:14px;line-height:1.3;margin-top:6px}
 .tm-stop[aria-current=location]{border-color:var(--green);box-shadow:0 0 0 2px #5ef0b055}
 .tm-stop[aria-pressed=true] span{color:var(--red)}
@@ -930,7 +930,7 @@ function status(t){$('#tm-status').textContent=t}
 /* ---------- 3D 時間軸 ---------- */
 function tilt(){
   const r=$('#tm-rail'), mid=r.getBoundingClientRect().left+r.clientWidth/2;
-  r.querySelectorAll('.tm-stop').forEach(b=>{const bb=b.getBoundingClientRect(),d=(bb.left+bb.width/2-mid)/r.clientWidth;b.style.setProperty('--ty',Math.max(-50,Math.min(50,d*110))+'deg');b.style.setProperty('--ts',1-Math.min(.25,Math.abs(d)*.5))});
+  r.querySelectorAll('.tm-stop').forEach(b=>{const bb=b.getBoundingClientRect(),d=(bb.left+bb.width/2-mid)/r.clientWidth;b.style.setProperty('--ty',Math.max(-50,Math.min(50,d*110))+'deg');b.style.setProperty('--ts',1-Math.min(.25,Math.abs(d)*.5));b.style.setProperty('--to',Math.max(0,Math.min(1,1-(Math.abs(d)-.3)*4)))});
 }
 $('#tm-rail').addEventListener('scroll',()=>requestAnimationFrame(tilt),{passive:true});
 $('#tm-rail').addEventListener('click',e=>{const b=e.target.closest('.tm-stop');if(b)plan(b.dataset.i)});

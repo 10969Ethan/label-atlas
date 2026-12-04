@@ -9,6 +9,7 @@ window.setup = async (o) => {
   if (o.top) v.setGarment(o.top.type, o.top.size, o.extra || {}); else v.setGarment(null);
   v.setLayers(o.layers || []);
   if (o.color) v.setFabricColor(o.color);
+  v.setPhoto(o.photo || null, { pattern: o.pattern, shape: !!o.shape });
   v.setRotation(o.rot || 0);
 };
 </script></body></html>

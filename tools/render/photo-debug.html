@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import { photoGarment } from '../../assets/fit/fit3d.js';
+window.run = src => new Promise(res => { const im = new Image(); im.onload = () => { const kind = /jeans|pants/.test(src) ? 'bottom' : 'top'; const p = photoGarment(im, kind, /stripe/.test(src) ? 'stripe' : ''); res({ map: p.map, shape: p.shape, avg: p.avg, tex: p.tex.image.toDataURL('image/png'), back: p.backTex.image.toDataURL('image/png') }); }; im.src = src; });
+</script></body>

@@ -251,10 +251,17 @@ function applyFit() {
   const counterpart = kindOf(fit.type)==='top' ? 'pants' : 'tee';
   const basicSize=recommendSize(state.body,counterpart,SIZE_TEMPLATES[counterpart],'regular')?.[0]?.size || 'M';
   const basic={type:counterpart,size:SIZE_TEMPLATES[counterpart][basicSize] || SIZE_TEMPLATES[counterpart].M,color:counterpart==='tee'?'#f8f6f1':'#45505a'};
-  viewer?.setLayers(fittable(pair) ? [{ type: pair.type, size: sizeOf(pair), color: pair.color || '#3c4650' }] : $('#basic-layer').checked ? [basic] : []);
+  // the photo becomes the 3D cloth (front, back, sleeves); with no official size chart the photo's
+  // proportions (length, sleeve length…) also shape the 3D garment
+  const usePhoto = $('#photo-texture').checked;
+  const hasChart = x => !!x?.chartEdited;
+  const pairPic = usePhoto && fittable(pair) ? pair.crop || pair.photo : null;
+  viewer?.setLayers(fittable(pair) ? [{ type: pair.type, size: sizeOf(pair), color: pair.color || '#3c4650', photo: pairPic || undefined, pattern: pair.pattern, shape: !hasChart(pair) }] : $('#basic-layer').checked ? [basic] : []);
   const pic = it?.crop || it?.photo;
   $('#photo-texture').disabled = !pic;
-  viewer?.setPhoto($('#photo-texture').checked && pic ? pic : null, { pattern: it?.pattern });
+  viewer?.setPhoto(usePhoto && pic ? pic : null, { pattern: it?.pattern, shape: !fit.pasted && !hasChart(it) });
+  $('#photo-note').hidden = !(usePhoto && pic);
+  $('#photo-note').textContent = !fit.pasted && !hasChart(it) ? '3D 衣服用你的照片做成：布面、顏色、印花都來自照片，衣長和袖長也照照片的比例。貼上官方尺寸表後，版型會改用尺寸表的數字。' : '3D 衣服用你的照片做成（布面、顏色、印花）；版型依官方尺寸表。';
   renderProductRow();
   if (fit.tab === 'compare') renderCompareTable(ct); else renderReport();
 }
@@ -331,6 +338,9 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
 $('#view3d').addEventListener('change', e => { viewer?.setView2D(!e.target.checked); $('#viewer').classList.toggle('is-2d', !e.target.checked); });
 document.querySelectorAll('[data-rot]').forEach(b => b.addEventListener('click', () => { viewer?.rotateBy(+b.dataset.rot * Math.PI / 4); $('#auto-rotate').checked = false; }));
 $('#auto-rotate').addEventListener('change', e => viewer?.setAutoRotate(e.target.checked));
+// the photo is on by default; turning it off is remembered
+try { $('#photo-texture').checked = localStorage.getItem('la-photo-cloth') !== '0'; } catch {}
+$('#photo-texture').addEventListener('change', e => { try { localStorage.setItem('la-photo-cloth', e.target.checked ? '1' : '0'); } catch {} });
 for(const id of ['#photo-texture','#basic-layer']) $(id).addEventListener('change',applyFit);
 $('#fabric-color').addEventListener('input', e => viewer?.setFabricColor(e.target.value));
 

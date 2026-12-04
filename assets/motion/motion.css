@@ -67,6 +67,10 @@ button, a, label, summary { touch-action: manipulation; }
   .rotate-show .rs-steps { grid-template-columns: repeat(3, 1fr); gap: 8px; padding-bottom: 60px; }
   .rotate-show .rs-step span { display: none; }
   .rotate-show .rs-step strong { font-size: 15px; }
+  .rotate-show .rs-hint { display: none; }
+  .rotate-show .rs-dial { bottom: 14px; right: 16px; }
+  .rotate-show .rs-steps { padding-bottom: 40px; }
+  .rotate-show .rs-marquee { opacity: .55; }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }

@@ -15,6 +15,7 @@ export function universe(root,books,{select,open}){
  .uv-card img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.85)}
  .uv-card .ini{display:grid;place-items:center;height:100%;font:600 30px Georgia,serif;letter-spacing:.06em;background:linear-gradient(160deg,#34534e,#1b2433)}
  .uv-card span{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 6px;font-size:11px;line-height:1.3;text-align:left;background:linear-gradient(transparent,#000c)}
+ .uv-card span{transition:opacity .3s}.uv-card.far span{opacity:0}
  .uv-card.on{outline-color:#e8d6a8}
  .uv-card.off{opacity:0;pointer-events:none}
  .uv-hint{position:absolute;right:14px;top:10px;font-size:12px;color:#f4efe4aa;letter-spacing:.08em;pointer-events:none}
@@ -50,6 +51,7 @@ export function universe(root,books,{select,open}){
  }
  function paint(){
   const r=+ring.dataset.radius||400;ring.style.transform=`translateZ(${-r}px) rotateY(${rot}deg)`;
+  const lab=innerWidth<600?step*1.6:step*2.6;for(const b of visible){const e=cards.get(b.id);const d=Math.abs((((e.angle+rot)%360)+540)%360-180),far=d>lab;if(e.far!==far){e.far=far;e.c.classList.toggle('far',far)}}
   const f=front();if(f&&f!==current){current=f;for(const {c} of cards.values())c.classList.remove('on');cards.get(f.id).c.classList.add('on');select(f)}
  }
  function loop(){raf=0;if(!drag){if(!quiet&&Math.abs(target-rot)<.05)target-=.04;rot+=(target-rot)*.08}paint();if(document.contains(root))raf=requestAnimationFrame(loop)}

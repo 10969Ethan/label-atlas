@@ -56,7 +56,8 @@
 .la-d-export,.la-d-import{border:1px solid #22261f;background:none;border-radius:99px;padding:6px 14px;font-size:13px;cursor:pointer;color:#22261f}
 .la-toast{position:fixed;left:50%;bottom:84px;z-index:10002;transform:translate(-50%,20px);opacity:0;background:#22261f;color:#fff;padding:9px 18px;border-radius:99px;font:14px "Noto Sans TC",system-ui,sans-serif;transition:all .35s cubic-bezier(.2,.7,.2,1);pointer-events:none;white-space:nowrap}
 .la-toast.show{opacity:1;transform:translate(-50%,0)}
-@media (max-width:600px){.la-fab span{display:none}.la-fab{right:14px;bottom:14px}}
+@media (max-width:600px){.la-fab span{display:none}.la-fab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:9px 12px 9px 11px}}
+@media (max-width:860px){.la-fab.is-tucked{transform:translateY(calc(100% + 30px));opacity:0;pointer-events:none}.la-fab{transition:transform .35s cubic-bezier(.2,.7,.2,1),opacity .3s,box-shadow .35s}}
 @media (prefers-reduced-motion:reduce){.la-d-panel,.la-d-shade,.la-fab,.la-save{transition:none}.la-d-list li,.la-save.is-pop svg,.la-fab.is-bump{animation:none}}
 .la-save.is-story{margin:2px 0 14px}
 

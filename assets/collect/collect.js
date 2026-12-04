@@ -138,6 +138,26 @@
     fab.innerHTML = ICON + '<span>收藏</span><b>0</b>';
     fab.addEventListener('click', open);
     document.body.appendChild(fab);
+    // phones: the round button would sit on top of text while reading, so it slides away while
+    // scrolling down and comes back on any scroll up or near the end of the page
+    if (window.matchMedia && matchMedia('(max-width: 860px)').matches) {
+      var lastY = window.scrollY, ticking = false;
+      window.addEventListener('scroll', function () {
+        if (ticking) return; ticking = true;
+        requestAnimationFrame(function () {
+          ticking = false;
+          var y = window.scrollY, dy = y - lastY;
+          if (Math.abs(dy) < 6) return;
+          var nearEnd = y + innerHeight > document.documentElement.scrollHeight - 160;
+          fab.classList.toggle('is-tucked', dy > 0 && y > 120 && !nearEnd);
+          lastY = y;
+        });
+      }, { passive: true });
+    }
+    // phones: a header menu that scrolls sideways starts with the current page in view
+    var nav = document.querySelector('header nav');
+    var here = nav && nav.querySelector('[aria-current="page"]');
+    if (nav && here && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, here.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2);
 
     drawer = document.createElement('aside');
     drawer.className = 'la-drawer'; drawer.hidden = true;

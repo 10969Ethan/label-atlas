@@ -199,69 +199,210 @@ function heatOf(e) {
   let i = 0; while (e > STOPS[i + 1]) i++;
   return STOP_COLORS[i].clone().lerp(STOP_COLORS[i + 1], (e - STOPS[i]) / (STOPS[i + 1] - STOPS[i])).toArray();
 }
-// A garment photo becomes a printed panel for the front of the 3D garment.
-// The background is found from the photo's border colour (white for parsed crops, a table or a wall
-// for a flat-lay), made transparent, and the panel is cut to the body of the garment: for tops the
-// sleeves are trimmed away using the hem rows, so a print sits on the chest instead of being tiled.
-export function photoPanel(img, kind = 'top', pattern = '') {
+// A garment photo becomes the cloth of the 3D garment.
+// photoGarment() cuts the garment out of its background, works out where the body panel and each
+// sleeve (or each trouser leg) sit in the photo, and returns:
+//   tex      the cut-out, with the background filled in from the nearest garment pixels (no halo)
+//   backTex  for the back: the same photo blurred (a chest logo does not reappear on the back);
+//            repeating patterns (stripes, checks…) keep their sharp version
+//   map      where things are in the photo, in pixels: body box, sleeve axes (shoulder→cuff, half width)
+//   shape    proportions read from the photo (length / width, sleeve length / width…), used to give
+//            the 3D garment the photo's cut when no official size chart was entered
+export function photoGarment(img, kind = 'top', pattern = '') {
   const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height;
   if (!W0 || !H0) return null;
-  const k = Math.min(1, 420 / Math.max(W0, H0)), c = document.createElement('canvas');
+  const k = Math.min(1, 512 / Math.max(W0, H0)), c = document.createElement('canvas');
   c.width = Math.max(8, Math.round(W0 * k)); c.height = Math.max(8, Math.round(H0 * k));
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height);
   const W = c.width, H = c.height, id = x.getImageData(0, 0, W, H), d = id.data;
-  // background colour = median of the border pixels
+  // background = median border colour (white for parsed crops, a table or a wall for a flat-lay)
   const border = [];
   for (let i = 0; i < W; i += 2) border.push(i, (H - 1) * W + i);
   for (let j = 0; j < H; j += 2) border.push(j * W, j * W + W - 1);
   const med = ch => { const v = border.map(p => d[p * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; };
   const bgc = [med(0), med(1), med(2)];
-  const isBg = p => { const o = p * 4; if (d[o + 3] < 128) return true; const dr = d[o] - bgc[0], dg = d[o + 1] - bgc[1], db = d[o + 2] - bgc[2]; return dr * dr + dg * dg + db * db < 34 * 34; };
-  const m = new Uint8Array(W * H); let n = 0, sx = 0, y0 = H, y1 = -1;
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (!isBg(j * W + i)) { m[j * W + i] = 1; n++; sx += i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  // how much the background itself varies sets the threshold (a white crop: tight; a wooden table: looser)
+  let vs = 0; for (const p of border) { const o = p * 4; vs += (d[o] - bgc[0]) ** 2 + (d[o + 1] - bgc[1]) ** 2 + (d[o + 2] - bgc[2]) ** 2; }
+  const thr = Math.min(40, Math.max(14, 2.5 * Math.sqrt(vs / border.length) + 8));
+  const isBg = p => { const o = p * 4; if (d[o + 3] < 128) return true; const dr = d[o] - bgc[0], dg = d[o + 1] - bgc[1], db = d[o + 2] - bgc[2]; return dr * dr + dg * dg + db * db < thr * thr; };
+  // background = what is reachable from the border through background-coloured pixels, so a white
+  // stripe or a light print inside the garment stays part of it
+  let m = new Uint8Array(W * H).fill(1);
+  { const st = []; for (const p of border) if (isBg(p) && m[p]) { m[p] = 0; st.push(p); }
+    while (st.length) { const p = st.pop(), i = p % W; for (const q of [i > 0 ? p - 1 : -1, i < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < W * H && m[q] && isBg(q)) { m[q] = 0; st.push(q); } } }
+  // close pin-holes (light prints on a light background) and drop specks: one dilate + one erode
+  const morph = (src, on) => { const o = new Uint8Array(W * H); for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const p = j * W + i, n = src[p - 1] + src[p + 1] + src[p - W] + src[p + W] + src[p]; o[p] = on ? (n > 0 ? 1 : 0) : (n === 5 ? 1 : 0); } return o; };
+  m = morph(morph(m, true), false);
+  let n = 0, sx = 0, x0 = W, x1 = -1, y0 = H, y1 = -1;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (m[j * W + i]) { n++; sx += i; if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
   if (n < W * H * 0.04) return null;
-  const cx = Math.round(sx / n);
-  let x0 = 0, x1 = W - 1;
-  { let a = W, b = -1; for (let p = 0; p < W * H; p++) if (m[p]) { const i = p % W; if (i < a) a = i; if (i > b) b = i; } x0 = a; x1 = b; }
-  if (kind === 'top') {
-    // the body run (through the centre column) on the lower rows of the garment
-    const L = [], R = [];
-    for (let j = Math.round(y0 + (y1 - y0) * 0.66); j <= y1 - (y1 - y0) * 0.04; j++) {
-      let c0 = cx; while (c0 < W && !m[j * W + c0]) c0++;
-      if (c0 >= W) continue;
-      let l = c0, r = c0; while (l > 0 && m[j * W + l - 1]) l--; while (r < W - 1 && m[j * W + r + 1]) r++;
-      L.push(l); R.push(r);
-    }
-    if (L.length > 3) {
-      L.sort((a, b) => a - b); R.sort((a, b) => a - b);
-      const l = L[L.length >> 1], r = R[R.length >> 1];
-      if (r - l > (x1 - x0) * 0.28) { x0 = l; x1 = r; }
-    }
-    // collar line: highest garment pixel inside the body columns
-    let top = y1; for (let j = y0; j <= y1 && top === y1; j++) for (let i = x0; i <= x1; i++) if (m[j * W + i]) { top = j; break; }
-    y0 = top;
-  }
-  const w = x1 - x0 + 1, h = y1 - y0 + 1;
-  if (w < 8 || h < 8) return null;
-  // garment average fills the transparent pixels so texture filtering never pulls in the background
   let ar = 0, ag = 0, ab = 0, an = 0;
-  for (let j = y0; j <= y1; j += 2) for (let i = x0; i <= x1; i += 2) { const p = j * W + i; if (m[p]) { ar += d[p * 4]; ag += d[p * 4 + 1]; ab += d[p * 4 + 2]; an++; } }
+  for (let p = 0; p < W * H; p += 3) if (m[p]) { ar += d[p * 4]; ag += d[p * 4 + 1]; ab += d[p * 4 + 2]; an++; }
   ar /= an || 1; ag /= an || 1; ab /= an || 1;
-  const out = new ImageData(w, h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const p = (y0 + j) * W + x0 + i, o = (j * w + i) * 4, on = m[p];
-    // soften the cut edge by one pixel
-    const edge = on && (!m[p - 1] || !m[p + 1] || !m[p - W] || !m[p + W]);
-    out.data[o] = on ? d[p * 4] : ar; out.data[o + 1] = on ? d[p * 4 + 1] : ag; out.data[o + 2] = on ? d[p * 4 + 2] : ab;
-    out.data[o + 3] = on ? (edge ? 150 : 255) : 0;
+  const cx = sx / n;
+  // run of garment pixels on row j that contains (or is nearest to) column c
+  const runAt = (j, c) => {
+    c = Math.round(c); let a = c;
+    if (!m[j * W + a]) { let q = 0; while (q < W && !m[j * W + Math.min(W - 1, c + q)] && !m[j * W + Math.max(0, c - q)]) q++; if (q >= W * 0.25) return null; a = m[j * W + Math.min(W - 1, c + q)] ? Math.min(W - 1, c + q) : Math.max(0, c - q); }
+    let l = a, r = a; while (l > 0 && m[j * W + l - 1]) l--; while (r < W - 1 && m[j * W + r + 1]) r++;
+    return [l, r];
+  };
+  const map = { W, H, kind }, shape = {};
+  if (kind === 'top') {
+    // body width: the narrowest runs through the centre in the middle of the garment (sleeves that
+    // touch the body only ever make a run wider)
+    const rows = [];
+    for (let j = Math.round(y0 + (y1 - y0) * 0.3); j <= y0 + (y1 - y0) * 0.88; j++) { const r = runAt(j, cx); if (r) rows.push(r); }
+    if (rows.length < 4) return null;
+    const widths = rows.map(r => r[1] - r[0]).sort((a, b) => a - b);
+    let Wt = widths[Math.floor(widths.length * 0.3)];
+    const narrow = rows.filter(r => r[1] - r[0] <= Wt * 1.08);
+    let tc = narrow.map(r => (r[0] + r[1]) / 2).sort((a, b) => a - b)[narrow.length >> 1];
+    let tl = tc - Wt / 2, tr = tc + Wt / 2;
+    // sleeves pressed against the body (a photo of someone wearing it): look for the seam as a
+    // vertical colour edge that repeats down the rows, on both sides of the centre
+    if (Wt > (x1 - x0) * 0.8) {
+      const hist = new Float32Array(W); let nr = 0;
+      for (let j = Math.round(y0 + (y1 - y0) * 0.35); j <= y0 + (y1 - y0) * 0.8; j += 2) {
+        const r = runAt(j, cx); if (!r) continue; nr++;
+        for (let i = r[0] + 3; i < r[1] - 3; i++) { const o = (j * W + i) * 4, q = o - 12, e = Math.abs(d[o] - d[q + 0]) + Math.abs(d[o + 1] - d[q + 1]) + Math.abs(d[o + 2] - d[q + 2]); if (e > 45) hist[i]++; }
+      }
+      const peak = (a, b) => { let bi = -1, bv = 0; for (let i = Math.round(a); i <= b; i++) { const v = hist[i - 1] + hist[i] + hist[i + 1]; if (v > bv) { bv = v; bi = i; } } return bv > nr * 0.5 ? bi : -1; };
+      const span = x1 - x0, L0 = peak(x0 + span * 0.08, cx - span * 0.22), R0 = peak(cx + span * 0.22, x1 - span * 0.08);
+      if (L0 > 0 && R0 > 0) { tl = L0; tr = R0; Wt = tr - tl; tc = (tl + tr) / 2; }
+    }
+    let yTop = y1, yHem = y0;
+    for (let j = y0; j <= y1; j++) { let cnt = 0; for (let i = Math.round(tl); i <= tr; i++) cnt += m[j * W + i]; if (cnt > Wt * 0.45 && j < yTop) yTop = j; if (cnt > Wt * 0.45) yHem = j; }
+    const L = yHem - yTop;
+    map.body = { x0: tl, x1: tr, y0: yTop, y1: yHem };
+    // a sleeve: from the middle of where it joins the body (the armhole) to the middle of its far end
+    const side = sgn => {
+      // a slanted body side is not a sleeve: only pixels clearly outside the body columns count
+      const mg = Math.max(3, Wt * 0.04), edge = sgn < 0 ? tl - mg : tr + mg, pts = [];
+      for (let j = Math.max(0, yTop - Math.round(L * 0.05)); j <= yHem; j++) for (let i = 0; i < W; i++) if (m[j * W + i] && (sgn < 0 ? i < edge : i > edge)) pts.push(i, j);
+      const cnt = pts.length / 2;
+      if (cnt < n * 0.012) return null;
+      let ay = 0, ac = 0, ymin = 1e9, ymax = -1;
+      for (let q = 0; q < pts.length; q += 2) if (Math.abs(pts[q] - edge) <= 6) { ay += pts[q + 1]; ac++; ymin = Math.min(ymin, pts[q + 1]); ymax = Math.max(ymax, pts[q + 1]); }
+      let A;
+      // the armhole's middle; a sleeve sewn flat against the body along its length starts near the top
+      if (ac > 3) A = [edge, ymin + Math.min((ymax - ymin) / 2, L * 0.12)];
+      else { let bd = 1e9; for (let q = 0; q < pts.length; q += 2) { const dd = Math.hypot(pts[q] - edge, pts[q + 1] - yTop); if (dd < bd) { bd = dd; A = [pts[q], pts[q + 1]]; } } }
+      const dist = []; for (let q = 0; q < pts.length; q += 2) dist.push(Math.hypot(pts[q] - A[0], pts[q + 1] - A[1]));
+      const ds = [...dist].sort((a, b) => a - b), far = ds[Math.floor(cnt * 0.92)];
+      let bx = 0, by = 0, bc = 0; for (let q = 0, k = 0; q < pts.length; q += 2, k++) if (dist[k] >= far) { bx += pts[q]; by += pts[q + 1]; bc++; }
+      const B = [bx / bc, by / bc];
+      // a sleeve hanging straight down beside the body: its axis runs through the middle of the sleeve
+      if (Math.abs(B[1] - A[1]) > 1.5 * Math.abs(B[0] - A[0])) {
+        const j = Math.round(A[1]); let lo = 1e9, hi = -1;
+        for (let i = 0; i < W; i++) if (m[j * W + i] && (sgn < 0 ? i < edge : i > edge)) { lo = Math.min(lo, i); hi = Math.max(hi, i); }
+        if (hi >= 0) A = [(lo + hi) / 2, A[1]];
+      }
+      const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1;
+      // half width: how far the sleeve reaches either side of its axis, around the middle of its length
+      // reach on each side of the axis (the axis need not run down the exact middle), in the
+      // direction (dy, -dx) used by the 3D mapping
+      const pos = [], neg = [];
+      for (let q = 0; q < pts.length; q += 2) { const u = ((pts[q] - A[0]) * dx + (pts[q + 1] - A[1]) * dy) / len; if (u > len * 0.2 && u < len * 0.8) { const v = ((pts[q] - A[0]) * dy - (pts[q + 1] - A[1]) * dx) / len; (v >= 0 ? pos : neg).push(Math.abs(v)); } }
+      const p85 = a => a.length ? a.sort((x, y) => x - y)[Math.floor(a.length * 0.85)] * 0.92 : 0;
+      const wp = Math.max(3, p85(pos)), wn = Math.max(3, p85(neg));
+      return { a: A, b: B, wp, wn, w: (wp + wn) / 2, len };
+    };
+    const sl = [side(-1), side(1)];
+    // a missing sleeve (hidden, or cropped) mirrors the other one across the body centre
+    if (!sl[0] && sl[1]) sl[0] = { ...sl[1], wp: sl[1].wn, wn: sl[1].wp, a: [2 * tc - sl[1].a[0], sl[1].a[1]], b: [2 * tc - sl[1].b[0], sl[1].b[1]] };
+    if (!sl[1] && sl[0]) sl[1] = { ...sl[0], wp: sl[0].wn, wn: sl[0].wp, a: [2 * tc - sl[0].a[0], sl[0].a[1]], b: [2 * tc - sl[0].b[0], sl[0].b[1]] };
+    map.sleeves = sl;
+    shape.length = L / Wt;
+    if (sl[0]) { shape.sleeve = (sl[0].len + sl[1].len) / 2 / Wt; shape.sleeveWidth = (sl[0].w + sl[1].w) / Wt; }
+  } else {
+    // trousers / shorts / skirts: the whole garment is one panel; legs read from the lower rows
+    map.body = { x0, x1, y0, y1 };
+    const top = runAt(Math.round(y0 + (y1 - y0) * 0.03), cx);
+    const Ww = top ? top[1] - top[0] : x1 - x0;
+    shape.length = (y1 - y0) / Ww;
+    // crotch: first row below the waist where the centre column is empty
+    let crotch = 0; for (let j = Math.round(y0 + (y1 - y0) * 0.15); j < y1; j++) if (!m[j * W + Math.round(cx)]) { crotch = j; break; }
+    if (crotch) {
+      shape.rise = (crotch - y0) / Ww;
+      const hem = [], jh = Math.round(y1 - (y1 - y0) * 0.04);
+      for (const c0 of [cx - Ww * 0.25, cx + Ww * 0.25]) { const r = runAt(jh, c0); if (r) hem.push(r[1] - r[0]); }
+      if (hem.length) shape.hem = hem.reduce((a, b) => a + b) / hem.length / Ww;
+      const jt = Math.round(crotch + (y1 - crotch) * 0.08), th = [];
+      for (const c0 of [cx - Ww * 0.25, cx + Ww * 0.25]) { const r = runAt(jt, c0); if (r) th.push(r[1] - r[0]); }
+      if (th.length) shape.thigh = th.reduce((a, b) => a + b) / th.length / Ww;
+    }
   }
-  const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').putImageData(out, 0, 0);
-  const tex = new THREE.CanvasTexture(t); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
-  // repeating patterns also show on the back; a single graphic / logo only on the front
-  const back = ['stripe', 'check', 'floral', 'camo'].includes(pattern) ? 1 : 0;
+  // texture: background replaced by the nearest garment colour (push outwards a few times), the rest by the average
+  const out = new Uint8ClampedArray(W * H * 4), filled = new Uint8Array(W * H);
+  // the outermost 2 px are a blend of garment and background: leave them to the fill
+  const core = morph(morph(m, false), false);
+  for (let p = 0; p < W * H; p++) if (core[p]) { out[p * 4] = d[p * 4]; out[p * 4 + 1] = d[p * 4 + 1]; out[p * 4 + 2] = d[p * 4 + 2]; out[p * 4 + 3] = 255; filled[p] = 1; }
+  for (let pass = 0; pass < 14; pass++) {
+    const add = [];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const p = j * W + i; if (filled[p]) continue;
+      let r = 0, g = 0, b = 0, q = 0;
+      for (const o of [-1, 1, -W, W]) { const t = p + o; if (t < 0 || t >= W * H || (o === -1 && i === 0) || (o === 1 && i === W - 1) || !filled[t]) continue; r += out[t * 4]; g += out[t * 4 + 1]; b += out[t * 4 + 2]; q++; }
+      if (q) add.push(p, r / q, g / q, b / q);
+    }
+    for (let q = 0; q < add.length; q += 4) { const p = add[q]; out[p * 4] = add[q + 1]; out[p * 4 + 1] = add[q + 2]; out[p * 4 + 2] = add[q + 3]; out[p * 4 + 3] = 255; filled[p] = 1; }
+  }
+  for (let p = 0; p < W * H; p++) if (!filled[p]) { out[p * 4] = ar; out[p * 4 + 1] = ag; out[p * 4 + 2] = ab; out[p * 4 + 3] = 255; }
+  const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').putImageData(new ImageData(out, W, H), 0, 0);
+  const mkTex = cv => { const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4; return tx; };
+  const tex = mkTex(t);
+  let backTex = tex;
+  if (!['stripe', 'check', 'floral', 'camo', 'dot'].includes(pattern)) {
+    // the back: a chest print or logo is not on the back of the garment. Inside the body panel every
+    // pixel far from its row's typical colour is replaced by it (a stripe right across survives,
+    // a graphic does not); then the whole thing is softened a little
+    const bd = new Uint8ClampedArray(out), B0 = map.body;
+    if (B0) {
+      const xa = Math.max(0, Math.round(B0.x0)), xb = Math.min(W - 1, Math.round(B0.x1)), ja = Math.max(0, Math.round(B0.y0)), jb = Math.min(H - 1, Math.round(B0.y1));
+      const far = (o, c) => Math.abs(bd[o] - c[0]) + Math.abs(bd[o + 1] - c[1]) + Math.abs(bd[o + 2] - c[2]) > 60;
+      const medOf = (pix) => [0, 1, 2].map(k => pix.map(o => bd[o + k]).sort((x, y) => x - y)[pix.length >> 1]);
+      const all = []; for (let j = ja; j <= jb; j += 3) for (let i = xa; i <= xb; i += 3) all.push((j * W + i) * 4);
+      const G = medOf(all);
+      for (let j = ja; j <= jb; j++) {
+        const row = []; for (let i = xa; i <= xb; i += 2) row.push((j * W + i) * 4);
+        // a colour right across the panel (a stripe, a yoke) is the row's own colour; otherwise the
+        // panel's main colour is, and whatever stands out from it is a print
+        const md = medOf(row), frac = row.filter(o => !far(o, md)).length / row.length, base = frac > 0.85 ? md : G;
+        for (let i = xa; i <= xb; i++) { const o = (j * W + i) * 4; if (far(o, base)) { bd[o] = base[0]; bd[o + 1] = base[1]; bd[o + 2] = base[2]; } }
+      }
+    }
+    const raw = document.createElement('canvas'); raw.width = W; raw.height = H; raw.getContext('2d').putImageData(new ImageData(bd, W, H), 0, 0);
+    const sm = document.createElement('canvas'); sm.width = Math.max(4, Math.round(W / 4)); sm.height = Math.max(4, Math.round(H / 4));
+    const sx2 = sm.getContext('2d'); sx2.imageSmoothingQuality = 'high'; sx2.drawImage(raw, 0, 0, sm.width, sm.height);
+    const bk = document.createElement('canvas'); bk.width = W; bk.height = H;
+    const bx = bk.getContext('2d'); bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high'; bx.drawImage(sm, 0, 0, W, H);
+    backTex = mkTex(bk);
+  }
   const avg = '#' + [ar, ag, ab].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-  return { tex, back, avg, aspect: h / w, dispose() { tex.dispose(); } };
+  return { tex, backTex, map, shape, avg, dispose() { tex.dispose(); if (backTex !== tex) backTex.dispose(); } };
+}
+export const photoPanel = photoGarment;
+
+// The photo's proportions applied to a size (flat measurements, cm) – only used when the size is a
+// generic template: an official chart always wins. Each change is kept within a sensible range of the
+// template so a strange camera angle cannot produce a strange garment.
+export function photoShapedSize(type, size, photo) {
+  const sh = photo?.shape; if (!sh || !size) return size;
+  const out = { ...size }, lim = (v, base, lo, hi) => Math.round(Math.min(base * hi, Math.max(base * lo, v)) * 10) / 10;
+  const kind = GARMENT_TYPES[type]?.kind;
+  if (kind === 'top' && size.chest) {
+    const C = size.chest;
+    if (sh.length && size.length) out.length = lim(C * sh.length, size.length, 0.85, 1.18);
+    if (sh.sleeve && size.sleeve) out.sleeve = lim(C * sh.sleeve, size.sleeve, 0.55, 1.2);
+    if (sh.sleeveWidth && size.sleeveWidth) out.sleeveWidth = lim(C * sh.sleeveWidth, size.sleeveWidth, 0.8, 1.3);
+  } else if (kind === 'bottom' && size.waist) {
+    const Wa = size.waist;
+    if (sh.length && size.inseam) out.inseam = lim(Wa * sh.length - (size.rise || 28), size.inseam, 0.75, 1.15);
+    if (sh.hem && size.hemWidth) out.hemWidth = lim(Wa * sh.hem, size.hemWidth, 0.75, 1.5);
+    if (sh.thigh && size.thigh) out.thigh = lim(Wa * sh.thigh, size.thigh, 0.85, 1.3);
+  }
+  return out;
 }
 
 export function createFitViewer(container, opts = {}) {
@@ -297,6 +438,19 @@ export function createFitViewer(container, opts = {}) {
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0x25332b, roughness: 0.9, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
   const ghostOwnMat = new THREE.MeshStandardMaterial({ color: 0xb08a3e, roughness: 0.9, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
   let photoImg = null, photoOpts = {}, photoPanels = new Map(), textureKey = '', fabricColor = opts.fabric || '#e9c8c0';
+  // layer photos (e.g. the trousers of the same outfit): src -> { img, panels: Map(kind -> photoGarment) }
+  const layerPhotos = new Map();
+  const layerPhoto = (src, kind, pattern) => {
+    if (!src) return null;
+    let e = layerPhotos.get(src);
+    if (!e) {
+      e = { img: null, panels: new Map() }; layerPhotos.set(src, e);
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { e.img = im; schedule(); }; im.src = src;
+    }
+    if (!e.img) return null;
+    if (!e.panels.has(kind)) e.panels.set(kind, photoGarment(e.img, kind, pattern));
+    return e.panels.get(kind);
+  };
 
   let view2d = false, autoWanted = !!opts.autoRotate, tween = null;
   let body = normalizeBody(DEFAULT_BODY), sex = 'm', garment = null, layers = [], compare = null, mode = 'fabric', showBody = true, shoes = opts.shoes !== false, shoeColor = '#ece9e2';
@@ -332,11 +486,21 @@ export function createFitViewer(container, opts = {}) {
     const gKind = garment && GARMENT_TYPES[garment.type]?.kind;
     let photo = null;
     if (garment && photoImg && mode !== 'heat') {
-      if (!photoPanels.has(gKind)) photoPanels.set(gKind, photoPanel(photoImg, gKind, photoOpts.pattern));
+      if (!photoPanels.has(gKind)) photoPanels.set(gKind, photoGarment(photoImg, gKind, photoOpts.pattern));
       photo = photoPanels.get(gKind);
     }
-    if (garment) items.push({ type: garment.type, size: normalizeGarment(garment.type, garment.size), color: photo?.avg || fabricColor, role: 'main', photo, open: garment.open, lapel: garment.lapel });
-    for (const l of layers) items.push({ type: l.type, size: l.type === 'skirt' ? { ...l.size } : normalizeGarment(l.type, l.size), color: l.color || '#3c4650', role: 'layer', open: l.open, lapel: l.lapel, fabric: l.fabric, jeans: l.jeans });
+    if (garment) {
+      let size = normalizeGarment(garment.type, garment.size);
+      if (photo && photoOpts.shape) size = photoShapedSize(garment.type, size, photo);
+      items.push({ type: garment.type, size, color: photo?.avg || fabricColor, role: 'main', photo, open: garment.open, lapel: garment.lapel });
+    }
+    for (const l of layers) {
+      const lk = GARMENT_TYPES[l.type]?.kind || 'bottom';
+      const lp = mode !== 'heat' ? layerPhoto(l.photo, lk, l.pattern) : null;
+      let size = l.type === 'skirt' ? { ...l.size } : normalizeGarment(l.type, l.size);
+      if (lp && l.shape) size = photoShapedSize(l.type, size, lp);
+      items.push({ type: l.type, size, color: lp?.avg || l.color || '#3c4650', role: 'layer', photo: lp, open: l.open, lapel: l.lapel, fabric: l.fabric, jeans: l.jeans });
+    }
     let outfit;
     try {
       outfit = buildOutfit(ba, items, { shoes, shoeColor, heat: mode === 'heat' ? heatColors(heatOf) : null });
@@ -419,16 +583,22 @@ export function createFitViewer(container, opts = {}) {
     setSex(s) { if (s !== sex) { sex = s === 'f' ? 'f' : 'm'; schedule(); } },
     setGarment(type, size, extra = {}) { garment = type ? { type, size, ...extra } : null; schedule(); },
     // other pieces worn at the same time (e.g. trousers under the shirt): [{type, size, color, open?}]
-    setLayers(list) { layers = (list || []).filter(l => l && (GARMENT_TYPES[l.type] || l.type === 'skirt')); schedule(); },
+    setLayers(list) {
+      layers = (list || []).filter(l => l && (GARMENT_TYPES[l.type] || l.type === 'skirt'));
+      const keep = new Set(layers.map(l => l.photo).filter(Boolean));
+      for (const [src, e] of layerPhotos) if (!keep.has(src)) { e.panels.forEach(p => p?.dispose()); layerPhotos.delete(src); }
+      schedule();
+    },
     setCompare(type, size, own = false) { compare = type && size ? { type, size, own } : null; schedule(); },
     setShoes(on, color) { shoes = !!on; if (color) shoeColor = color; schedule(); },
     setView2D(v) { view2d = !!v; frame2d(); schedule(); },
     rotateBy(rad) { if (view2d) return; controls.autoRotate = false; autoWanted = false; tween = { from: root.rotation.y, to: (tween ? tween.to : root.rotation.y) + rad, t0: performance.now(), dur: 650 }; },
     setMode(m) { mode = m; schedule(); },
     setFabricColor(hex) { if (hex === fabricColor) return; fabricColor = hex; schedule(); },
-    // src: a garment photo (data URL); opts.pattern ('stripe', 'graphic'…) decides whether the back is printed too
+    // src: a garment photo (data URL); opts.pattern ('stripe'…) keeps the back sharp; opts.shape lets the
+    // photo's proportions (length, sleeve length…) shape the 3D garment (use when no official chart was entered)
     setPhoto(src, o = {}) {
-      const key = src ? src.length + ':' + src.slice(-48) + ':' + (o.pattern || '') : '';
+      const key = src ? src.length + ':' + src.slice(-48) + ':' + (o.pattern || '') + ':' + (o.shape ? 1 : 0) : '';
       if (textureKey === key) return; textureKey = key;
       photoPanels.forEach(p => p?.dispose()); photoPanels.clear(); photoImg = null; photoOpts = o;
       if (!src) { schedule(); return; }
@@ -442,7 +612,7 @@ export function createFitViewer(container, opts = {}) {
     setRotation(rad) { root.rotation.y = rad; },
     setAutoRotate(v) { autoWanted = v; controls.autoRotate = v && !view2d; },
     pause(v) { running = !v; },
-    dispose() { textureKey = null; photoPanels.forEach(p => p?.dispose()); photoPanels.clear(); clear(); gen++; disposed = true; gen++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
+    dispose() { textureKey = null; photoPanels.forEach(p => p?.dispose()); photoPanels.clear(); layerPhotos.forEach(e => e.panels.forEach(p => p?.dispose())); layerPhotos.clear(); clear(); gen++; disposed = true; gen++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); }
   };
 }
 
