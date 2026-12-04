@@ -17,20 +17,20 @@
 - 辨識完的衣服照片直接做成 3D 衣服：照片包住正面、背面、袖子；衣長、袖長照照片比例。
 - 手機版面修正。
 
-**來源**：https://github.com/10969Ethan/label-atlas 的 main 分支，最新 commit 是 `81d0f47`「Photo-made 3D garments, phone layout fixes」。上一次完整同步的基準是 `e1a0ddd`。
+**來源**：https://github.com/10969Ethan/label-atlas 的 main 分支，最新 commit 是 `337302f`「Trousers hang straight past the calf; garments drape more naturally」（前一個是 `81d0f47`「Photo-made 3D garments, phone layout fixes」）。上一次完整同步的基準是 `e1a0ddd`。
 
 ## 一、做法
 
 **規則**
 - 下表的檔案，你們那邊如果沒有站內專屬修改，就直接用 GitHub 版**整個覆蓋**。
-- 如果有站內專屬修改（例如 /api 呼叫、登入），請拿 `git diff e1a0ddd 81d0f47 -- <檔案>` 的差異手動合併，不要把站內功能蓋掉。
+- 如果有站內專屬修改（例如 /api 呼叫、登入），請拿 `git diff e1a0ddd 337302f -- <檔案>` 的差異手動合併，不要把站內功能蓋掉。
 - 不要改 /api 伺服器程式和 data/ 資料檔。
 
-**原始檔網址**：`https://raw.githubusercontent.com/10969Ethan/label-atlas/81d0f47/<路徑>`
+**原始檔網址**：`https://raw.githubusercontent.com/10969Ethan/label-atlas/337302f/<路徑>`
 
 | 檔案 | 內容 |
 |---|---|
-| assets/fit/drape.js | 3D 衣服引擎。長褲從臀部自然垂下（不再膝蓋外鼓）、西裝外套與大衣有翻領、**照片做成 3D 布面**（mapPhoto、projectPhoto） |
+| assets/fit/drape.js | 3D 衣服引擎。長褲從臀部直直垂下，**小腿後側不再凸出**、膝蓋不外鼓；衣服從胸口自然垂落、沒有橫向波紋、肩膀沒有凸塊（hangEnvelope）；西裝外套與大衣有翻領、**照片做成 3D 布面**（mapPhoto、projectPhoto） |
 | assets/fit/fit3d.js | 3D 檢視器。**photoGarment()**：照片去背、找身片和袖子、做正面與背面布面、讀比例。**photoShapedSize()**：用照片比例調 3D 版型。圖層（同一套的褲子）也可以帶照片 |
 | assets/fit/human.js | 手臂角度 |
 | assets/fit/vision.js | 手機辨識修正、更多穿搭類別（西裝外套、風衣、寬褲…） |
@@ -55,6 +55,7 @@
 - `closet/closet.js` 有 `function analyzeOnce(`、`la-photo-cloth`、`chartEdited`、`#photo-note`
 - `assets/motion/motion.js` 有 `setLayers([{ type: 'pants', size: m.SIZE_TEMPLATES.pants.M`
 - `assets/fit/drape.js` 有 `function mapPhoto(`、`la-photo-cloth`、`drapeProfile(Rl`
+- `assets/fit/drape.js` 有 `function hangEnvelope(`、`p < 90`、`NSCALE`
 - `assets/fit/drape.js` **不再有** `fitPhotoBox`
 - `assets/fit/fit3d.js` 有 `export function photoGarment(`、`export function photoShapedSize(`、`const layerPhotos = new Map()`
 - `closet/index.html` 有 `<input id="photo-texture" type="checkbox" checked disabled>照片做成 3D`
@@ -66,7 +67,7 @@
 
 ## 三、功能驗收（手機 iPhone Safari 與 Android Chrome 都要試）
 
-1. **衣櫃頁頂端模特兒**：上衣＋深灰長褲＋鞋子。長褲從臀部直直垂下，膝蓋不外鼓，褲口落在鞋面上。
+1. **衣櫃頁頂端模特兒**：上衣＋深灰長褲＋鞋子。長褲從臀部直直垂下，膝蓋不外鼓，褲口落在鞋面上；轉到側面和背面，小腿後側是直線、沒有凸起。襯衫正面沒有一條條橫向的明暗波紋，肩膀沒有凸出的小方塊。
 2. **3D 試穿間**：
    - 選一件存過照片的衣服，「照片做成 3D」預設是勾選的。
    - 3D 衣服的正面就是照片，印花位置正確：照片左邊的袖子在模特兒的左手邊（從正面看）。
