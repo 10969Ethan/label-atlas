@@ -206,3 +206,18 @@ GET /api/size-chart?brand=UNIQLO&code=465185&size=M&category=tee
 ```
 或 `{ "sizes": { "M": { "chest": 53, "length": 69, "shoulder": 47, "sleeve": 20 } }, "source": "..." }`。
 `table` 會交給既有的 `parseSizeChart()` 解析（可含一圈或平量）。實作建議：用既有的品牌搜尋服務搜尋「品牌 + 貨號 + 尺寸表」，抓官方商品頁的尺寸表格轉成純文字；結果快取 7 天；只回傳官方或大型通路的資料並附來源網址。
+
+## 2026-12-04 第二批：手機辨識、標題列搜尋紀錄、時光機 HUD
+完整同步指令見 `docs/GPT-MOBILE-HUD-1204-PROMPT.md`。重點：
+- 手機辨識：
+  - 新增 `assets/fit/analysis-core.js`，worker 與主執行緒共用。
+  - CLIP 標籤向量快取在 Cache Storage；WASM 單執行緒。
+  - 看門狗（120／150 秒無回應就終止）。
+  - 自動改用主執行緒或精簡模式重試；失敗時保留顏色，改手動選類別。
+- 首頁：
+  - 拿掉 The Reading List 和三欄流程說明。
+  - 搜尋紀錄移到標題列下方的 `#search-trail`。
+- 時光機影片：
+  - `.chrono-hud`（年代讀數、時間碼、掃描線、錯位閃爍）。
+  - `.tm-timeline` 章節時間軸，點了就跳。
+  - 捲動進場的全息傾斜展開。

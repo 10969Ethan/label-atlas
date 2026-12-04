@@ -69,6 +69,33 @@ const GROUPS = { category: CATEGORY_PROMPTS, style: STYLE_PROMPTS, material: MAT
 // process out of memory, which takes the whole Chrome tab down with it.
 let lowMemory = false;
 export function setLowMemory(v) { lowMemory = !!v || (self.navigator?.deviceMemory || 8) <= 4; }
+// a canvas that works in a worker (OffscreenCanvas) and on older Safari main threads (<canvas>)
+function makeCanvas(w, h) {
+  if (typeof OffscreenCanvas !== 'undefined') {
+    const c = new OffscreenCanvas(w, h);
+    return { c, x: c.getContext('2d', { willReadFrequently: true }), blob: o => c.convertToBlob(o) };
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  return { c, x: c.getContext('2d', { willReadFrequently: true }), blob: (o = {}) => new Promise(r => c.toBlob(r, o.type || 'image/png', o.quality)) };
+}
+function blobToDataURL(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
+function tuneRuntime(T) {
+  // GitHub Pages cannot send the headers multi-threaded WASM needs; on phones ask for one thread
+  // straight away instead of letting ONNX Runtime probe (and fail) for SharedArrayBuffer
+  const w = T.env?.backends?.onnx?.wasm;
+  if (w && (lowMemory || typeof SharedArrayBuffer === 'undefined' || !self.crossOriginIsolated)) { w.numThreads = 1; w.proxy = false; }
+}
+// The label vectors (CLIP text embeddings of every prompt) never change for a given prompt list,
+// so they are computed once and kept in Cache Storage: later readings skip the text model entirely
+// (one less 60+ MB download and the slowest step on a phone).
+function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+const LABEL_CACHE = 'label-atlas-clip-v1';
+async function cachedLabels(key) {
+  try { const c = await caches.open(LABEL_CACHE); const r = await c.match('/labels/' + key); return r ? await r.json() : null; } catch { return null; }
+}
+async function storeLabels(key, data) {
+  try { const c = await caches.open(LABEL_CACHE); await c.put('/labels/' + key, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })); } catch {}
+}
 async function loadOnDevice(factory, progress_callback, report) {
   const gpu = lowMemory ? null : await navigator.gpu?.requestAdapter?.().catch(() => null);
   for (const device of gpu ? ['webgpu', 'wasm'] : ['wasm']) {
@@ -89,6 +116,7 @@ export function loadClip(onProgress) {
   loading.promise = (async () => {
     const T = await import(TF_URL);
     T.env.allowLocalModels = false;
+    tuneRuntime(T);
     const files = {};
     const progress_callback = p => {
       if (p.status === 'progress' && p.total) {
@@ -98,31 +126,40 @@ export function loadClip(onProgress) {
         onProgress?.({ loaded, total, ratio: total ? loaded / total : 0 });
       }
     };
-    const processor = await T.AutoProcessor.from_pretrained(MODEL);
-    const tokenizer = await T.AutoTokenizer.from_pretrained(MODEL);
-    const vision = await loadOnDevice(opts => T.CLIPVisionModelWithProjection.from_pretrained(MODEL, opts), progress_callback, onProgress);
-    const text = await loadOnDevice(opts => T.CLIPTextModelWithProjection.from_pretrained(MODEL, opts), progress_callback, onProgress);
+    // phones compute one prompt per label the first time (half the work); desktops use them all
+    const lite = lowMemory;
     const flat = [];
     for (const [group, labels] of Object.entries(GROUPS))
       for (const [label, prompts] of Object.entries(labels))
-        prompts.forEach(p => flat.push({ group, label, p }));
-    const emb = {};
-    try {
-      for (let i = 0; i < flat.length; i += 4) {
-        const batch = flat.slice(i, i + 4);
-        onProgress?.({stage: '初始化風格詞彙 ' + (i + 1) + ' / ' + flat.length});
-        const { text_embeds } = await text(tokenizer(batch.map(f => f.p), { padding: true, truncation: true }));
-        const dim = text_embeds.dims[1];
-        batch.forEach((f, j) => {
-          const v = normalize(Array.from(text_embeds.data.subarray(j * dim, (j + 1) * dim)));
-          const key = f.group + ':' + f.label;
-          emb[key] = emb[key] ? emb[key].map((x, k) => x + v[k]) : v;
-        });
-        text_embeds.dispose?.();
-      }
-    } finally { await text.dispose?.(); }
-    const labelEmb = {};
-    for (const group of Object.keys(GROUPS)) labelEmb[group] = Object.keys(GROUPS[group]).map(label => ({ label, v: normalize(emb[group + ':' + label]) }));
+        (lite ? prompts.slice(0, 1) : prompts).forEach(p => flat.push({ group, label, p }));
+    const key = hashStr(MODEL + JSON.stringify(flat));
+    let labelEmb = await cachedLabels(key);
+    if (!labelEmb) {
+      // text first, then free it, so the two halves of CLIP are never in memory together
+      const tokenizer = await T.AutoTokenizer.from_pretrained(MODEL);
+      const text = await loadOnDevice(opts => T.CLIPTextModelWithProjection.from_pretrained(MODEL, opts), progress_callback, onProgress);
+      const emb = {};
+      try {
+        const B = lite ? 8 : 4;
+        for (let i = 0; i < flat.length; i += B) {
+          const batch = flat.slice(i, i + B);
+          onProgress?.({stage: '初始化風格詞彙 ' + Math.min(flat.length, i + B) + ' / ' + flat.length + '（只有第一次需要）'});
+          const { text_embeds } = await text(tokenizer(batch.map(f => f.p), { padding: true, truncation: true }));
+          const dim = text_embeds.dims[1];
+          batch.forEach((f, j) => {
+            const v = normalize(Array.from(text_embeds.data.subarray(j * dim, (j + 1) * dim)));
+            const k2 = f.group + ':' + f.label;
+            emb[k2] = emb[k2] ? emb[k2].map((x, k) => x + v[k]) : v;
+          });
+          text_embeds.dispose?.();
+        }
+      } finally { await text.dispose?.(); }
+      labelEmb = {};
+      for (const group of Object.keys(GROUPS)) labelEmb[group] = Object.keys(GROUPS[group]).map(label => ({ label, v: normalize(emb[group + ':' + label]).map(x => Math.round(x * 1e5) / 1e5) }));
+      await storeLabels(key, labelEmb);
+    }
+    const processor = await T.AutoProcessor.from_pretrained(MODEL);
+    const vision = await loadOnDevice(opts => T.CLIPVisionModelWithProjection.from_pretrained(MODEL, opts), progress_callback, onProgress);
     loading.done = true;
     return { T, processor, vision, labelEmb };
   })();
@@ -185,6 +222,7 @@ export function loadSegmenter(onProgress) {
   segLoading.promise = (async () => {
     const T = await import(TF_URL);
     T.env.allowLocalModels = false;
+    tuneRuntime(T);
     const progress_callback = p => { if (p.status === 'progress' && p.total) onProgress?.({ loaded: p.loaded, total: p.total, ratio: p.loaded / p.total }); };
     const seg = await loadOnDevice(opts => T.pipeline('image-segmentation', SEG_MODEL, opts), progress_callback, onProgress);
     segLoading.done = true;
@@ -203,13 +241,12 @@ export async function unloadSegmenter() {
 export async function segmentOutfit(img, onProgress) {
   const { T, seg } = await loadSegmenter(onProgress);
   onProgress?.({stage: '拆解中 · 尋找衣物輪廓'});
-  const r = Math.min(1, 640 / Math.max(img.width, img.height));
+  const r = Math.min(1, (lowMemory ? 512 : 640) / Math.max(img.width, img.height));
   const W = Math.max(1, Math.round(img.width * r)), H = Math.max(1, Math.round(img.height * r));
-  const c = new OffscreenCanvas(W, H);
-  const x = c.getContext('2d', { willReadFrequently: true });
+  const cv = makeCanvas(W, H), x = cv.x;
   x.drawImage(img, 0, 0, W, H);
   const pixels = x.getImageData(0, 0, W, H).data;
-  const out = await seg(await T.RawImage.fromBlob(await c.convertToBlob()));
+  const out = await seg(await T.RawImage.fromBlob(await cv.blob({ type: 'image/jpeg', quality: .92 })));
   // merge masks per slot
   const slots = {}; let personPx = 0;
   for (const o of out) {
@@ -236,8 +273,8 @@ export async function segmentOutfit(img, onProgress) {
     x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
     const cw = x1 - x0 + 1, chh = y1 - y0 + 1;
     // the piece on a white ground, so CLIP and the colour reader only see this garment
-    const cc = new OffscreenCanvas(cw, chh);
-    const cx = cc.getContext('2d'); const id = cx.createImageData(cw, chh);
+    const cc = makeCanvas(cw, chh);
+    const cx = cc.x; const id = cx.createImageData(cw, chh);
     const sample = [];
     for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++) {
       const si = ((y0 + j) * W + (x0 + i)), di = (j * cw + i) * 4, on = mask[si];
@@ -245,9 +282,9 @@ export async function segmentOutfit(img, onProgress) {
       if (on && (i + j) % 2 === 0) sample.push([pixels[si * 4], pixels[si * 4 + 1], pixels[si * 4 + 2]]);
     }
     cx.putImageData(id, 0, 0);
-    const pblob = await cc.convertToBlob({type:'image/jpeg',quality:.9});
+    const pblob = await cc.blob({type:'image/jpeg',quality:.9});
     pieces.push({
-      slot, labels, area, box: [x0 / W, y0 / H, cw / W, chh / H], blob: pblob, crop: new FileReaderSync().readAsDataURL(pblob),
+      slot, labels, area, box: [x0 / W, y0 / H, cw / W, chh / H], blob: pblob, crop: await blobToDataURL(pblob),
       colors: kmeansColors(sample), mask, fixed: labels.includes('skirt') ? 'skirt' : labels.includes('dress') ? 'dress' : null
     });
   }

@@ -652,6 +652,52 @@ let photoRevision = 0, analysisWorker, activeRun;
 function cancelAnalysis() {
   if (activeRun) activeRun.abort();
 }
+// Runs the reader in a worker; if this browser cannot start a module worker (older iPhones), runs it
+// on the page instead. A worker that goes silent for too long (a phone killed it for memory) counts
+// as a failure instead of leaving the status line hanging forever.
+let workerBroken = false;
+function analyzeOnce(job, signal, onMsg) {
+  return new Promise((resolve, reject) => {
+    let last = Date.now(), settled = false, heard = false;
+    const finish = (fn, v) => { if (settled) return; settled = true; clearInterval(dog); fn(v); };
+    const handle = data => {
+      last = Date.now(); heard = true;
+      if (data.error === 'NO_OFFSCREEN') { workerBroken = true; analysisWorker?.terminate(); analysisWorker = null; return inline(); }
+      if (data.error) return finish(reject, Error(data.error));
+      if (data.result) return finish(resolve, data.result);
+      onMsg(data);
+    };
+    const inline = () => import('../assets/fit/analysis-core.js')
+      .then(m => m.analyzePhoto(job, d => { if (!settled) handle(d); }))
+      .catch(e => finish(reject, e));
+    const limit = LOW_MEM ? 150000 : 120000;
+    const dog = setInterval(() => {
+      if (Date.now() - last < limit) return;
+      analysisWorker?.terminate(); analysisWorker = null;
+      finish(reject, Error('STALL'));
+    }, 3000);
+    signal.onabort = () => { analysisWorker?.terminate(); analysisWorker = null; finish(reject, new DOMException('Cancelled', 'AbortError')); };
+    if (workerBroken) { inline(); return; }
+    let worker;
+    try { worker = analysisWorker ||= new Worker(new URL('../assets/fit/analysis-worker.js', import.meta.url), { type: 'module' }); }
+    catch { workerBroken = true; inline(); return; }
+    worker.onerror = e => {
+      worker.terminate(); analysisWorker = null;
+      // the worker never started: this browser cannot run module workers, use the page
+      if (!heard) { workerBroken = true; e.preventDefault?.(); inline(); return; }
+      finish(reject, Error(e.message || '辨識執行緒中斷'));
+    };
+    worker.onmessage = ({ data }) => handle(data);
+    worker.postMessage(job);
+  });
+}
+function friendlyError(err) {
+  const m = String(err?.message || err);
+  if (m === 'STALL') return '這台裝置跑模型太久沒有回應（多半是手機記憶體不足）';
+  if (/fetch|network|Failed to load|NetworkError|load failed/i.test(m)) return '模型下載失敗，請確認網路連線（第一次約需下載 100 MB）';
+  if (/memory|allocation|RangeError|out of/i.test(m)) return '手機記憶體不足';
+  return m.slice(0, 120);
+}
 async function runAI() {
   if (!cur.blob) return;
   cancelAnalysis();
@@ -665,26 +711,27 @@ async function runAI() {
   $('#retry-note').hidden = true;
   st.textContent = '下載模型 · 正在連線';
   if (LOW_MEM) pauseViewers(true);
+  const onMsg = data => {
+    if (data.isolated) {
+      const main = data.isolated.find(p => p.slot === 'top') || data.isolated[0];
+      if (main?.colors?.length) { cur.colors = main.colors; cur.color = main.colors[0].hex; cur.masked = true; renderAnalysis(); }
+    }
+    const p = data.progress;
+    if (!p) return;
+    pr.hidden = !p.total;
+    if (p.total) pr.querySelector('i').style.width = Math.round(p.ratio * 100) + '%';
+    st.textContent = p.stage || (p.ratio >= 1 ? '初始化模型 · 已下載 ' : '下載模型 · ') + Math.round(p.loaded / 1048576) + ' / ' + Math.round(p.total / 1048576) + ' MB';
+  };
   try {
-    const answer = await new Promise((resolve,reject) => {
-      const worker = analysisWorker ||= new Worker(new URL('../assets/fit/analysis-worker.js',import.meta.url), {type:'module'});
-      controller.signal.onabort = () => { worker.terminate(); analysisWorker = null; reject(new DOMException('Cancelled','AbortError')); };
-      worker.onerror = e => { worker.terminate(); analysisWorker = null; reject(Error(e.message || '辨識執行緒無法啟動')); };
-      worker.onmessage = ({data}) => {
-        if(data.error) return reject(Error(data.error));
-        if(data.result) return resolve(data.result);
-        if(data.isolated) {
-          const main = data.isolated.find(p=>p.slot==='top') || data.isolated[0];
-          if(main?.colors?.length) {cur.colors=main.colors; cur.color=main.colors[0].hex; cur.masked=true; renderAnalysis();}
-        }
-        const p = data.progress;
-        if(!p) return;
-        pr.hidden = !p.total;
-        if(p.total) pr.querySelector('i').style.width = Math.round(p.ratio*100)+'%';
-        st.textContent = p.stage || (p.ratio>=1 ? '初始化模型 · 已下載 ' : '下載模型 · ') + Math.round(p.loaded/1048576)+' / '+Math.round(p.total/1048576)+' MB';
-      };
-      worker.postMessage({blob:cur.blob,single:cur.single,lowMem:LOW_MEM});
-    });
+    let answer;
+    try { answer = await analyzeOnce({ blob: cur.blob, single: cur.single, lowMem: LOW_MEM }, controller.signal, onMsg); }
+    catch (err) {
+      // whole-outfit reading needs a second model; on a struggling phone read the photo as one piece
+      if (controller.signal.aborted || cur.single) throw err;
+      console.warn('outfit reading failed, retrying as one garment', err);
+      st.textContent = '整套拆解在這台裝置上沒有成功（' + friendlyError(err) + '），改用精簡模式重試…';
+      answer = await analyzeOnce({ blob: cur.blob, single: true, lowMem: true }, controller.signal, onMsg);
+    }
     const {res,seg,piece} = answer;
     if (answer.outfit) {
       localStorage.setItem(LS_AI, '1');
@@ -715,8 +762,11 @@ async function runAI() {
     renderAnalysis();
   } catch (err) {
     if (controller.signal.aborted) return;
-    console.error('Garment analysis',err);
-    st.textContent = '分析未完成：' + err.message.slice(0,160) + '。請確認連線後重試。';
+    console.error('Garment analysis', err);
+    // still useful without AI: the colours are read, the user picks the category below
+    cur.outfit = null; cur.ai = null;
+    renderAnalysis();
+    st.textContent = 'AI 辨識沒有完成：' + friendlyError(err) + '。顏色已讀出，請在下方點選衣服類別；或連上 Wi-Fi 後按「重試辨識」。';
     btn.textContent = '重試辨識';
   } finally {
     clearTimeout(slow);
