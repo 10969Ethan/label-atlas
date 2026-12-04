@@ -59,7 +59,7 @@ export function targetSkeleton(base, m) {
     const k = side > 0 ? 'l' : 'r';
     const Jt = [side * (m.shoulder / 2 - 3.4 * s), L.shoulder - 3.2, J['shoulder_' + k][2] * s];
     const total = m.arm * 0.96, up = total * 0.5, lo = total * 0.5;
-    const ua = 15 * Math.PI / 180, fa = 9 * Math.PI / 180, fwd = 12 * Math.PI / 180;
+    const ua = 11 * Math.PI / 180, fa = 6 * Math.PI / 180, fwd = 12 * Math.PI / 180;
     const dU = [side * Math.sin(ua), -Math.cos(ua), 0];
     const E = addS(Jt, dU, up);
     const dF = nrm([side * Math.sin(fa), -Math.cos(fa) * Math.cos(fwd), Math.sin(fwd)]);

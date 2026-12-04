@@ -149,6 +149,7 @@
         viewer = m.createFitViewer(stage, { controls: reduce, autoRotate: false, fabric: 0xe6c2b9, framing: 'full' });
         viewer.controls.enableZoom = false;
         viewer.setGarment('shirt', m.SIZE_TEMPLATES.shirt.L);
+        viewer.setLayers([{ type: 'pants', size: m.SIZE_TEMPLATES.pants.M, color: '#3d434b' }]);
         update();
       }).catch(function (e) { console.warn('rotate showcase', e); });
     }, { rootMargin: '600px 0px' });

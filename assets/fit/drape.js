@@ -328,7 +328,8 @@ const TILE = { weave: 0.9, jersey: 0.7, rib: 1.2, knit: 2.0, twill: 1.1 };
 const FABRIC_OF = { tee: 'jersey', shirt: 'weave', jacket: 'twill', hoodie: 'jersey', knit: 'knit', pants: 'twill', shorts: 'twill', skirt: 'weave' };
 export function fabricMaterial(color, kind, { photo = null, transparent = false, opacity = 1, vertexColors = false } = {}) {
   const nm = kind ? fabricNormal(kind) : null;
-  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: kind === 'twill' ? 0.86 : 0.9, metalness: 0, sheen: 0.6, sheenRoughness: 0.6, sheenColor: 0xffffff,
+  const knitLike = kind === 'knit' || kind === 'rib' || kind === 'jersey';
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: knitLike ? 0.92 : 0.8, metalness: 0, sheen: knitLike ? 0.35 : 0.12, sheenRoughness: 0.7, sheenColor: 0xffffff,
     side: THREE.DoubleSide, normalMap: nm ? nm.clone() : null, normalScale: new THREE.Vector2(0.55, 0.55), transparent, opacity, depthWrite: !transparent, vertexColors });
   if (mat.normalMap) { mat.normalMap.needsUpdate = true; mat.normalMap.repeat.set(1 / TILE[kind], 1 / TILE[kind]); }
   if (photo) projectPhoto(mat, photo);
@@ -410,7 +411,9 @@ function hairSDF(ba, style) {
   // thickness: fuller on top, close at the sides
   const shellOf = (x, y, z) => {
     const fr = max(0, (z - zc) / (0.45 * hh));
-    const t = 0.5 + 1.5 * smooth(top - 0.38 * hh, top - 0.05 * hh, y) + 0.9 * fr * smooth(top - 0.32 * hh, top - 0.12 * hh, y) + (female ? 0.7 : 0);
+    // a little texture: soft clumps, combed back from the front
+    const tuft = (0.28 * sin(x * 1.9 + z * 0.7) * sin(y * 1.4 + x * 0.5) + 0.18 * sin(z * 2.6 - y * 0.8)) * smooth(top - 0.4 * hh, top - 0.15 * hh, y);
+    const t = 0.5 + 1.5 * smooth(top - 0.38 * hh, top - 0.05 * hh, y) + 0.9 * fr * smooth(top - 0.32 * hh, top - 0.12 * hh, y) + (female ? 0.7 : 0) + tuft;
     return ell(c, [r[0] + t, r[1] + t * 0.75, r[2] + t])(x, y, z);
   };
   // hairline: forehead in front, above the ears at the sides, the nape at the back
@@ -477,7 +480,7 @@ function buildTop(ba, g, type, under, opt) {
     ...(hem0 < ba.crotch + 6 ? [...groups.leg[0], ...groups.leg[1]].filter(i => X[i * 3 + 1] > hem0 - 8) : [])]);
   // whatever is worn underneath counts as body: sample its surfaces into the outline
   const underPts = [];
-  const sampleShell = (sh, sLo, sHi, cols = null) => { for (let s = max(sLo, sh.s0); s <= min(sHi, sh.s0 + (sh.ns - 1) * DS); s += 0.5) for (let i = 0; i < NA; i += 2) { if (cols && !cols(i, s)) continue; const p = sh.pos(s, i, 0.15); underPts.push(p[0], p[1], p[2]); } };
+  const sampleShell = (sh, sLo, sHi, cols = null) => { for (let s = max(sLo, sh.s0); s <= min(sHi, sh.s0 + (sh.ns - 1) * DS); s += 0.5) for (let i = 0; i < NA; i += 2) { if (cols && !cols(i, s)) continue; const p = sh.pos(s, i, 0.35); underPts.push(p[0], p[1], p[2]); } };
   if (under.torso) sampleShell(under.torso, s0, hps + 4, under.torsoCols);
   if (under.pelvis) sampleShell(under.pelvis, s0, hps, under.pelvisCols);
   if (under.legs) for (const l of under.legs) sampleShell(l, 0, 60, (i, s) => l.pos(s, i)[1] > s0 - 2);
@@ -496,7 +499,7 @@ function buildTop(ba, g, type, under, opt) {
     let row;
     if (y >= chestY) {
       // between chest and shoulder the ease shrinks to the drop of the shoulder seam
-      const t = smooth(chestY, shY, y), ease = lerp(max(chestEase, 0), dropSh * 2.2, t);
+      const t = smooth(chestY, shY, y), ease = lerp(max(chestEase, 0), dropSh * 2.2, t) * (1 - smooth(shY, hps - 1, y)) + smooth(shY, hps - 1, y) * 0.6;
       const k = max(1, (Cf + ease) / Cf); row = fit.map(v => v * k);
       if (dropSh > 0 && y > armpit) for (let i = 0; i < NA; i++) row[i] += dropSh * 0.45 * abs(COS[i]) ** 6 * (1 - smooth(shY, hps, y));
       // where the sleeve joins, the bodice keeps close to the body so it tucks under the sleeve cap
@@ -539,10 +542,15 @@ function buildTop(ba, g, type, under, opt) {
   const hemAt = i => hem0 + tail * (COS[i] ** 2);
   // neckline
   const front = { tee: 7.5, knit: 7.5, hoodie: 6.5, shirt: 5.5, jacket: 5.5 }[type] || 7, back = { tee: 2, knit: 2, hoodie: 2.5, shirt: 1.4, jacket: 1.4 }[type] || 2;
-  const topAt = i => hps + 0.8 - (SIN[i] > 0 ? front * SIN[i] ** 2 : back * SIN[i] ** 2);
+  const topAt = i => hps - 0.2 - (SIN[i] > 0 ? front * SIN[i] ** 2 : back * SIN[i] ** 2);
   const openHalf = open ? (opt.openWidth || 0.075) * NA : 0; // columns either side of the front left open
   const isOpen = i => open && abs(i - FRONT) <= openHalf;
-  const cols = i => (isOpen(i) ? null : [hemAt(i), topAt(i)]);
+  // tailored (blazer / coat): a V opening down to the break point, with lapels folded back over it
+  const lapel = type === 'jacket' && !!opt.lapel;
+  const vW = lapel ? 0.085 * NA : 0, breakY = lapel ? chestY - (open ? 4 : 11) : 0;
+  const dFront = i => abs(((i - FRONT + NA / 2) % NA + NA) % NA - NA / 2);
+  const hiAt = i => { const d = dFront(i); return lapel && d > openHalf && d < openHalf + vW ? lerp(breakY, topAt(i), (d - openHalf) / vW) : topAt(i); };
+  const cols = i => (isOpen(i) ? null : [hemAt(i), hiAt(i)]);
 
   // ---- sleeves
   const sleeves = ba.fit.sk.arms.map((a, k) => {
@@ -553,7 +561,7 @@ function buildTop(ba, g, type, under, opt) {
     const sEnd = clamp(g.sleeve + dropSh - 2.5 + 3.5, 8, ax.length - 2);
     const sn = Math.ceil((sEnd + 1) / DS) + 1;
     let apts = ba.dense(groups.arm[gi]);
-    if (under.sleeves?.[k]) { const us = under.sleeves[k], extra = []; for (let s = 0; s <= us.sEnd; s += 1) for (let i = 0; i < NA; i += 2) { const p = us.pos(s, i, 0.15); extra.push(p[0], p[1], p[2]); } apts = apts.concat(extra); }
+    if (under.sleeves?.[k]) { const us = under.sleeves[k], extra = []; for (let s = 0; s <= us.sEnd; s += 1) for (let i = 0; i < NA; i += 2) { const p = us.pos(s, i, 0.35); extra.push(p[0], p[1], p[2]); } apts = apts.concat(extra); }
     const Rs = hullTable(ax, apts, 0, sn, 1.0);
     smoothTable(Rs, sn, 4, 1);
     const Gs = new Float32Array(Rs.length), Gm = new Float32Array(Rs.length);
@@ -597,11 +605,11 @@ function buildTop(ba, g, type, under, opt) {
     sh.sEnd = sEnd; sh.cuffLen = cuffLen; sh.side = side;
     return sh;
   });
-  return { torso, sleeves, cols, hemAt, topAt, isOpen, openHalf, hem0, type, g, rib, dropSh };
+  return { torso, sleeves, cols, hemAt, topAt, hiAt, isOpen, openHalf, hem0, type, g, rib, dropSh, lapel, vW, breakY, open };
 }
 
-function buildBottom(ba, g, type, under) {
-  const { X, groups, m } = ba, H = m.height, crotch = ba.crotch;
+function buildBottom(ba, g, type, under, { shoes = true } = {}) {
+  const { X, groups, m } = ba, crotch = ba.crotch;
   const waistTop = min(crotch - 1.5 + g.rise * 0.92, ba.waist + 2);
   const axis = verticalAxis(ba);
   const s0 = crotch - 6, ns = Math.ceil((waistTop + 1 - s0) / DS) + 1;
@@ -609,54 +617,68 @@ function buildBottom(ba, g, type, under) {
   const R = hullTable(axis, pts, s0, ns, 1.0); smoothTable(R, ns, 3, 1);
   const G = new Float32Array(R.length), Gmin = new Float32Array(R.length);
   const hipY = ba.hip, waistC = g.waist * 2, hipC = g.hip * 2;
-  for (let j = 0; j < ns; j++) {
+  // the seat: an even ease all round (not a scaled copy of the body), and below the hips the cloth
+  // falls from the seat instead of following the crease under the buttocks
+  let prev = null;
+  for (let j = ns - 1; j >= 0; j--) {
     const y = s0 + j * DS, fit = new Float32Array(NA); for (let i = 0; i < NA; i++) fit[i] = R[j * NA + i] + GAP;
     const Cf = rowCof(fit);
     const Ct = y >= hipY ? lerp(hipC, waistC, smooth(hipY, waistTop, y)) : hipC;
-    const k = max(1, Ct / Cf);
-    for (let i = 0; i < NA; i++) { G[j * NA + i] = fit[i] * k; Gmin[j * NA + i] = R[j * NA + i] + GAP * 0.6; }
+    const e = max(0, (Ct - Cf) / TAU);
+    const row = fit.map(v => v + e);
+    if (prev && y < hipY) for (let i = 0; i < NA; i++) row[i] = max(row[i], prev[i] - 0.12 * DS);
+    prev = row;
+    for (let i = 0; i < NA; i++) { G[j * NA + i] = row[i]; Gmin[j * NA + i] = R[j * NA + i] + GAP * 0.6; }
   }
-  smoothTable(G, ns, 5, 2);
+  smoothTable(G, ns, 8, 2);
   const pelvis = makeShell(axis, s0, ns, G, Gmin);
   // bottom edge of the seat: low at the front and back centre (the crotch seam), higher at the sides
   const pcols = i => [crotch + 5 - 6.5 * SIN[i] ** 2, waistTop];
-  // legs
-  const hemY = crotch - g.inseam;
+  // legs: each a straight, gently tapered tube that hangs from the seat and thigh — trousers do not
+  // follow the knee. The hem sits on the shoe: a little higher at the front than at the back.
+  const hemBase = crotch - g.inseam, shortLeg = g.inseam < 45;
+  const hemFront = shortLeg ? hemBase : max(hemBase, shoes ? 6.5 : 1.5), hemBack = shortLeg ? hemBase : max(hemBase - 1.2, shoes ? 3 : 1);
+  const extra = shortLeg ? 0 : max(0, hemFront - hemBase); // cloth longer than the leg: a soft break
   const legs = ba.fit.sk.legs.map((l, k) => {
     const gi = l.side > 0 ? 0 : 1;
-    const floor = [l.A[0], -2, l.A[2] + 1.5];
-    const start = v3.add(l.Jh, [0, 3, 0]);
-    const ax = pathAxis([start, l.Jh, v3.add(l.Jh, v3.sub(l.K, l.Jh), 0.5), l.K, v3.add(l.K, v3.sub(l.A, l.K), 0.5), l.A, floor], [0, 0, 1]);
-    // where along the leg the hem falls
-    let sHem = ax.length; for (let q = 0; q < ax.P.length; q++) if (ax.P[q][1] <= max(hemY, 1.2)) { sHem = q * DS; break; }
-    const sn = Math.ceil((sHem + 0.5) / DS) + 1;
-    const lpts = ba.dense(groups.leg[gi]);
-    const Rl = hullTable(ax, lpts, 0, sn, 1.0, p => p[1] > 7);
-    smoothTable(Rl, sn, 4, 1);
+    // centre of the thigh just below the crotch, and of the ankle
+    let sx = 0, sz = 0, n = 0, zlo = 1e9, zhi = -1e9, xlo = 1e9, xhi = -1e9;
+    for (const i of groups.leg[gi]) { const y = X[i * 3 + 1]; if (y > crotch - 4 && y < crotch - 1) { const x = X[i * 3], z = X[i * 3 + 2]; xlo = min(xlo, x); xhi = max(xhi, x); zlo = min(zlo, z); zhi = max(zhi, z); n++; } }
+    const top = n ? [(xlo + xhi) / 2, crotch - 2.5, (zlo + zhi) / 2] : [l.Jh[0], crotch - 2.5, l.Jh[2]];
+    const yb = min(hemFront, hemBack) - 1;
+    const bot = shortLeg ? v3.add(top, v3.norm(v3.sub(l.K, top)), crotch - 2.5 - yb) : [l.A[0] * 0.85 + top[0] * 0.15, yb, l.A[2] + 1.2];
+    const dir = v3.norm(v3.sub(bot, top)), start = v3.add(top, dir, -9);
+    const ax = pathAxis([start, top, bot], [0, 0, 1]);
+    const sAtY = y => clamp((start[1] - y) / max(start[1] - bot[1], 1) * ax.length, 0, ax.length);
+    const sCrotch = sAtY(crotch), hemS = i => sAtY(lerp(hemBack, hemFront, (1 + SIN[i]) / 2)), sHem = sAtY(yb + 1);
+    const sn = Math.ceil((ax.length + 0.5) / DS) + 1;
+    // outline: this leg, plus the seat above it (so the back of the leg drops straight from the seat)
+    let lpts = ba.dense(groups.leg[gi]).filter((_, q, a) => true);
+    const seat = [];
+    for (let y = crotch - 3; y <= crotch + 9; y += 0.5) for (let i = 0; i < NA; i += 2) { const p = pelvis.pos(y, i, 0); if (p[0] * l.side > 1.5) seat.push(p[0], p[1], p[2]); }
+    lpts = lpts.concat(seat);
+    const Rl = hullTable(ax, lpts, 0, sn, 1.0, p => p[1] > yb + 1);
+    drapeProfile(Rl, sn, 0.16);
+    smoothTable(Rl, sn, 6, 1);
     const Gl = new Float32Array(Rl.length), Gm = new Float32Array(Rl.length);
-    const sCrotch = (() => { for (let q = 0; q < ax.P.length; q++) if (ax.P[q][1] <= crotch) return q * DS; return 10; })();
-    const thighC = g.thigh * 2, hemC = g.hemWidth * 2;
+    const thighC = g.thigh * 2, hemC = g.hemWidth * 2, kneeC = lerp(thighC, hemC, 0.55);
     for (let j = 0; j < sn; j++) {
-      const s = j * DS, fit = new Float32Array(NA); for (let i = 0; i < NA; i++) fit[i] = Rl[j * NA + i] + GAP;
-      const Cf = rowCof(fit);
-      const t = clamp((s - sCrotch) / max(sHem - sCrotch, 1), 0, 1);
-      const Ct = s < sCrotch ? lerp(Cf * 1.01, thighC, smooth(sCrotch - 6, sCrotch, s)) : lerp(thighC, hemC, smooth(0, 1, t) * 0.85 + t * 0.15);
-      const k = max(1, Ct / Cf);
-      // trousers fall straight: below the knee the cloth keeps the width it had at the knee
-      for (let i = 0; i < NA; i++) { Gl[j * NA + i] = fit[i] * k; Gm[j * NA + i] = Rl[j * NA + i] + GAP * 0.6; }
+      const s = j * DS, t = clamp((s - sCrotch) / max(sHem - sCrotch, 1), 0, 1);
+      const C = s < sCrotch ? thighC : t < 0.45 ? lerp(thighC, kneeC, t / 0.45) : lerp(kneeC, hemC, (t - 0.45) / 0.55);
+      const r = C / TAU;
+      for (let i = 0; i < NA; i++) {
+        const ell = 1 + 0.05 * (COS[i] ** 2 - SIN[i] ** 2); // a little wider than deep, as trousers hang
+        Gl[j * NA + i] = max(r * ell, Rl[j * NA + i] + GAP); Gm[j * NA + i] = Rl[j * NA + i] + GAP * 0.6;
+      }
     }
-    // hang: never narrower than the row above (minus a gentle taper towards the hem)
-    for (let j = 1; j < sn; j++) { const s = j * DS; if (s < sCrotch + 20) continue; for (let i = 0; i < NA; i++) Gl[j * NA + i] = max(Gl[j * NA + i], Gl[(j - 1) * NA + i] - 0.09); }
-    smoothTable(Gl, sn, 8, 2);
+    smoothTable(Gl, sn, 10, 3);
     for (let q = 0; q < Gl.length; q++) Gl[q] = max(Gl[q], Gm[q]);
-    const extra = max(0, 1.2 - hemY); // longer than the leg: the hem stacks on the shoe
     const lfold = (s, ph) => {
-      let f = 0;
-      if (extra > 0 || g.inseam > 40) f += smooth(sHem - 14, sHem - 2, s) * min(1.2, 0.2 + extra * 0.12) * (0.5 + 0.5 * sin(s * 1.7 + ph * 1.5)) * (0.7 + 0.3 * cos(ph * 2));
-      const kn = v3.len(v3.sub(l.K, start)); f += 0.3 * exp(-(((s - kn) / 4) ** 2)) * (0.5 + 0.5 * sin(ph * 3 + s));
-      return f;
+      if (!extra) return 0;
+      const hs = hemS(Math.round(fiOfPhi(ph)) % NA);
+      return smooth(hs - 10, hs - 2, s) * min(0.7, extra * 0.12) * (0.5 + 0.5 * sin(s * 1.6 + ph)) * (0.6 + 0.4 * max(0, sin(ph)));
     };
-    const sh = makeShell(ax, 0, sn, Gl, Gm, lfold); sh.sHem = sHem; sh.side = l.side; sh.sCrotch = sCrotch;
+    const sh = makeShell(ax, 0, sn, Gl, Gm, lfold); sh.sHem = sHem; sh.hemS = hemS; sh.side = l.side; sh.sCrotch = sCrotch;
     return sh;
   });
   return { pelvis, pcols, legs, waistTop, type, g };
@@ -723,10 +745,17 @@ function topDetails(ba, T, add, mats) {
     // yoke seam across the back
     add(stitchOn(sh, Array.from({ length: Math.round(NA / 2) + 1 }, (_, q) => [hpsYoke(ba), NA / 2 + q])), mats.stitch);
   }
-  if (type === 'jacket') { // front edges, welt pockets
+  if (type === 'jacket' && T.lapel) lapels(T, add, mats);
+  if (type === 'jacket' && !T.open) { // a closed (buttoned) jacket: buttons below the break, chest welt, flap pockets
+    for (let q = 0; q < 2; q++) { const s = T.breakY - 1.5 - q * 10; button(sh.pos(s, front, 0.3), sh.normal(s, front), 0.85, add, mats.button); }
+    add(stitchOn(sh, Array.from({ length: Math.floor(T.breakY - hemAt(front)) }, (_, q) => [hemAt(front) + 0.3 + q, front - 0.012 * NA]), 0.06, 0.15), mats.stitch);
+    for (const sg of [-1, 1]) pocketFlap(sh, front + sg * 0.17 * NA, 0.05 * NA, T.hem0 + 11, add, mats);
+    pocketFlap(sh, front - 0.11 * NA, 0.035 * NA, ba.chest + 1, add, mats);
+  }
+  if (type === 'jacket' && T.open) { // front edges, welt pockets
     for (const sg of [-1, 1]) {
       const fi = front + sg * (T.openHalf + 1);
-      const y0 = hemAt(Math.round(fi)) + 0.2, y1 = topAt(Math.round(fi)) - 0.5;
+      const y0 = hemAt(Math.round(fi)) + 0.2, y1 = (T.lapel ? T.breakY + 1 : topAt(Math.round(fi))) - 0.5;
       add(stitchOn(sh, Array.from({ length: Math.floor(y1 - y0) }, (_, q) => [y0 + q, fi - sg * 1.6]), 0.06, 0.12), mats.stitch);
       // edge band (facing) gives the open front a thickness
       const rows = [0, 1, 2].map(k => Array.from({ length: Math.floor(y1 - y0) + 1 }, (_, q) => sh.pos(y0 + q, fi + sg * 0.5, -k * 0.35)));
@@ -781,28 +810,48 @@ function pocketFlap(sh, fc, fw, y, add, mats) {
 }
 function collar(ba, T, add, mats) {
   const sh = T.torso, axisC = i => { const s = T.topAt(i); return sh.axis.at(s).c; };
-  const gap = T.type === 'jacket' ? T.openHalf + 1 : 0.018 * NA;
+  const gap = T.type === 'jacket' ? T.openHalf + (T.lapel ? T.vW - 0.5 : 1) : 0.018 * NA;
   const ids = []; for (let i = 0; i < NA; i++) { const d = abs(((i - FRONT + NA / 2) % NA + NA) % NA - NA / 2); if (d > gap) ids.push([i, d]); }
   // order around from one side of the front to the other, through the back
   ids.sort((a, b) => ((a[0] - FRONT + NA) % NA) - ((b[0] - FRONT + NA) % NA));
-  const standH = T.type === 'jacket' ? 2.4 : 3.1;
+  const standH = T.type === 'jacket' ? (T.lapel ? 2.0 : 2.4) : 2.7;
   const stand = [[], [], []], fall = [[], [], [], []];
   for (const [i] of ids) {
     const d = abs(((i - FRONT + NA / 2) % NA + NA) % NA - NA / 2) / NA * TAU; // angle from the front
     const fr = clamp(1 - d / 1.1, 0, 1) ** 2;
     const s = T.topAt(i), B = sh.pos(s, i, 0.05), c = axisC(i), O = v3.norm([B[0] - c[0], 0, B[2] - c[2]]);
-    const S = v3.add(v3.add(B, [0, standH * (1 - 0.25 * fr), 0]), O, -0.5);
+    const S = v3.add(v3.add(B, [0, standH * (1 - 0.25 * fr), 0]), O, -0.7);
     stand[0].push(B); stand[1].push(v3.add(v3.lerp ? B : v3.add(B, v3.sub(S, B), 0.5), O, 0.05)); stand[2].push(S);
-    const F = v3.add(v3.add(S, [0, 0.35, 0]), O, 0.55);
-    const drop = (T.type === 'jacket' ? 1.6 : 2.2) + (T.type === 'jacket' ? 4.5 : 5.2) * fr;
-    const Q = sh.pos(s - drop, i + (i < FRONT || i > FRONT + NA / 2 ? -1 : 1) * fr * 0.02 * NA, 0.5);
-    const Mi = v3.add(v3.add(F, v3.sub(Q, F), 0.5), O, 0.7 + 0.4 * fr);
+    const F = v3.add(v3.add(S, [0, 0.3, 0]), O, 0.45);
+    const drop = (T.type === 'jacket' ? (T.lapel ? 3.0 : 1.6) : 2.2) + (T.type === 'jacket' ? (T.lapel ? 2.0 : 4.5) : 5.2) * fr;
+    // the collar falls a fixed distance along the cloth (not in height: on the sloping shoulder
+    // that would throw it far out like a cape)
+    let sq = s, acc = 0, pp = sh.pos(s, i); while (acc < drop && sq > s - 25) { sq -= 0.08; const q = sh.pos(sq, i); acc += v3.len(v3.sub(q, pp)); pp = q; }
+    const Q = sh.pos(sq, i + (i < FRONT || i > FRONT + NA / 2 ? -1 : 1) * fr * 0.02 * NA, 0.3);
+    const Mi = v3.add(v3.add(F, v3.sub(Q, F), 0.5), O, 0.35 + 0.3 * fr);
     fall[0].push(F); fall[1].push(v3.add(v3.add(F, v3.sub(Mi, F), 0.5), O, 0.2)); fall[2].push(Mi); fall[3].push(Q);
   }
   add(gridPatch(stand), mats.body); add(gridPatch(fall), mats.body);
   // collar edge stitch
   const ep = fall[3].map((p, k) => v3.add(p, v3.norm(v3.sub(fall[2][k], p)), 0.6)), en = fall[3].map((p, k) => v3.norm(v3.cross(v3.sub(fall[3][min(k + 1, fall[3].length - 1)], fall[3][max(0, k - 1)]), v3.sub(fall[2][k], p))));
   add(ribbon(ep, en.map(v => v3.scale(v, -1)), 0.05, 0.05), mats.stitch);
+}
+// lapels: folded-back facings lying on the fronts, widest at the collar, narrowing to the break
+function lapels(T, add, mats) {
+  const sh = T.torso, w0 = 0.075 * NA;
+  for (const sg of [-1, 1]) {
+    const top = T.topAt(Math.round(FRONT + sg * (T.openHalf + T.vW))) - 0.3, rows = [], edge = [];
+    for (let s = T.breakY; s <= top; s += 0.5) {
+      const t = (s - T.breakY) / max(top - T.breakY, 1), fe = FRONT + sg * (T.openHalf + T.vW * t + 0.2), w = w0 * smooth(0, 0.75, t) + 0.15;
+      const row = []; for (let k = 0; k <= 6; k++) row.push(sh.pos(s, fe + sg * w * k / 6, 0.28 + 0.12 * (k / 6)));
+      rows.push(row); edge.push([s, fe + sg * w * 0.93]);
+    }
+    if (sg < 0) rows.forEach(r => r.reverse());
+    add(gridPatch(rows), mats.body);
+    add(stitchOn(sh, edge, 0.05, 0.45), mats.stitch);
+    // the gorge: where the lapel meets the collar, a small notch
+    const n = rows[rows.length - 1]; add(tube([n[1], n[4]], 0.12, 4), mats.dark);
+  }
 }
 function hood(ba, T, add, mats) {
   const sh = T.torso, rows = [[], [], [], [], []];
@@ -842,7 +891,7 @@ function bottomDetails(ba, B, add, mats) {
     for (const sg of [-1, 1]) pocket(sh, FRONT + NA / 2 + sg * 0.085 * NA, 0.045 * NA, wt - 20, wt - 7, add, mats);
   }
   for (const l of B.legs) {
-    add(stitchOn(l, Array.from({ length: NA + 1 }, (_, i) => [l.sHem - 2, i % NA]), 0.06, 0.12), mats.stitch);
+    add(stitchOn(l, Array.from({ length: NA + 1 }, (_, i) => [l.hemS(i % NA) - 2, i % NA]), 0.06, 0.12), mats.stitch);
     // outer side seam
     let best = 0, bv = -1e9; const f = l.axis.at(l.sHem * 0.5);
     for (let i = 0; i < NA; i++) { const d = f.E1[0] * COS[i] + f.E2[0] * SIN[i]; if (d * l.side > bv) { bv = d * l.side; best = i; } }
@@ -938,15 +987,15 @@ export function buildOutfit(ba, items, { shoes = true, shoeColor = '#ece9e2', he
     const printed = [];
     const addP = g => { printed.push(g); add(g, body); };
     if (it.type === 'pants' || it.type === 'shorts' || it.type === 'skirt') {
-      const B = it.type === 'skirt' ? buildSkirt(ba, it.size) : buildBottom(ba, it.size, it.type, built);
+      const B = it.type === 'skirt' ? buildSkirt(ba, it.size) : buildBottom(ba, it.size, it.type, built, { shoes });
       const colorFn = heat && it.role === 'main' ? heat.bottom(ba, B) : null;
       addP(shellMesh(B.pelvis, B.pcols, { lipLo: B.type === 'skirt' ? 0.45 : 0, color: colorFn ? (s, i) => colorFn(B.pelvis, s, i) : null }));
-      for (const l of B.legs) addP(shellMesh(l, () => [0, l.sHem], { lipLo: 0, lipHi: 0.5, color: colorFn ? (s, i) => colorFn(l, s, i) : null }));
+      for (const l of B.legs) addP(shellMesh(l, i => [0, l.hemS(i)], { lipLo: 0, lipHi: 0.5, color: colorFn ? (s, i) => colorFn(l, s, i) : null }));
       fitPhotoBox(body, printed);
       if (!ghost && !heat) bottomDetails(ba, B, add, mats);
       if (!ghost) { built.pelvis = B.pelvis; built.pelvisCols = (i, s) => { const c = B.pcols(i); return s >= c[0] && s <= c[1]; }; built.legs = B.legs; shells.push({ sh: B.pelvis, idx: 'pelvis' }, ...B.legs.map((l, k) => ({ sh: l, idx: 'leg' + k }))); }
     } else {
-      const T = buildTop(ba, it.size, it.type, built, { open: it.open });
+      const T = buildTop(ba, it.size, it.type, built, { open: it.open, lapel: it.lapel });
       const colorFn = heat && it.role === 'main' ? heat.top(ba, T) : null;
       addP(shellMesh(T.torso, T.cols, { lipLo: 0.45, color: colorFn ? (s, i) => colorFn(T.torso, s, i) : null }));
       fitPhotoBox(body, printed);

@@ -6,7 +6,7 @@ import {
 import {
   classifyImage, clipLoaded, dominantColors, recommendBrands, nameColor,
   segLoaded, segmentOutfit, readOutfit, SLOT_LABELS, SLOT_CATEGORIES,
-  CATEGORY_LABELS, CATEGORY_TO_TYPE, STYLE_LABELS, MATERIAL_LABELS, PATTERN_LABELS, PRICE_TIERS
+  CATEGORY_LABELS, CATEGORY_TO_TYPE, CATEGORY_GARMENT_STYLE, OUTER_CATEGORIES, STYLE_LABELS, MATERIAL_LABELS, PATTERN_LABELS, PRICE_TIERS
 } from '../assets/fit/vision.js';
 import { pickDirections, colorPairs, outfitFormula, directionBrands, SLOT_NAMES } from '../assets/fit/styling.js';
 import { prepareTagImage, ocrTag, parseTag, judgeTag, chartLinks, fetchChartOnline, FIBRE_TO_MATERIAL } from '../assets/fit/tag-reader.js';
@@ -58,6 +58,7 @@ function mountHero() {
   heroViewer.controls.enableZoom = false;
   heroViewer.setBody(viewBody());
   heroViewer.setGarment('shirt', SIZE_TEMPLATES.shirt.L);
+  heroViewer.setLayers([{ type: 'pants', size: SIZE_TEMPLATES.pants.M, color: '#3d434b' }]);
 }
 function mountViewer() {
   if (viewer || !canGL) return;
@@ -241,7 +242,7 @@ function renderCompareTable(ct) {
 }
 function applyFit() {
   const g = fit.sizes[fit.active]; if (!g) return;
-  viewer?.setGarment(fit.type, g);
+  viewer?.setGarment(fit.type, g, CATEGORY_GARMENT_STYLE[fitItem()?.category] || {});
   const ct = fit.tab === 'compare' ? compareTarget() : null;
   viewer?.setCompare(ct ? ct.type : null, ct?.size, ct?.own);
   const it = fitItem();
@@ -810,7 +811,7 @@ async function renderReco() {
 // ---------- styling ideas: colours that pair, outfit formulas, brands, and styles to try ----------
 function stylingBase() {
   if (cur.outfit) {
-    const p = cur.outfit.pieces.find(x => ['tee', 'shirt', 'vest', 'tank', 'baselayer', 'knit', 'cardigan', 'hoodie', 'jacket', 'coat', 'dress'].includes(x.category)) || cur.outfit.pieces.find(x => x.category) || cur.outfit.pieces[0];
+    const p = cur.outfit.pieces.find(x => ['tee', 'polo', 'shirt', 'vest', 'tank', 'baselayer', 'knit', 'cardigan', 'hoodie', 'sweatshirt', ...OUTER_CATEGORIES, 'dress'].includes(x.category)) || cur.outfit.pieces.find(x => x.category) || cur.outfit.pieces[0];
     return { category: p?.category || 'tee', color: p?.color || cur.color, label: `這套的${CATEGORY_LABELS[p?.category] || '上衣'}`, outfit: true };
   }
   const name = `${cur.colors.find(c => c.hex === cur.color)?.name || ''}${CATEGORY_LABELS[cur.category] || '衣服'}`;

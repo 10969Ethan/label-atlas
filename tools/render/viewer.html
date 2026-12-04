@@ -6,7 +6,7 @@ const v = createFitViewer(document.getElementById('v'), { framing: 'full', autoR
 window.viewer = v;
 window.setup = async (o) => {
   v.setBody({ ...(o.body||{}), sex: o.sex || 'm' });
-  if (o.top) v.setGarment(o.top.type, o.top.size); else v.setGarment(null);
+  if (o.top) v.setGarment(o.top.type, o.top.size, o.extra || {}); else v.setGarment(null);
   v.setLayers(o.layers || []);
   if (o.color) v.setFabricColor(o.color);
   v.setRotation(o.rot || 0);

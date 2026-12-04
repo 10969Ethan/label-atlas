@@ -335,8 +335,8 @@ export function createFitViewer(container, opts = {}) {
       if (!photoPanels.has(gKind)) photoPanels.set(gKind, photoPanel(photoImg, gKind, photoOpts.pattern));
       photo = photoPanels.get(gKind);
     }
-    if (garment) items.push({ type: garment.type, size: normalizeGarment(garment.type, garment.size), color: photo?.avg || fabricColor, role: 'main', photo, open: garment.open });
-    for (const l of layers) items.push({ type: l.type, size: l.type === 'skirt' ? { ...l.size } : normalizeGarment(l.type, l.size), color: l.color || '#3c4650', role: 'layer', open: l.open, fabric: l.fabric, jeans: l.jeans });
+    if (garment) items.push({ type: garment.type, size: normalizeGarment(garment.type, garment.size), color: photo?.avg || fabricColor, role: 'main', photo, open: garment.open, lapel: garment.lapel });
+    for (const l of layers) items.push({ type: l.type, size: l.type === 'skirt' ? { ...l.size } : normalizeGarment(l.type, l.size), color: l.color || '#3c4650', role: 'layer', open: l.open, lapel: l.lapel, fabric: l.fabric, jeans: l.jeans });
     let outfit;
     try {
       outfit = buildOutfit(ba, items, { shoes, shoeColor, heat: mode === 'heat' ? heatColors(heatOf) : null });

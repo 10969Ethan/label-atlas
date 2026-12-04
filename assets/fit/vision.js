@@ -11,15 +11,27 @@ export const CATEGORY_PROMPTS = {
   tank: ['a photo of a tank top', 'a sleeveless cotton undershirt'],
   baselayer: ['a close fitting long sleeve base layer top', 'a thermal undershirt'],
   cardigan: ['a photo of a button front cardigan', 'an open front knit cardigan'],
-  jacket: ['a photo of a jacket', 'a zip-up jacket or blazer'],
-  coat: ['a photo of a long coat', 'a trench coat or overcoat'],
-  hoodie: ['a photo of a hoodie', 'a crewneck sweatshirt'],
+  polo: ['a photo of a polo shirt', 'a short sleeve knit polo with a collar and buttons'],
+  jacket: ['a photo of a casual jacket', 'a short zip-up jacket'],
+  blazer: ['a tailored blazer with notch lapels', 'a suit jacket with lapels and front buttons', 'a double-breasted sport coat'],
+  workjacket: ['a cotton work jacket with patch pockets', 'a chore coat or overshirt jacket'],
+  denimjacket: ['a denim jacket', 'a blue jean trucker jacket'],
+  leatherjacket: ['a leather jacket', 'a black leather biker jacket'],
+  bomber: ['a bomber jacket', 'an MA-1 flight jacket with ribbed cuffs'],
+  windbreaker: ['a nylon windbreaker', 'a lightweight shell jacket with a hood'],
+  fleece: ['a fleece jacket', 'a fluffy pile fleece zip jacket'],
+  puffer: ['a puffer jacket', 'a quilted down jacket'],
+  coat: ['a photo of a long overcoat', 'a knee length wool coat'],
+  trench: ['a trench coat', 'a belted beige trench coat'],
+  hoodie: ['a photo of a hoodie', 'a hooded sweatshirt'],
+  sweatshirt: ['a crewneck sweatshirt', 'a plain cotton sweatshirt without a hood'],
   knit: ['a photo of a pullover knit sweater', 'a crewneck wool sweater'],
   pants: ['a photo of casual long trousers', 'a pair of plain long pants'],
   dresspants: ['a pair of tailored suit trousers', 'formal pleated dress pants'],
   jeans: ['a pair of denim jeans', 'blue denim trousers with five pockets'],
   linenpants: ['a pair of linen trousers', 'relaxed lightweight linen pants'],
   chinos: ['a pair of cotton chino trousers', 'khaki twill pants'],
+  widepants: ['a pair of wide leg trousers', 'very loose baggy wide pants'],
   cargopants: ['a pair of cargo trousers with flap pockets', 'utility cargo pants'],
   sweatpants: ['a pair of sweatpants', 'jersey jogger pants with elastic waist'],
   shorts: ['a photo of shorts', 'a pair of short pants'],
@@ -28,9 +40,9 @@ export const CATEGORY_PROMPTS = {
   shoes: ['a photo of sneakers', 'a pair of shoes or boots'],
   bag: ['a photo of a bag', 'a tote bag or backpack']
 };
-export const CATEGORY_LABELS = { tee: 'T 恤', shirt: '襯衫', jacket: '外套', coat: '大衣', hoodie: '帽 T／大學 T', knit: '針織衫', vest: '背心／針織背心', tank: '無袖內搭', baselayer: '長袖內搭', cardigan: '開襟衫', pants: '一般長褲', dresspants: '西裝褲', jeans: '牛仔褲', linenpants: '亞麻褲', chinos: '卡其褲', cargopants: '工裝褲', sweatpants: '運動長褲', shorts: '短褲', skirt: '裙子', dress: '洋裝', shoes: '鞋子', bag: '包款' };
+export const CATEGORY_LABELS = { tee: 'T 恤', shirt: '襯衫', polo: 'Polo 衫', jacket: '休閒外套', blazer: '西裝外套', workjacket: '工作外套', denimjacket: '牛仔外套', leatherjacket: '皮衣', bomber: '飛行外套', windbreaker: '防風外套', fleece: '刷毛外套', puffer: '羽絨外套', coat: '大衣', trench: '風衣', hoodie: '帽 T', sweatshirt: '大學 T', knit: '針織衫', vest: '背心／針織背心', tank: '無袖內搭', baselayer: '長袖內搭', cardigan: '開襟衫', pants: '一般長褲', dresspants: '西裝褲', jeans: '牛仔褲', linenpants: '亞麻褲', chinos: '卡其褲', widepants: '寬褲', cargopants: '工裝褲', sweatpants: '運動長褲', shorts: '短褲', skirt: '裙子', dress: '洋裝', shoes: '鞋子', bag: '包款' };
 // category → size-chart type used by the fitting room
-export const CATEGORY_TO_TYPE = { tee: 'tee', shirt: 'shirt', jacket: 'jacket', coat: 'jacket', hoodie: 'hoodie', knit: 'knit', vest: 'tee', tank: 'tee', baselayer: 'knit', cardigan: 'jacket', pants: 'pants', dresspants: 'pants', jeans: 'pants', linenpants: 'pants', chinos: 'pants', cargopants: 'pants', sweatpants: 'pants', shorts: 'shorts', skirt: null, dress: null, shoes: null, bag: null };
+export const CATEGORY_TO_TYPE = { tee: 'tee', polo: 'tee', shirt: 'shirt', jacket: 'jacket', blazer: 'jacket', workjacket: 'jacket', denimjacket: 'jacket', leatherjacket: 'jacket', bomber: 'jacket', windbreaker: 'jacket', fleece: 'jacket', puffer: 'jacket', coat: 'jacket', trench: 'jacket', hoodie: 'hoodie', sweatshirt: 'hoodie', widepants: 'pants', knit: 'knit', vest: 'tee', tank: 'tee', baselayer: 'knit', cardigan: 'jacket', pants: 'pants', dresspants: 'pants', jeans: 'pants', linenpants: 'pants', chinos: 'pants', cargopants: 'pants', sweatpants: 'pants', shorts: 'shorts', skirt: null, dress: null, shoes: null, bag: null };
 
 export const STYLE_PROMPTS = {
   avant: ['avant-garde deconstructed fashion with asymmetric draping', 'an experimental black designer garment with raw edges'],
@@ -149,9 +161,15 @@ export async function classifyImage(blob, onProgress, only) {
 // every piece is then cropped and read by CLIP on its own.
 const SEG_MODEL = 'Xenova/segformer_b2_clothes';
 export const SLOT_LABELS = { top: '上身', outer: '外套', bottom: '下身', dress: '洋裝', shoes: '鞋子', bag: '包款', hat: '帽子', scarf: '圍巾' };
+// outerwear (the order is how the chips are shown)
+export const OUTER_CATEGORIES = ['jacket', 'blazer', 'workjacket', 'denimjacket', 'leatherjacket', 'bomber', 'windbreaker', 'fleece', 'puffer', 'coat', 'trench'];
+const LONG_COATS = ['coat', 'trench'];
+// how each outer garment is drawn on the 3D mannequin (fit3d setGarment extras)
+export const CATEGORY_GARMENT_STYLE = { blazer: { lapel: true, open: false }, coat: { lapel: true, open: false }, trench: { lapel: true, open: false }, cardigan: { open: true },
+  jacket: { open: false }, workjacket: { open: false }, denimjacket: { open: false }, leatherjacket: { open: false }, bomber: { open: false }, windbreaker: { open: false }, fleece: { open: false }, puffer: { open: false } };
 export const SLOT_CATEGORIES = {
-  top: ['tee', 'shirt', 'vest', 'tank', 'baselayer', 'knit', 'cardigan', 'jacket', 'coat', 'hoodie'],
-  bottom: ['pants', 'dresspants', 'jeans', 'linenpants', 'chinos', 'cargopants', 'sweatpants', 'shorts', 'skirt'],
+  top: ['tee', 'polo', 'shirt', 'vest', 'tank', 'baselayer', 'knit', 'cardigan', 'hoodie', 'sweatshirt', ...OUTER_CATEGORIES],
+  bottom: ['pants', 'dresspants', 'jeans', 'chinos', 'widepants', 'cargopants', 'linenpants', 'sweatpants', 'shorts', 'skirt'],
   dress: ['dress'], shoes: ['shoes'], bag: ['bag'], hat: null, scarf: null
 };
 const SEG_SLOTS = {
@@ -256,7 +274,17 @@ export async function readOutfit(fullBlob, pieces, onProgress) {
     p.pattern = r.pattern[0].id;
     p.styles = Object.fromEntries(r.style.map(x => [x.id, x.p]));
     // an open jacket over a tee is still "outerwear": remember the runner-up as the inner layer
-    if (p.slot === 'top' && ['jacket', 'coat'].includes(p.category)) { const inner = r.category.find(c => ['tee', 'shirt', 'knit', 'hoodie', 'vest', 'tank', 'baselayer', 'cardigan'].includes(c.id)); if (inner && inner.p > 0.18) p.inner = inner.id; }
+    if (p.slot === 'top' && OUTER_CATEGORIES.includes(p.category)) { const inner = r.category.find(c => ['tee', 'polo', 'shirt', 'knit', 'hoodie', 'sweatshirt', 'vest', 'tank', 'baselayer', 'cardigan'].includes(c.id)); if (inner && inner.p > 0.18) p.inner = inner.id; }
+  }
+  // length decides coat vs jacket: a long coat reaches well down the trousers, a blazer or
+  // jacket stops around the hips. CLIP alone mixes them up on photos of people.
+  const top = pieces.find(p => p.slot === 'top' && p.ai), bot = pieces.find(p => p.slot === 'bottom' && p.box);
+  if (top && bot) {
+    const reach = (top.box[1] + top.box[3] - bot.box[1]) / Math.max(bot.box[3], 1e-3); // share of the trousers covered
+    const ranked = top.ai.category.filter(c => OUTER_CATEGORIES.includes(c.id));
+    if (LONG_COATS.includes(top.category) && reach < 0.38) { const alt = ranked.find(c => !LONG_COATS.includes(c.id)); if (alt) top.category = alt.id; }
+    else if (OUTER_CATEGORIES.includes(top.category) && !LONG_COATS.includes(top.category) && reach > 0.55) { const alt = ranked.find(c => LONG_COATS.includes(c.id)); if (alt) top.category = alt.id; }
+    top.reach = Math.round(reach * 100) / 100;
   }
   return { styles: Object.fromEntries(Object.entries(styles).map(([k,v]) => [k,v/(area||1)])), pieces };
 }
@@ -337,9 +365,9 @@ export function recommendBrands(brands, styles, { category, material, region, ki
   // category/material nudges: technical fabrics read as utility, graphics/hoodies as street, etc.
   const nudge = (k, v) => { st[k] = (st[k] || 0) + v; };
   if (material === 'nylon' || material === 'fleece') nudge('outdoor', 0.18);
-  if (category === 'hoodie' || category === 'shoes') nudge('street', 0.12);
+  if (['hoodie', 'sweatshirt', 'bomber', 'shoes'].includes(category)) nudge('street', 0.12);
   if (category === 'shirt' || material === 'denim' || material === 'canvas') nudge('essential', 0.1);
-  if (category === 'coat' || material === 'leather') nudge('luxury', 0.08);
+  if (['coat', 'trench', 'blazer'].includes(category) || material === 'leather') nudge('luxury', 0.08);
   const sum = Object.values(st).reduce((a, b) => a + b, 0) || 1;
   for (const k in st) st[k] /= sum;
   const ranked = brands.filter(b => !exclude.includes(b.name) && (!kind || b.styles.includes(kind)) && withinBudget(b, budget)).map(b => {
