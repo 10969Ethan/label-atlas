@@ -50,7 +50,8 @@ export function analyzeBody(fit, m, sex) {
   const ZC = new Float32Array(ny);
   let last = 0; for (let j = 0; j < ny; j++) { if (zhi[j] > -1e8) last = (zlo[j] + zhi[j]) / 2; ZC[j] = last; }
   for (let j = ny - 1, lv = null; j >= 0; j--) { if (zhi[j] > -1e8) lv = 1; else if (lv === null) ZC[j] = ZC[min(ny - 1, j + 1)]; }
-  for (let p = 0; p < 12; p++) for (let j = 1; j < ny - 1; j++) ZC[j] = (ZC[j - 1] + 2 * ZC[j] + ZC[j + 1]) / 4;
+  // a calm centre line: its wiggles would show as horizontal ripples across every garment
+  for (let p = 0; p < 90; p++) for (let j = 1; j < ny - 1; j++) ZC[j] = (ZC[j - 1] + 2 * ZC[j] + ZC[j + 1]) / 4;
   const zc = yy => { const f = clamp(yy - y0, 0, ny - 1.001), j = Math.floor(f); return ZC[j] + (ZC[j + 1] - ZC[j]) * (f - j); };
   // base of the neck: the first height above the shoulders where the torso is as narrow as the neck
   const neckR = m.neck / TAU;
@@ -185,6 +186,22 @@ function drapeProfile(R, ns, slope, jUp = ns) {
     for (let j = ns - 2; j >= 0; j--) R[j * NA + i] = max(R[j * NA + i], R[(j + 1) * NA + i] - d * 1.6);
   }
 }
+// Cloth hanging over the body does not dip into hollows: along each column, between rows j0 and j1,
+// the radius is lifted to its concave envelope (a taut line from bulge to bulge). This is what keeps
+// trousers straight past the back of the knee and the calf, and a shirt straight past the waist.
+function hangEnvelope(G, ns, j0, j1) {
+  j0 = clamp(Math.round(j0), 0, ns - 1); j1 = clamp(Math.round(j1), 0, ns - 1); if (j1 - j0 < 3) return;
+  const hull = new Int32Array(j1 - j0 + 1);
+  for (let i = 0; i < NA; i++) {
+    let h = 0;
+    for (let j = j0; j <= j1; j++) {
+      const v = G[j * NA + i];
+      while (h >= 2) { const a = hull[h - 2], b = hull[h - 1], va = G[a * NA + i], vb = G[b * NA + i]; if ((vb - va) * (j - a) <= (v - va) * (b - a)) h--; else break; }
+      hull[h++] = j;
+    }
+    for (let k = 0; k < h - 1; k++) { const a = hull[k], b = hull[k + 1], va = G[a * NA + i], vb = G[b * NA + i]; for (let j = a + 1; j < b; j++) G[j * NA + i] = max(G[j * NA + i], va + (vb - va) * (j - a) / (b - a)); }
+  }
+}
 function smoothTable(G, ns, rowsPasses, colPasses) {
   const t = new Float32Array(G.length);
   for (let p = 0; p < rowsPasses; p++) { t.set(G); for (let j = 1; j < ns - 1; j++) for (let i = 0; i < NA; i++) G[j * NA + i] = (t[(j - 1) * NA + i] + 2 * t[j * NA + i] + t[(j + 1) * NA + i]) / 4; }
@@ -304,7 +321,7 @@ function heightToNormal(h, W, Hh, strength) {
     img.data[o] = (nx / l * 0.5 + 0.5) * 255; img.data[o + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[o + 2] = (nz / l * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
   }
   x.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
 // procedural fabric normal maps: weave (shirting / poplin), jersey, rib knit, cable-ish knit, twill (denim / chino)
 function fabricNormal(kind) {
@@ -325,12 +342,14 @@ function fabricNormal(kind) {
 }
 // tile size (cm) for each normal map
 const TILE = { weave: 0.9, jersey: 0.7, rib: 1.2, knit: 2.0, twill: 1.1 };
+// how strongly each texture shows: fine weaves only hint (a strong fine pattern becomes moire bands at a distance)
+const NSCALE = { weave: 0.18, jersey: 0.25, twill: 0.3, rib: 0.55, knit: 0.55 };
 const FABRIC_OF = { tee: 'jersey', shirt: 'weave', jacket: 'twill', hoodie: 'jersey', knit: 'knit', pants: 'twill', shorts: 'twill', skirt: 'weave' };
 export function fabricMaterial(color, kind, { photo = null, transparent = false, opacity = 1, vertexColors = false } = {}) {
   const nm = kind ? fabricNormal(kind) : null;
   const knitLike = kind === 'knit' || kind === 'rib' || kind === 'jersey';
   const mat = new THREE.MeshPhysicalMaterial({ color, roughness: knitLike ? 0.92 : 0.8, metalness: 0, sheen: knitLike ? 0.35 : 0.12, sheenRoughness: 0.7, sheenColor: 0xffffff,
-    side: THREE.DoubleSide, normalMap: nm ? nm.clone() : null, normalScale: new THREE.Vector2(0.55, 0.55), transparent, opacity, depthWrite: !transparent, vertexColors });
+    side: THREE.DoubleSide, normalMap: nm ? nm.clone() : null, normalScale: new THREE.Vector2(NSCALE[kind] ?? 0.4, NSCALE[kind] ?? 0.4), transparent, opacity, depthWrite: !transparent, vertexColors });
   if (mat.normalMap) { mat.normalMap.needsUpdate = true; mat.normalMap.repeat.set(1 / TILE[kind], 1 / TILE[kind]); }
   if (photo) projectPhoto(mat, photo);
   return mat;
@@ -513,7 +532,7 @@ function buildTop(ba, g, type, under, opt) {
   // only the top of each deltoid (above the shoulder joint) belongs to the torso outline; the rest of
   // the arm is the sleeve's job, otherwise the hull bridges from the chest to the arm like a shelf
   const Jy = min(...ba.fit.sk.arms.map(a => a.J[1]));
-  const deltoid = i => X[i * 3 + 1] > Jy - 1 + 2.5 * smooth(0, 6, abs(X[i * 3]) - (m.shoulder / 2 - 3)) || (X[i * 3 + 1] > armpit + 1 && abs(X[i * 3]) < m.shoulder / 2 - 2.5);
+  const deltoid = i => X[i * 3 + 1] > Jy - 4 + 2.5 * smooth(0, 6, abs(X[i * 3]) - (m.shoulder / 2 - 3)) || (X[i * 3 + 1] > armpit + 1 && abs(X[i * 3]) < m.shoulder / 2 - 2.5);
   const pts = ba.dense([...groups.torso.filter(i => X[i * 3 + 1] < hps + 4), ...groups.arm[0].filter(deltoid), ...groups.arm[1].filter(deltoid),
     ...(hem0 < ba.crotch + 6 ? [...groups.leg[0], ...groups.leg[1]].filter(i => X[i * 3 + 1] > hem0 - 8) : [])]);
   // whatever is worn underneath counts as body: sample its surfaces into the outline
@@ -539,9 +558,10 @@ function buildTop(ba, g, type, under, opt) {
       // between chest and shoulder the ease shrinks to the drop of the shoulder seam
       const t = smooth(chestY, shY, y), ease = lerp(max(chestEase, 0), dropSh * 2.2, t) * (1 - smooth(shY, hps - 1, y)) + smooth(shY, hps - 1, y) * 0.6;
       const k = max(1, (Cf + ease) / Cf); row = fit.map(v => v * k);
-      if (dropSh > 0 && y > armpit) for (let i = 0; i < NA; i++) row[i] += dropSh * 0.45 * abs(COS[i]) ** 6 * (1 - smooth(shY, hps, y));
+
       // where the sleeve joins, the bodice keeps close to the body so it tucks under the sleeve cap
-      const join = smooth(armpit - 4, armpit + 1, y) * (1 - smooth(shY - 1, hps - 1, y));
+      // (all the way up to the shoulder: a bodice that widens again above the sleeve shows as a tab)
+      const join = smooth(armpit - 4, armpit + 1, y);
       if (join > 0) for (let i = 0; i < NA; i++) { const sd = smooth(0.6, 0.92, abs(COS[i])) * join; row[i] = fit[i] + (row[i] - fit[i]) * (1 - 0.9 * sd); }
     } else {
       const t = clamp((chestY - y) / max(chestY - hem0, 1), 0, 1);
@@ -563,7 +583,14 @@ function buildTop(ba, g, type, under, opt) {
   }
   smoothTable(G, ns, 14, 3);
   for (let k = 0; k < G.length; k++) G[k] = max(G[k], Gmin[k]);
+  // from the chest down the cloth hangs straight over the waist (rib hems keep hugging the hips)
+  hangEnvelope(G, ns, rib ? (hem0 + 9 - s0) / DS : 0, (chestY - s0) / DS);
   smoothTable(G, ns, 4, 1);
+  // round the shoulder: on top of the shoulder the cloth runs almost level, so a few rows of the
+  // table cover a lot of cloth and the corner would stay sharp; smooth those rows much more
+  { const jA = clamp(Math.round((armpit - 2 - s0) / DS), 1, ns - 2), t = new Float32Array(G.length);
+    for (let p = 0; p < 40; p++) { t.set(G); for (let j = jA; j < ns - 1; j++) for (let i = 0; i < NA; i++) G[j * NA + i] = (t[(j - 1) * NA + i] + 2 * t[j * NA + i] + t[(j + 1) * NA + i]) / 4; }
+    for (let j = jA; j < ns; j++) for (let i = 0; i < NA; i++) G[j * NA + i] = max(G[j * NA + i], Gmin[j * NA + i]); }
   // soft vertical folds where the cloth is loose below the chest
   const loose = j => { const c = rowC(G, j), b = Cbody(j); return clamp((c - b) / b, 0, 0.5); };
   const LO = Float32Array.from({ length: ns }, (_, j) => loose(j));
@@ -628,9 +655,16 @@ function buildTop(ba, g, type, under, opt) {
       for (let j = 0; j < sn; j++) { const s = j * DS; if (s < sEnd - cuffLen - 0.5) continue; let rr = 0; for (let i = 0; i < NA; i++) rr = max(rr, Rs[j * NA + i] + GAP); const rc = max(cuff / TAU + 0.2, rr); for (let i = 0; i < NA; i++) Gs[j * NA + i] = rc; }
     }
     if (under.sleeves?.[k]) { const us = under.sleeves[k]; for (let j = 0; j < sn; j++) { const s = j * DS; if (s > us.s0 + (us.ns - 1) * DS) continue; for (let i = 0; i < NA; i++) { const v = us.r(s, i) + 0.45; if (Gs[j * NA + i] < v) Gs[j * NA + i] = v; } } }
+    // over the shoulder the sleeve does not trace the deltoid: no wider than the upper arm a little
+    // further down (the skin is tucked inside), so the shoulder line runs on without a knob
+    { const jr = min(sn - 1, Math.round((11 + dropSh) / DS));
+      for (let j = 0; j < jr; j++) for (let i = 0; i < NA; i++) { const q = j * NA + i, cap = Gs[jr * NA + i] + 0.5; Gs[q] = min(Gs[q], cap); Gm[q] = min(Gm[q], cap); } }
     for (let q = 0; q < Gs.length; q++) Gs[q] = max(Gs[q], Gm[q]);
+    // the sleeve hangs straight from the upper arm to the cuff, not into the elbow
+    hangEnvelope(Gs, sn, (3.5 + dropSh + 4) / DS, (sEnd - (cuffLen || 1) - 0.5) / DS);
     // the top of the sleeve starts tucked under the bodice and comes out below the shoulder seam
-    for (let j = 0; j < sn; j++) { const sj = j * DS, tuckIn = 1 - smooth(2.5, 8 + dropSh * 0.5, sj); if (tuckIn > 0) for (let i = 0; i < NA; i++) { const f = ax.at(sj), up = f.E1[1] * COS[i] + f.E2[1] * SIN[i]; Gs[j * NA + i] -= tuckIn * 2.6 * smooth(-0.3, 0.6, up); } }
+    const f0 = ax.at(2.5), capS = i => { const up = f0.E1[1] * COS[i] + f0.E2[1] * SIN[i]; return 2.5 + 3.5 * smooth(-0.2, 0.8, up); };
+    for (let j = 0; j < sn; j++) { const sj = j * DS; for (let i = 0; i < NA; i++) { const tuckIn = 1 - smooth(capS(i) - 1, capS(i) + 3.5, sj); if (tuckIn <= 0) continue; const f = ax.at(sj), up = f.E1[1] * COS[i] + f.E2[1] * SIN[i], q = j * NA + i; Gs[q] = max(Gm[q], Gs[q] - tuckIn * 2.6 * smooth(-0.3, 0.6, up)); Gs[q] = lerp(Gs[q], Gm[q], tuckIn * tuckIn); } }
     // folds: bunching at the cuff of a long sleeve, a few at the elbow
     const armLen = a.up + a.lo + 3.5, over = max(0, sEnd - armLen);
     const sfold = (s, ph) => {
@@ -641,6 +675,9 @@ function buildTop(ba, g, type, under, opt) {
     };
     const sh = makeShell(ax, 0, sn, Gs, Gm, sfold);
     sh.sEnd = sEnd; sh.cuffLen = cuffLen; sh.side = side;
+    // where the sleeve begins, per column: underneath at the armhole, but the top of the sleeve
+    // starts lower down, under the bodice that covers the shoulder, so its edge never shows
+    sh.capS = capS;
     return sh;
   });
   return { torso, sleeves, cols, hemAt, topAt, hiAt, isOpen, openHalf, hem0, type, g, rib, dropSh, lapel, vW, breakY, open };
@@ -710,6 +747,10 @@ function buildBottom(ba, g, type, under, { shoes = true } = {}) {
       }
     }
     smoothTable(Gl, sn, 10, 3);
+    for (let q = 0; q < Gl.length; q++) Gl[q] = max(Gl[q], Gm[q]);
+    // from the seat to the hem the leg hangs in straight lines: no bump over the calf, no dip behind the knee
+    hangEnvelope(Gl, sn, sCrotch / DS - 4, sHem / DS);
+    smoothTable(Gl, sn, 3, 1);
     for (let q = 0; q < Gl.length; q++) Gl[q] = max(Gl[q], Gm[q]);
     const lfold = (s, ph) => {
       if (!extra) return 0;
@@ -1040,7 +1081,7 @@ export function buildOutfit(ba, items, { shoes = true, shoeColor = '#ece9e2', he
       const colorFn = heat && it.role === 'main' ? heat.top(ba, T) : null;
       addP(shellMesh(T.torso, T.cols, { lipLo: 0.45, color: colorFn ? (s, i) => colorFn(T.torso, s, i) : null }));
       for (const sl of T.sleeves) {
-        const g = shellMesh(sl, () => [2.5, sl.sEnd], { lipLo: 0, lipHi: 0.45, color: colorFn ? (s, i) => colorFn(sl, s, i) : null });
+        const g = shellMesh(sl, i => [sl.capS(i), sl.sEnd], { lipLo: 0, lipHi: 0.45, color: colorFn ? (s, i) => colorFn(sl, s, i) : null });
         // which photo sleeve: the one on the same side as seen from the front (x < 0 is the viewer's left)
         if (photoOn) addP(g, 'sleeve', { sh: sl, side: sl.axis.at(sl.sEnd * 0.5).c[0] < 0 ? 0 : 1 }); else add(g, plain);
       }
