@@ -21,7 +21,7 @@
 - `/designers/`：設計師宇宙書庫，91 位設計師的人物誌、職涯經歷與聯名合作
 - `/closet/`：我的衣櫃與 3D 試穿間（拍吊牌／洗標讀品牌、尺寸、號型與材質並判斷合不合身；推薦品牌可依類型與預算篩選；上傳單件或整身穿搭照→瀏覽器內服裝分割＋CLIP 逐件辨識→推薦相似品牌；整套存進衣櫃；身形與尺寸紀錄；依身高與量身數字生成的真人比例 3D 人台，上衣＋褲子一起試穿、比較 S–XL）
 - `/care/`：洗滌保養（洗標解讀、材質保養、去漬速查、洗衣步驟、晾曬熨燙收納、課堂測驗）
-- 交給 GPT 同步到 chatgpt.site：見 `docs/HANDOFF-FOR-GPT.md`；2026-12-02 這次更新可直接貼 `docs/PROMPT-FOR-GPT-2026-12-02.md`（含 Grok 影片提示詞）
+- 交給 GPT 同步到 chatgpt.site：見 `docs/HANDOFF-FOR-GPT.md`；12/07 AI 衣櫃更新（辨識、修補、品牌檢索評估）貼 `docs/GPT-SYNC-1207-PROMPT.md`；2026-12-02 這次更新可直接貼 `docs/PROMPT-FOR-GPT-2026-12-02.md`（含 Grok 影片提示詞）
 
 ## 靜態版（GitHub Pages）
 GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡，不呼叫任何 API：
