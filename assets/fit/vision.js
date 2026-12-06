@@ -1,8 +1,17 @@
 // LABEL ATLAS — in-browser garment reading.
-// Colour comes from the pixels (instant). Category, style and material come from CLIP,
-// run entirely in the browser with transformers.js; nothing is uploaded anywhere.
+// Colour comes from the pixels (instant). Category, style and material come from a CLIP-type model
+// (Marqo-FashionSigLIP on desktops, CLIP ViT-B/32 on phones), run entirely in the browser with
+// transformers.js; nothing is uploaded anywhere. Whole-outfit photos are parsed with SegFormer first;
+// parts of a garment hidden by an arm or a bag are restored (inpaint.js) before it is read.
+import { restoreGarment, unloadInpainter, close, dilate, fillHoles, keepMain } from './inpaint.js';
 const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
-const MODEL = 'Xenova/clip-vit-base-patch32';
+// Two readers. Desktops use Marqo-FashionSigLIP (SigLIP ViT-B/16 fine-tuned on fashion product data:
+// category MRR 0.81 vs 0.74 for FashionCLIP 2.0 on Marqo's 6-dataset benchmark); phones and any
+// browser where it fails to load fall back to OpenAI CLIP ViT-B/32 (smaller, general purpose).
+export const VISION_MODELS = {
+  fashion: { id: 'Marqo/marqo-fashionSigLIP', kind: 'siglip', name: 'Marqo-FashionSigLIP', brandWeight: 0.4 },
+  clip: { id: 'Xenova/clip-vit-base-patch32', kind: 'clip', name: 'CLIP ViT-B/32', brandWeight: 0.25 }
+};
 
 export const CATEGORY_PROMPTS = {
   tee: ['a photo of a t-shirt', 'a short sleeve tee shirt'],
@@ -107,75 +116,103 @@ async function loadOnDevice(factory, progress_callback, report) {
     }
   }
 }
-let loading = null;
+let loading = null, activeModel = null;
 export function clipLoaded() { return !!(loading && loading.done); }
-
+// which reader is in use ({ id, kind, name, brandWeight }), once loaded
+export function visionModel() { return activeModel; }
+function makeProgress(onProgress) {
+  const files = {};
+  return p => {
+    if (p.status === 'progress' && p.total) {
+      files[p.file] = { loaded: p.loaded, total: p.total };
+      const all = Object.values(files);
+      const loaded = all.reduce((s, f) => s + f.loaded, 0), total = all.reduce((s, f) => s + f.total, 0);
+      onProgress?.({ loaded, total, ratio: total ? loaded / total : 0 });
+    }
+  };
+}
+const outVec = o => o.pooler_output || o.text_embeds || o.image_embeds || Object.values(o)[0];
+// Loads the text half of the model, embeds `texts` (normalized vectors) and frees it again, so the
+// two halves are never in memory together.
+async function embedTexts(T, M, texts, onProgress, label = '初始化風格詞彙') {
+  const progress_callback = makeProgress(onProgress);
+  const tokenizer = await T.AutoTokenizer.from_pretrained(M.id);
+  const text = await loadOnDevice(opts => (M.kind === 'siglip' ? T.SiglipTextModel : T.CLIPTextModelWithProjection).from_pretrained(M.id, opts), progress_callback, onProgress);
+  const out = [];
+  try {
+    const B = lowMemory ? 8 : 4;
+    for (let i = 0; i < texts.length; i += B) {
+      const batch = texts.slice(i, i + B);
+      onProgress?.({ stage: label + ' ' + Math.min(texts.length, i + B) + ' / ' + texts.length + '（只有第一次需要）' });
+      // SigLIP was trained on fixed-length (64 token) text
+      const enc = tokenizer(batch, M.kind === 'siglip' ? { padding: 'max_length', max_length: 64, truncation: true } : { padding: true, truncation: true });
+      const t = outVec(await text(enc)), dim = t.dims[1];
+      batch.forEach((_, j) => out.push(normalize(Array.from(t.data.subarray(j * dim, (j + 1) * dim)))));
+      t.dispose?.();
+    }
+  } finally { await text.dispose?.(); }
+  return out;
+}
+async function loadModel(M, onProgress) {
+  const T = await import(TF_URL);
+  T.env.allowLocalModels = false;
+  tuneRuntime(T);
+  // phones compute one prompt per label the first time (half the work); desktops use them all
+  const lite = lowMemory;
+  const flat = [];
+  for (const [group, labels] of Object.entries(GROUPS))
+    for (const [label, prompts] of Object.entries(labels))
+      (lite ? prompts.slice(0, 1) : prompts).forEach(p => flat.push({ group, label, p }));
+  const key = hashStr(M.id + JSON.stringify(flat));
+  let labelEmb = await cachedLabels(key);
+  if (!labelEmb) {
+    const vecs = await embedTexts(T, M, flat.map(f => f.p), onProgress);
+    const emb = {};
+    flat.forEach((f, j) => { const k2 = f.group + ':' + f.label, v = vecs[j]; emb[k2] = emb[k2] ? emb[k2].map((x, k) => x + v[k]) : v; });
+    labelEmb = {};
+    for (const group of Object.keys(GROUPS)) labelEmb[group] = Object.keys(GROUPS[group]).map(label => ({ label, v: normalize(emb[group + ':' + label]).map(x => Math.round(x * 1e5) / 1e5) }));
+    await storeLabels(key, labelEmb);
+  }
+  const processor = await T.AutoProcessor.from_pretrained(M.id);
+  const vision = await loadOnDevice(opts => (M.kind === 'siglip' ? T.SiglipVisionModel : T.CLIPVisionModelWithProjection).from_pretrained(M.id, opts), makeProgress(onProgress), onProgress);
+  return { T, processor, vision, labelEmb, M };
+}
 export function loadClip(onProgress) {
   if (loading) return loading.promise;
   loading = { done: false };
   loading.promise = (async () => {
-    const T = await import(TF_URL);
-    T.env.allowLocalModels = false;
-    tuneRuntime(T);
-    const files = {};
-    const progress_callback = p => {
-      if (p.status === 'progress' && p.total) {
-        files[p.file] = { loaded: p.loaded, total: p.total };
-        const all = Object.values(files);
-        const loaded = all.reduce((s, f) => s + f.loaded, 0), total = all.reduce((s, f) => s + f.total, 0);
-        onProgress?.({ loaded, total, ratio: total ? loaded / total : 0 });
-      }
-    };
-    // phones compute one prompt per label the first time (half the work); desktops use them all
-    const lite = lowMemory;
-    const flat = [];
-    for (const [group, labels] of Object.entries(GROUPS))
-      for (const [label, prompts] of Object.entries(labels))
-        (lite ? prompts.slice(0, 1) : prompts).forEach(p => flat.push({ group, label, p }));
-    const key = hashStr(MODEL + JSON.stringify(flat));
-    let labelEmb = await cachedLabels(key);
-    if (!labelEmb) {
-      // text first, then free it, so the two halves of CLIP are never in memory together
-      const tokenizer = await T.AutoTokenizer.from_pretrained(MODEL);
-      const text = await loadOnDevice(opts => T.CLIPTextModelWithProjection.from_pretrained(MODEL, opts), progress_callback, onProgress);
-      const emb = {};
-      try {
-        const B = lite ? 8 : 4;
-        for (let i = 0; i < flat.length; i += B) {
-          const batch = flat.slice(i, i + B);
-          onProgress?.({stage: '初始化風格詞彙 ' + Math.min(flat.length, i + B) + ' / ' + flat.length + '（只有第一次需要）'});
-          const { text_embeds } = await text(tokenizer(batch.map(f => f.p), { padding: true, truncation: true }));
-          const dim = text_embeds.dims[1];
-          batch.forEach((f, j) => {
-            const v = normalize(Array.from(text_embeds.data.subarray(j * dim, (j + 1) * dim)));
-            const k2 = f.group + ':' + f.label;
-            emb[k2] = emb[k2] ? emb[k2].map((x, k) => x + v[k]) : v;
-          });
-          text_embeds.dispose?.();
-        }
-      } finally { await text.dispose?.(); }
-      labelEmb = {};
-      for (const group of Object.keys(GROUPS)) labelEmb[group] = Object.keys(GROUPS[group]).map(label => ({ label, v: normalize(emb[group + ':' + label]).map(x => Math.round(x * 1e5) / 1e5) }));
-      await storeLabels(key, labelEmb);
+    let r;
+    if (!lowMemory) {
+      try { r = await loadModel(VISION_MODELS.fashion, onProgress); }
+      catch (e) { console.warn('FashionSigLIP unavailable, using CLIP', e); onProgress?.({ stage: '時尚模型載入失敗，改用通用 CLIP' }); }
     }
-    const processor = await T.AutoProcessor.from_pretrained(MODEL);
-    const vision = await loadOnDevice(opts => T.CLIPVisionModelWithProjection.from_pretrained(MODEL, opts), progress_callback, onProgress);
-    loading.done = true;
-    return { T, processor, vision, labelEmb };
+    r ||= await loadModel(VISION_MODELS.clip, onProgress);
+    activeModel = r.M; loading.done = true;
+    return r;
   })();
   loading.promise.catch(() => { loading = null; });
   return loading.promise;
 }
 
-function normalize(v) { const n = Math.hypot(...v) || 1; return v.map(x => x / n); }
+function normalize(v) { let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n) || 1; return v.map(x => x / n); }
 function softmax(xs) { const m = Math.max(...xs); const e = xs.map(x => Math.exp(x - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(x => x / s); }
 
+// The image vector. Test-time augmentation: the photo and its mirror image are both read and averaged
+// (a garment is left-right symmetric; the average is steadier than either view). Phones read once.
 async function embedImage(blob, onProgress) {
-  const { T, processor, vision, labelEmb } = await loadClip(onProgress);
+  const { T, processor, vision, labelEmb, M } = await loadClip(onProgress);
   const image = await T.RawImage.fromBlob(blob);
   const inputs = await processor(image);
-  const { image_embeds } = await vision(inputs);
-  return { img: normalize(Array.from(image_embeds.data)), labelEmb };
+  const one = async inp => { const t = outVec(await vision(inp)); const v = Array.from(t.data); t.dispose?.(); return v; };
+  let v = await one(inputs);
+  if (!lowMemory) {
+    const pv = inputs.pixel_values, [n, c, h, w] = pv.dims, src = pv.data, dst = new src.constructor(src.length);
+    for (let k = 0; k < n * c; k++) for (let j = 0; j < h; j++) { const row = (k * h + j) * w; for (let i = 0; i < w; i++) dst[row + i] = src[row + w - 1 - i]; }
+    const f = await one({ ...inputs, pixel_values: new T.Tensor(pv.type, dst, pv.dims) });
+    const a = normalize(v), b = normalize(f);
+    v = a.map((x, i) => x + b[i]);
+  }
+  return { img: normalize(v), labelEmb, M };
 }
 function scoreGroups(img, labelEmb, only = {}) {
   const out = {};
@@ -187,10 +224,32 @@ function scoreGroups(img, labelEmb, only = {}) {
   }
   return out;
 }
+
+// --- photo → brand retrieval ---------------------------------------------------
+// Each brand is also a text vector ("clothing by <brand>"); its cosine with the garment's image vector
+// is a visual-similarity score that recommendBrands() blends with the style score. Fashion models
+// have seen brand names in product titles, so this ranks e.g. a nylon shell next to outdoor labels.
+const BRAND_CACHE_V = 'b1';
+export async function brandSimilarity(img, brands, onProgress) {
+  if (!img || !brands?.length || lowMemory) return null;
+  const { T, M } = await loadClip(onProgress);
+  const names = brands.map(b => b.name);
+  const key = hashStr(BRAND_CACHE_V + M.id + names.join('|'));
+  let vecs = await cachedLabels('brands-' + key);
+  if (!vecs) {
+    const prompts = names.flatMap(n => [n + ' clothing', 'a garment by ' + n]);
+    const v = await embedTexts(T, M, prompts, onProgress, '初始化品牌向量');
+    vecs = names.map((_, i) => normalize(v[2 * i].map((x, k) => x + v[2 * i + 1][k])).map(x => Math.round(x * 1e4) / 1e4));
+    await storeLabels('brands-' + key, vecs);
+  }
+  const out = {};
+  names.forEach((n, i) => { let d = 0; const v = vecs[i]; for (let k = 0; k < v.length; k++) d += v[k] * img[k]; out[n] = Math.round(d * 1e4) / 1e4; });
+  return out;
+}
 // only: optional { category: ['tee', 'shirt', …] } to restrict a group to some labels
 export async function classifyImage(blob, onProgress, only) {
-  const { img, labelEmb } = await embedImage(blob, onProgress);
-  return scoreGroups(img, labelEmb, only);
+  const { img, labelEmb, M } = await embedImage(blob, onProgress);
+  return Object.assign(scoreGroups(img, labelEmb, only), { emb: img, model: M.name });
 }
 
 // --- whole-outfit reading ----------------------------------------------------
@@ -214,6 +273,9 @@ const SEG_SLOTS = {
   'left-shoe': 'shoes', 'right-shoe': 'shoes', 'left shoe': 'shoes', 'right shoe': 'shoes', bag: 'bag', hat: 'hat', scarf: 'scarf'
 };
 const PERSON_PARTS = ['face', 'hair', 'left-arm', 'right-arm', 'left-leg', 'right-leg', 'left arm', 'right arm', 'left leg', 'right leg'];
+// parser labels that can hide a garment, and which of them (or which other pieces) count for each slot
+const OCCLUDERS = ['left-arm', 'right-arm', 'hair', 'belt', 'sunglasses'];
+const OCCLUDE = { top: ['left-arm', 'right-arm', 'hair', 'bag', 'scarf'], dress: ['left-arm', 'right-arm', 'hair', 'bag', 'scarf'], bottom: ['left-arm', 'right-arm', 'bag', 'belt'] };
 let segLoading = null;
 export function segLoaded() { return !!(segLoading && segLoading.done); }
 export function loadSegmenter(onProgress) {
@@ -247,47 +309,91 @@ export async function segmentOutfit(img, onProgress) {
   x.drawImage(img, 0, 0, W, H);
   const pixels = x.getImageData(0, 0, W, H).data;
   const out = await seg(await T.RawImage.fromBlob(await cv.blob({ type: 'image/jpeg', quality: .92 })));
-  // merge masks per slot
-  const slots = {}; let personPx = 0;
+  // merge masks per slot; keep the arms, hair and accessories too: they are what hides a garment
+  const slots = {}, parts = {}; let personPx = 0;
+  const resample = (m) => {
+    const data = m.data, mw = m.width, mh = m.height, ch = m.channels || 1, mask = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) { const row = Math.min(mh - 1, Math.floor(j * mh / H)) * mw; for (let i = 0; i < W; i++) if (data[(row + Math.min(mw - 1, Math.floor(i * mw / W))) * ch] > 127) mask[j * W + i] = 1; }
+    return mask;
+  };
   for (const o of out) {
-    const label = String(o.label || '').toLowerCase();
-    const m = o.mask; if (!m) continue;
-    const data = m.data, mw = m.width, mh = m.height, ch = m.channels || 1;
-    const count = () => { let n = 0; for (let i = 0; i < data.length; i += ch) if (data[i] > 127) n++; return n; };
-    if (PERSON_PARTS.includes(label)) { personPx += count(); continue; }
-    const slot = SEG_SLOTS[label]; if (!slot) continue;
+    const label = String(o.label || '').toLowerCase().replace(/\s+/g, '-');
+    if (!o.mask) continue;
+    const m = resample(o.mask);
+    if (OCCLUDERS.includes(label)) parts[label] = m;
+    if (PERSON_PARTS.includes(label) || PERSON_PARTS.includes(label.replace(/-/g, ' '))) { for (const v of m) personPx += v; continue; }
+    const slot = SEG_SLOTS[label] || SEG_SLOTS[label.replace(/-/g, ' ')]; if (!slot) continue;
     const mask = slots[slot]?.mask || new Uint8Array(W * H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const mi = (Math.min(mh - 1, Math.floor(j * mh / H)) * mw + Math.min(mw - 1, Math.floor(i * mw / W))) * ch;
-      if (data[mi] > 127) mask[j * W + i] = 1;
-    }
+    for (let q = 0; q < W * H; q++) if (m[q]) mask[q] = 1;
     slots[slot] = { mask, labels: [...(slots[slot]?.labels || []), label] };
   }
   const pieces = [];
-  for (const [slot, { mask, labels }] of Object.entries(slots)) {
+  let inpaintUsed = false;
+  for (const [slot, sl] of Object.entries(slots)) {
+    const labels = sl.labels;
+    // stray specks elsewhere in the photo (a sleeve colour in the background, a fleck on the floor)
+    // would stretch the crop: keep only the main parts of the garment
+    const mask = keepMain(sl.mask, W, H, slot === 'shoes' ? 0.25 : 0.12, slot === 'shoes' ? 2 : 3);
     let n = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (mask[j * W + i]) { n++; if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
     const area = n / (W * H);
     if (area < (slot === 'shoes' || slot === 'hat' ? 0.004 : 0.012)) continue;
+    // what hides this garment: an arm or a bag lying across it. Pixels of those inside the garment's
+    // outline (its holes, and notches closed with a radius of ~3.5 % of its size) are restored
+    let hole = null, nh = 0;
+    const occ = OCCLUDE[slot];
+    if (occ) {
+      const r = Math.max(2, Math.round(Math.max(x1 - x0, y1 - y0) * 0.05));
+      const shape = close(mask, W, H, r), inner = fillHoles(mask, W, H);
+      // the occluders, grown 2 px: the parser often leaves a thin unlabelled seam between an arm and the shirt
+      const by = new Uint8Array(W * H);
+      for (let q = 0; q < W * H; q++) if (occ.some(l => parts[l]?.[q] || slots[l]?.mask[q])) by[q] = 1;
+      const near = dilate(by, W, H, 2);
+      // a notch only counts when the garment continues on both sides of it (above and below, or left
+      // and right): an arm across the body, not the space between a hanging arm and the torso
+      const colLo = new Int32Array(W).fill(H), colHi = new Int32Array(W).fill(-1);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (mask[j * W + i]) { if (j < colLo[i]) colLo[i] = j; colHi[i] = j; }
+      hole = new Uint8Array(W * H);
+      for (let j = 0; j < H; j++) {
+        let rl = W, rh = -1; for (let i = 0; i < W; i++) if (mask[j * W + i]) { if (i < rl) rl = i; rh = i; }
+        for (let i = 0; i < W; i++) {
+          const q = j * W + i; if (mask[q] || !near[q]) continue;
+          if (inner[q] || (shape[q] && ((colLo[i] < j && colHi[i] > j) || (rl < i && rh > i)))) { hole[q] = 1; nh++; }
+        }
+      }
+      if (nh < 16 || nh > n * 0.6) { hole = null; nh = 0; }
+    }
     const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.06);
     x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
     const cw = x1 - x0 + 1, chh = y1 - y0 + 1;
     // the piece on a white ground, so CLIP and the colour reader only see this garment
     const cc = makeCanvas(cw, chh);
     const cx = cc.x; const id = cx.createImageData(cw, chh);
-    const sample = [];
+    const sample = [], gLocal = new Uint8Array(cw * chh), hLocal = new Uint8Array(cw * chh);
     for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++) {
-      const si = ((y0 + j) * W + (x0 + i)), di = (j * cw + i) * 4, on = mask[si];
+      const si = ((y0 + j) * W + (x0 + i)), li = j * cw + i, di = li * 4, on = mask[si];
       id.data[di] = on ? pixels[si * 4] : 255; id.data[di + 1] = on ? pixels[si * 4 + 1] : 255; id.data[di + 2] = on ? pixels[si * 4 + 2] : 255; id.data[di + 3] = 255;
+      gLocal[li] = on; if (hole?.[si]) hLocal[li] = 1;
       if (on && (i + j) % 2 === 0) sample.push([pixels[si * 4], pixels[si * 4 + 1], pixels[si * 4 + 2]]);
+    }
+    let restored = null;
+    if (nh) {
+      onProgress?.({ stage: '修補 · ' + SLOT_LABELS[slot] + '被遮住的部分' });
+      try {
+        const r = await restoreGarment(id.data, cw, chh, gLocal, hLocal, { ai: !lowMemory, onProgress });
+        restored = { ratio: Math.round(nh / n * 1000) / 1000, method: r.method };
+        if (r.method === 'ai') inpaintUsed = true;
+        for (let q = 0; q < W * H; q++) if (hole[q]) mask[q] = 1;
+      } catch (e) { console.warn('restore failed', e); }
     }
     cx.putImageData(id, 0, 0);
     const pblob = await cc.blob({type:'image/jpeg',quality:.9});
     pieces.push({
       slot, labels, area, box: [x0 / W, y0 / H, cw / W, chh / H], blob: pblob, crop: await blobToDataURL(pblob),
-      colors: kmeansColors(sample), mask, fixed: labels.includes('skirt') ? 'skirt' : labels.includes('dress') ? 'dress' : null
+      colors: kmeansColors(sample), mask, restored, fixed: labels.includes('skirt') ? 'skirt' : labels.includes('dress') ? 'dress' : null
     });
   }
+  if (inpaintUsed) await unloadInpainter();
   const order = ['hat', 'scarf', 'top', 'dress', 'bottom', 'shoes', 'bag'];
   pieces.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
   return { person: personPx / (W * H) > 0.01, pieces, width: W, height: H };
@@ -300,7 +406,8 @@ export async function readOutfit(fullBlob, pieces, onProgress) {
   for (const p of pieces) {
     const cats = p.fixed ? [p.fixed] : SLOT_CATEGORIES[p.slot];
     if (!cats) { p.category = null; continue; }
-    const { img, labelEmb } = await embedImage(p.blob, onProgress);
+    const { img, labelEmb, M } = await embedImage(p.blob, onProgress);
+    p.emb = img; p.model = M.name;
     onProgress?.({stage: '逐件辨識 · ' + SLOT_LABELS[p.slot]});
     const r = scoreGroups(img, labelEmb, { category: p.slot === 'bottom' && !p.fixed ? SLOT_CATEGORIES.bottom.filter(c=>c!=='skirt') : cats });
     for (const {id,p:weight} of r.style) styles[id] = (styles[id] || 0) + weight * p.area;
@@ -397,7 +504,12 @@ export const PRICE_TIERS = [null,
   { label: '平價', range: '一件約 NT$1,000 以下' }, { label: '中價', range: '一件約 NT$1,000–3,000' },
   { label: '中高價', range: '一件約 NT$3,000–8,000' }, { label: '高價', range: '一件約 NT$8,000–20,000' }, { label: '精品', range: '一件約 NT$20,000 以上' }];
 export function withinBudget(b, budget) { if (!budget) return true; const t = b.price || 3; return budget >= 5 ? t === 5 : t <= budget; }
-export function recommendBrands(brands, styles, { category, material, region, kind, budget, exclude = [], limit = 8 } = {}) {
+// Ranking: a retrieval problem (one photo → a ranked list of brands), evaluated with Recall@k / nDCG@k
+// (see retrieval-metrics.js and the evaluation panel on /closet/). The score blends
+//   style   the garment's style profile against each brand's style tags (always available)
+//   visual  cosine of the photo with each brand's text vector (brandSimilarity), when given
+// as z-scores over the candidates: (1 − w)·z(style) + w·z(visual). diversify=false returns the raw ranking.
+export function recommendBrands(brands, styles, { category, material, region, kind, budget, exclude = [], limit = 8, visual = null, visualWeight = 0.35, diversify = true } = {}) {
   const st = { ...styles };
   // category/material nudges: technical fabrics read as utility, graphics/hoodies as street, etc.
   const nudge = (k, v) => { st[k] = (st[k] || 0) + v; };
@@ -414,8 +526,16 @@ export function recommendBrands(brands, styles, { category, material, region, ki
     if (b.styles.includes('select')) score += 0.6 * Math.max(...Object.values(st)) * 0.25;
     if (region && b.regions.includes(region)) score *= 1.35;
     const top = s.sort((x, y) => st[y] - st[x])[0];
-    return { ...b, score, why: top };
-  }).sort((a, b) => b.score - a.score);
+    return { ...b, score, styleScore: score, why: top };
+  });
+  if (visual && ranked.length > 2) {
+    const z = (xs) => { const m = xs.reduce((a, b) => a + b, 0) / xs.length, sd = Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length) || 1; return xs.map(x => (x - m) / sd); };
+    const vs = ranked.map(b => visual[b.name]), have = vs.filter(v => v != null), mv = have.length ? have.reduce((a, b) => a + b, 0) / have.length : 0;
+    const zs = z(ranked.map(b => b.styleScore)), zv = z(vs.map(v => v ?? mv));
+    ranked.forEach((b, i) => { b.visualZ = zv[i]; b.score = (1 - visualWeight) * zs[i] + visualWeight * zv[i]; b.lookAlike = zv[i] > 1.4; });
+  }
+  ranked.sort((a, b) => b.score - a.score);
+  if (!diversify) return ranked.slice(0, limit);
   // keep the list varied: at most three brands from one region
   const out = [], perRegion = {};
   for (const b of ranked) {

@@ -3,6 +3,7 @@
 品牌故事、服裝歷史與設計探索。原本以 ChatGPT 製作於 chatgpt.site，已搬到 GitHub Pages。
 
 - 網站：https://10969ethan.github.io/label-atlas/
+- **AI 衣櫃（拍照辨識服裝、找相似品牌、3D 試穿）：https://10969ethan.github.io/label-atlas/closet/**
 - 時光機：https://10969ethan.github.io/label-atlas/#time-machine
 - 設計師宇宙書庫：https://10969ethan.github.io/label-atlas/designers/
 
@@ -46,11 +47,28 @@ GitHub Pages 沒有伺服器，所以這個版本所有資料都存在 repo 裡�
 - `assets/fit/human.js` + `assets/fit/human/base-mesh.*`：3D 人台是 MakeHuman 的真人基礎模型（CC0），由 `tools/build-human-base.py` 轉成精簡格式；載入後依身高、胸腰臀、肩寬、腿長、手臂長逐段調整比例並擺成自然站姿，男女胸型不同。被衣服蓋住又穿出布料的皮膚會自動收進衣服裡。
 - `assets/fit/sdf-body.js`：用距離場（SDF）雕出人體（軀幹斷面表、手臂、腿、頭、手腳）與衣服（上衣：肩線、落肩、下垂袖、下襬皺褶；褲子：褲襠、褲頭、直落褲管、褲長堆積），再用 surface nets 產生網格。`mesh-worker.js`／`mesh-jobs.js` 在 Web Worker 裡建網格。
 - `assets/fit/fit3d.js`：3D 檢視器（`setBody` 可帶 `sex`、`setGarment`、`setLayers` 整套穿、`setCompare`、熱圖），以及鬆份計算、也包含身高體重估算身形（`estimateBody`）、尺寸推薦（`recommendSize`，合身／標準／寬鬆，會辨識寬鬆版型設計）、貼上尺寸表解析（`parseSizeChart`，自動判斷一圈或平量、支援腰圍拉伸）。是示意，不是布料模擬。
-- `assets/fit/vision.js`：照片主色（k-means）＋ CLIP zero-shot；整身照先用 SegFormer 服裝分割（Xenova/segformer_b2_clothes，約 30 MB）拆成上身／下身／鞋／包，再逐件辨識（transformers.js，模型在使用者瀏覽器下載與執行，第一次合計約 180 MB）。
+- `assets/fit/vision.js`：照片主色（k-means）＋ zero-shot 服裝辨識。電腦用 **Marqo-FashionSigLIP**（以時尚商品資料微調的 SigLIP ViT-B/16；Marqo 公布的類別檢索 MRR 0.81，FashionCLIP 2.0 為 0.74），手機或載入失敗時改用 CLIP ViT-B/32。照片與左右翻轉各讀一次取平均（test-time augmentation）。整身照先用 SegFormer 服裝分割（Xenova/segformer_b2_clothes，約 30 MB）拆成上身／下身／鞋／包，去掉零碎雜點，再逐件辨識（transformers.js，模型在使用者瀏覽器下載與執行；電腦第一次合計約 260 MB，手機約 120 MB，之後走瀏覽器快取）。
+- `assets/fit/inpaint.js`：補回衣服被遮住的部分。分割時把「在衣服輪廓內、被手臂／頭髮／包包／圍巾蓋住」的像素標成缺口，電腦用 **MI-GAN**（Picsart AI Research，ICCV 2023，MIT；`migan_pipeline_v2.onnx` 約 28 MB，onnxruntime-web 在瀏覽器執行，存在 Cache Storage）修補，手機或 AI 失敗時用圖塊修補（exemplar inpainting：從同一件衣服複製最相近的小塊，條紋與織紋能接續）。`fit3d.js` 的 `photoGarment()` 也會把舊照片裡被挖空的純白洞與輪廓缺口修補後再貼到 3D，背景改用 pull-push 平滑延伸，3D 上不再出現空白破洞。
 - 品牌搜尋：結果快取在 localStorage（`la-research-cache-v1`，7 天），滑鼠停在書封就預抓；伺服器端加速見 `docs/SEARCH-SPEED-FOR-CODEX.md`。
 - `assets/vendor/three-bundle.min.js`：three.js r187 + OrbitControls（MIT）。
 - `data/brands.json`：推薦用的品牌標籤，由 `python3 tools/extract_brands.py` 從 `index.html` 的 `libraryBooks` 產生；新增品牌後重跑。
 - 衣櫃、身形與尺寸表都只存在瀏覽器 localStorage，可在頁面上匯出／匯入 JSON。
+
+## 以照片找品牌：檢索排序與評估（Recall@k、nDCG）
+「從照片找品牌」是檢索排序問題：一張照片是一次查詢，系統把 `data/brands.json` 的所有品牌排成一個名單。
+- **排序分數**（`recommendBrands`）：風格分數（照片的風格分布 × 品牌風格標籤）與**影像相似度**（照片向量和每個品牌文字向量「clothing by 品牌」的 cosine，`brandSimilarity`）各自轉成 z 分數後加權：`(1 − w)·z(風格) + w·z(影像)`，FashionSigLIP 的 w = 0.4，CLIP 為 0.25。影像相似度特別高的品牌在推薦卡片上標「外觀相似」。
+- **評估指標**（`assets/fit/retrieval-metrics.js`）：每件「填了品牌、且品牌在書庫裡」的衣服是一筆有標準答案的查詢。
+  - Recall@k：正確品牌進入前 k 名的比例（k = 1、5、10）。
+  - nDCG@k：依名次折扣的分數；正確品牌 2 分，同主風格且價格帶差一級內的替代品牌 1 分。
+  - MRR：正確品牌名次倒數的平均；另附 95% bootstrap 信賴區間與隨機排序基準（Recall@k = k / N）。
+- **在網站上看**：`/closet/` →「我的衣櫃」底下的「品牌推薦有多準？」，會比較「風格分數」與「風格＋影像相似」。
+- **在電腦上重算**：從同一個面板「匯出評估資料」，再執行
+  ```sh
+  node tools/eval-brand-retrieval.mjs label-atlas-brand-eval-YYYY-MM-DD.json          # 指標表
+  node tools/eval-brand-retrieval.mjs label-atlas-brand-eval-YYYY-MM-DD.json --sweep  # 試不同的影像權重 w
+  ```
+  用同一批資料挑 w 再報告同一批的分數會偏樂觀：挑權重與報告請用不同批衣服。
+- `node tools/test-fit-ai.mjs`：指標與修補的單元測試。
 
 ## 品牌分類與價格帶
 - 書架分類：前衛、街頭運動、日常、精品、機能與戶外、潮牌（`hype`）、快時尚（`fast`）、設計師品牌（`designer`）、選品店（`select`）、台灣買得到。既有品牌的額外分類寫在 `index.html` 的 `Object.entries({...}).forEach` 那一行。

@@ -8,6 +8,7 @@ import {
   segLoaded, segmentOutfit, readOutfit, SLOT_LABELS, SLOT_CATEGORIES,
   CATEGORY_LABELS, CATEGORY_TO_TYPE, CATEGORY_GARMENT_STYLE, OUTER_CATEGORIES, STYLE_LABELS, MATERIAL_LABELS, PATTERN_LABELS, PRICE_TIERS
 } from '../assets/fit/vision.js';
+import { evaluate as evalRetrieval, relevanceFor, randomRecall } from '../assets/fit/retrieval-metrics.js';
 import { pickDirections, colorPairs, outfitFormula, directionBrands, SLOT_NAMES } from '../assets/fit/styling.js';
 import { prepareTagImage, ocrTag, parseTag, judgeTag, chartLinks, fetchChartOnline, FIBRE_TO_MATERIAL } from '../assets/fit/tag-reader.js';
 
@@ -542,7 +543,7 @@ async function handleFile(original, sampleName) {
   try { blob = await shrinkPhoto(original); img = await loadImage(blob); }
   catch { toast('這張照片無法讀取，請換成 JPG 或 PNG'); return; }
   if (revision !== photoRevision) return;
-  Object.assign(cur, { crop:null, masked:false, tag:null, blob, img, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: !!sampleName });
+  Object.assign(cur, { brandSim: null, brandWeight: null, crop:null, masked:false, tag:null, blob, img, photo: thumb(img), category: null, styles: null, material: null, pattern: null, ai: null, outfit: null, single: !!sampleName });
   $('#preview').src = cur.photo; $('#preview').hidden = false;
   $('.drop-empty').hidden = true;
   $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
@@ -704,7 +705,7 @@ function analyzeOnce(job, signal, onMsg) {
 function friendlyError(err) {
   const m = String(err?.message || err);
   if (m === 'STALL') return '這台裝置跑模型太久沒有回應（多半是手機記憶體不足）';
-  if (/fetch|network|Failed to load|NetworkError|load failed/i.test(m)) return '模型下載失敗，請確認網路連線（第一次約需下載 100 MB）';
+  if (/fetch|network|Failed to load|NetworkError|load failed/i.test(m)) return '模型下載失敗，請確認網路連線（電腦第一次約需下載 260 MB，手機約 120 MB）';
   if (/memory|allocation|RangeError|out of/i.test(m)) return '手機記憶體不足';
   return m.slice(0, 120);
 }
@@ -747,16 +748,18 @@ async function runAI() {
       localStorage.setItem(LS_AI, '1');
       cur.outfit = {
         styles: res.styles, overlay: overlayImage(cur.img, seg),
-        pieces: res.pieces.map(p => ({ slot: p.slot, crop: p.crop, colors: p.colors, color: p.colors[0]?.hex || '#cccccc', category: p.category, ai: p.ai, material: p.material, pattern: p.pattern, styles: p.styles, inner: p.inner, fixed: p.fixed, area: p.area, include: !!p.category, size: '', brand: '' }))
+        pieces: res.pieces.map(p => ({ slot: p.slot, crop: p.crop, restored: p.restored, brandSim: p.brandSim || null, colors: p.colors, color: p.colors[0]?.hex || '#cccccc', category: p.category, ai: p.ai, material: p.material, pattern: p.pattern, styles: p.styles, inner: p.inner, fixed: p.fixed, area: p.area, include: !!p.category, size: '', brand: '' }))
       };
       cur.styles = { ...res.styles }; cur.ai = null; cur.category = null; cur.material = null;
+      cur.brandWeight = res.brandWeight || null; cur.model = res.model || null; cur.brandSim = outfitVisual(cur.outfit.pieces);
       $('#preview').src = cur.outfit.overlay;
       const named = cur.outfit.pieces.map(p => p.category ? CATEGORY_LABELS[p.category] : SLOT_LABELS[p.slot]);
-      st.textContent = `完成 · 拆成 ${named.length} 件：${named.join('、')}。不準的話可以逐件修改。`;
+      st.textContent = `完成 · 拆成 ${named.length} 件：${named.join('、')}。${restoredNote(cur.outfit.pieces)}不準的話可以逐件修改。`;
       const nm = $('#save-form').name; if (!nm.value) nm.value = `${new Date().getMonth() + 1}/${new Date().getDate()} 的穿搭`;
     } else {
       // one garment: if the parser isolated it, read the clean cut-out instead of the whole photo
       cur.crop = piece?.crop || null;
+      cur.brandSim = res.brandSim || null; cur.brandWeight = res.brandWeight || null; cur.model = res.model || null;
       localStorage.setItem(LS_AI, '1');
       cur.outfit = null; cur.ai = res;
       cur.category = piece?.fixed || res.category[0].id;
@@ -765,7 +768,7 @@ async function runAI() {
       cur.pattern = res.pattern[0].id;
       if (piece?.colors?.length) { cur.colors = piece.colors; cur.color = piece.colors[0].hex; }
       $('#preview').src = cur.crop || cur.photo;
-      st.textContent = `完成 · AI 判斷：${CATEGORY_LABELS[cur.category]}（${Math.round((res.category.find(c => c.id === cur.category)?.p || 0) * 100)}%）。不準的話可以手動改。`;
+      st.textContent = `完成 · AI 判斷：${CATEGORY_LABELS[cur.category]}（${Math.round((res.category.find(c => c.id === cur.category)?.p || 0) * 100)}%）。${restoredNote(piece ? [piece] : [])}不準的話可以手動改。`;
       const nm = $('#save-form').name; if (!nm.value) nm.value = `${cur.colors[0]?.name || ''}${CATEGORY_LABELS[cur.category]}`;
     }
     btn.textContent = '重新辨識';
@@ -862,7 +865,7 @@ $('#budget').addEventListener('change', renderReco);
 
 async function renderReco() {
   await brandsReady;
-  const list = recommendBrands(brands, cur.styles || {}, { category: cur.category, material: cur.material, region: $('#region').value, kind: $('#brand-kind').value, budget: +$('#budget').value || 0, limit: 8 });
+  const list = recommendBrands(brands, cur.styles || {}, { category: cur.category, material: cur.material, region: $('#region').value, kind: $('#brand-kind').value, budget: +$('#budget').value || 0, limit: 8, visual: cur.brandSim, visualWeight: cur.brandWeight || 0.35 });
   if (!list.length) { $('#reco').innerHTML = '<p class="hint">這個類型與預算的組合沒有符合的品牌，放寬一個條件試試。</p>'; renderStyling([]); return; }
   $('#reco').innerHTML = recoCards(list);
   addSaveButtons($('#reco'));
@@ -927,16 +930,39 @@ function addSaveButtons(scope) {
     c.appendChild(window.LACollect.button({ id: 'brand:' + c.dataset.brand, type: 'brand', title: c.dataset.brand, sub: c.dataset.sub + '｜品牌研究書' }, { compact: true, className: 'reco-save' }));
   });
 }
+// ---------- photo → brand retrieval helpers ----------
+// the outfit's visual brand scores: each piece weighted by how much of the photo it covers
+function outfitVisual(pieces) {
+  const have = pieces.filter(p => p.brandSim && p.category);
+  if (!have.length) return null;
+  const tot = have.reduce((a, p) => a + (p.area || 1), 0), out = {};
+  for (const p of have) for (const [k, v] of Object.entries(p.brandSim)) out[k] = (out[k] || 0) + v * (p.area || 1) / tot;
+  return out;
+}
+// what an item keeps: the 40 most similar brands (enough to rank and to evaluate), 3 decimals
+function visFields(sim, w) {
+  if (!sim) return {};
+  const vis = Object.fromEntries(Object.entries(sim).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => [k, Math.round(v * 1000) / 1000]));
+  return { vis, vw: w || 0.35 };
+}
+function restoredNote(pieces) {
+  const r = pieces.filter(p => p?.restored);
+  if (!r.length) return '';
+  const ai = r.some(p => p.restored.method === 'ai');
+  return `已${ai ? '用 AI ' : ''}補回被手臂或包包遮住的部分（${r.map(p => SLOT_LABELS[p.slot] + ' ' + Math.max(1, Math.round(p.restored.ratio * 100)) + '%').join('、')}）。`;
+}
+
 function recoCards(list) {
   if (!list.length) return '<p class="hint">書庫資料載入失敗。</p>';
-  const max = list[0].score || 1;
+  const max = list[0].score || 1, lo = Math.min(...list.map(b => b.score)), blended = list[0].visualZ !== undefined;
+  const pct = b => blended ? 0.62 + 0.35 * (b.score - lo) / ((max - lo) || 1) : Math.min(0.97, b.score / max * 0.94);
   return list.map((b, i) => `<article class="reco-card" style="--i:${i}" data-reveal data-brand="${esc(b.name)}" data-sub="${esc(b.regions.map(r => REGION_LABELS[r]).join('・'))}">
     <a class="reco-link" href="../?q=${encodeURIComponent(b.name)}" aria-label="翻開 ${esc(b.name)} 研究書"></a>
-    <span class="match">${Math.round(Math.min(0.97, b.score / max * 0.94) * 100)}%</span>
+    <span class="match">${Math.round(pct(b) * 100)}%</span>
     <div class="logo">${b.logo ? `<img src="../${b.logo}" alt="${esc(b.name)}" loading="lazy">` : `<span>${esc(b.name)}</span>`}</div>
     <div><h4>${esc(b.name)}</h4><p>${b.regions.map(r => REGION_LABELS[r]).join('・')}｜${b.styles.map(s => STYLE_LABELS[s] || KIND_LABELS[s]).filter(Boolean).join('、')}</p>
     ${b.price ? `<p class="price" title="${esc(PRICE_TIERS[b.price].range)}（一般單品參考價）"><b>${'$'.repeat(b.price)}</b>${PRICE_TIERS[b.price].label}・${PRICE_TIERS[b.price].range.replace('一件約 ', '')}</p>` : ''}
-    <p>${b.why ? `因為你的衣服偏「${STYLE_LABELS[b.why]}」` : ''}</p><span class="go">翻開研究書 ↗</span></div></article>`).join('');
+    <p>${b.lookAlike ? '<b class="look-alike">外觀相似</b>' : ''}${b.why ? `因為你的衣服偏「${STYLE_LABELS[b.why]}」` : ''}</p><span class="go">翻開研究書 ↗</span></div></article>`).join('');
 }
 
 $('#save-form').addEventListener('submit', async e => {
@@ -949,7 +975,8 @@ $('#save-form').addEventListener('submit', async e => {
   const item = {
     id: 'i' + Date.now().toString(36), name: f.name.value.trim() || '未命名衣服', brand: f.brand.value.trim(),
     category: cur.category, type, size, crop: cur.crop, photo: cur.photo, color: cur.color, colorName: cur.colors.find(c => c.hex === cur.color)?.name,
-    styles: cur.styles, material: cur.material, pattern: cur.pattern, ai: !!cur.ai, tag: cur.tag || null, created: Date.now()
+    styles: cur.styles, material: cur.material, pattern: cur.pattern, ai: !!cur.ai, tag: cur.tag || null, created: Date.now(),
+    ...visFields(cur.brandSim, cur.brandWeight)
   };
   if (type) { item.sizes = clone(SIZE_TEMPLATES[type]); if (size && !item.sizes[size]) item.sizes[size] = clone(SIZE_TEMPLATES[type].M); }
   state.items.unshift(item);
@@ -969,7 +996,8 @@ async function saveOutfit(name) {
     const item = {
       id: 'i' + (now + n).toString(36), name: `${nameColor(p.color)}${CATEGORY_LABELS[p.category]}`, brand: (p.brand || '').trim(),
       category: p.category, type, size, photo, crop: photo, color: p.color, colorName: nameColor(p.color),
-      styles: p.styles || cur.styles, material: p.material, pattern: p.pattern, ai: true, outfit: oid, created: now
+      styles: p.styles || cur.styles, material: p.material, pattern: p.pattern, ai: true, outfit: oid, created: now,
+      ...visFields(p.brandSim, cur.brandWeight)
     };
     if (type) { item.sizes = clone(SIZE_TEMPLATES[type]); if (size && !item.sizes[size]) item.sizes[size] = clone(SIZE_TEMPLATES[type].M); }
     items.push(item);
@@ -1006,6 +1034,7 @@ function renderWardrobe() {
   }).join('') : '<p class="empty">衣櫃還是空的。從上面上傳第一件衣服吧。</p>';
   renderOutfits();
   renderProfile();
+  renderEval();
 }
 function renderOutfits() {
   const el = $('#outfits');
@@ -1038,11 +1067,59 @@ $('#wardrobe-grid').addEventListener('click', e => {
   }
   if (b.dataset.act === 'reco') {
     if (revision !== photoRevision) return;
-  Object.assign(cur, { crop:null, masked:false, blob: null, img: null, photo: it.photo, colors: it.color ? [{ hex: it.color, name: it.colorName || '', share: 1 }] : [], color: it.color, category: it.category, styles: { ...it.styles }, material: it.material, pattern: it.pattern, ai: null, outfit: null });
+  Object.assign(cur, { brandSim: it.vis || null, brandWeight: it.vw || null, crop:null, masked:false, blob: null, img: null, photo: it.photo, colors: it.color ? [{ hex: it.color, name: it.colorName || '', share: 1 }] : [], color: it.color, category: it.category, styles: { ...it.styles }, material: it.material, pattern: it.pattern, ai: null, outfit: null });
     $('#preview').src = it.photo; $('#preview').hidden = false; $('.drop-empty').hidden = true; $('.placeholder').hidden = true; $('#analysis-body').hidden = false;
     $('#reco-wrap').hidden = false; renderAnalysis(); $('#upload').scrollIntoView({ behavior: 'smooth' });
   }
 });
+// ---------- evaluation: photo → brand as a ranking problem (Recall@k, nDCG@k, MRR) ----------
+// Every wardrobe item whose brand is in the library is one query: its photo's style (and, for items
+// read with the current model, its visual brand scores) ranks all brands; the brand the owner typed is
+// the answer. Nothing here trains on the answers, so the numbers are an honest held-out check.
+const EVAL_KS = [1, 5, 10];
+function evalQueries(items, useVisual) {
+  return items.map(i => {
+    const ranked = recommendBrands(brands, i.styles, { category: i.category, material: i.material, limit: brands.length, diversify: false, visual: useVisual ? i.vis : null, visualWeight: i.vw || 0.35 });
+    const { rel, exact } = relevanceFor([i.brand.trim()], brands);
+    return { id: i.id, name: i.name, brand: exact[0], ranked: ranked.map(b => b.name), exact, rel };
+  });
+}
+function evalItems() {
+  const known = new Set(brands.map(b => b.name.toLowerCase()));
+  return state.items.filter(i => i.brand && i.styles && known.has(i.brand.trim().toLowerCase()));
+}
+async function renderEval() {
+  const el = $('#eval-body'); if (!el) return;
+  await brandsReady;
+  const items = evalItems(), withVis = items.filter(i => i.vis);
+  $('#eval-count').textContent = items.length ? `${items.length} 件可評估` : '需要填品牌的衣服';
+  if (items.length < 3) {
+    el.innerHTML = `<p class="hint">把衣櫃裡的衣服填上品牌（要是品牌書庫有的 ${brands.length} 個品牌之一），至少 3 件就能算出推薦有多準。目前 ${items.length} 件。</p>`;
+    return;
+  }
+  const N = brands.length, f = v => (v * 100).toFixed(1) + '%', ci = c => c ? `<small>${Math.round(c[0] * 100)}–${Math.round(c[1] * 100)}</small>` : '';
+  const row = (label, r, note = '') => `<tr><th>${label}${note ? `<small>${note}</small>` : ''}</th>${EVAL_KS.map(k => `<td>${f(r.recall[k])}${ci(r.ci['recall@' + k])}</td>`).join('')}<td>${f(r.ndcg[5])}</td><td>${f(r.ndcg[10])}</td><td>${r.mrr.toFixed(3)}</td></tr>`;
+  const style = evalRetrieval(evalQueries(items, false), [1, 5, 10]);
+  let rows = `<tr><th>隨機排序<small>基準線</small></th>${EVAL_KS.map(k => `<td>${f(randomRecall(k, N))}</td>`).join('')}<td>—</td><td>—</td><td>${(Array.from({ length: N }, (_, i) => 1 / (i + 1)).reduce((a, b) => a + b, 0) / N).toFixed(3)}</td></tr>`;
+  rows += row('風格分數', style, `${items.length} 件`);
+  let both = null;
+  if (withVis.length >= 3) {
+    const sOnly = evalRetrieval(evalQueries(withVis, false), [1, 5, 10]);
+    both = evalRetrieval(evalQueries(withVis, true), [1, 5, 10]);
+    rows += row('風格分數（同一批）', sOnly, `${withVis.length} 件`) + row('風格＋影像相似', both, `${withVis.length} 件`);
+  }
+  const per = (both || style).perQuery.map(p => { const it = items.find(i => i.id === p.id); return `<li><b>${esc(it?.name || '')}</b>（${esc(it?.brand || '')}）→ ${p.rank ? `第 ${p.rank} 名` : '不在名單'}</li>`; }).join('');
+  el.innerHTML = `<p class="hint">把「從照片找品牌」當成檢索排序問題：每件填了品牌的衣服是一次查詢，系統把 ${N} 個品牌排序，看你填的品牌排第幾。<b>Recall@k</b>：正確品牌進入前 k 名的比例；<b>nDCG@k</b>：考慮名次的分數，正確品牌算 2 分，同主風格且價格帶相差一級內的替代品牌算 1 分；<b>MRR</b>：正確品牌名次倒數的平均。小字是 95% bootstrap 信賴區間。</p>
+    <div class="eval-table"><table><thead><tr><th>方法</th>${EVAL_KS.map(k => `<th>Recall@${k}</th>`).join('')}<th>nDCG@5</th><th>nDCG@10</th><th>MRR</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${withVis.length < 3 ? '<p class="hint">「影像相似」需要用新版 AI 辨識存進衣櫃的衣服（會記下照片與每個品牌的相似度），目前 ' + withVis.length + ' 件。</p>' : ''}
+    <details class="eval-per"><summary>每件衣服的名次</summary><ul>${per}</ul></details>
+    <button type="button" class="btn" id="eval-export">匯出評估資料（JSON）</button><span class="hint"> 可用 <code>node tools/eval-brand-retrieval.mjs 檔案.json</code> 在電腦上重算</span>`;
+  $('#eval-export').onclick = () => {
+    const data = { version: 1, created: new Date().toISOString(), brandsCount: N, items: items.map(i => ({ id: i.id, name: i.name, brand: i.brand.trim(), category: i.category, material: i.material, styles: i.styles, vis: i.vis || null, vw: i.vw || null })) };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+    a.download = `label-atlas-brand-eval-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  };
+}
 async function renderProfile() {
   const el = $('#profile');
   const withStyles = state.items.filter(i => i.styles);

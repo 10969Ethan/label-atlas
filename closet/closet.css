@@ -361,3 +361,20 @@ footer{max-width:1240px;margin:0 auto;padding:30px 22px 60px;color:var(--muted);
 
 @media(max-width:700px){.top nav{mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}.top .in{gap:10px;padding-inline:16px}}
 #photo-note{flex-basis:100%;margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--muted,#6c6a5f)}
+/* photo → brand: visual look-alike badge, retrieval evaluation panel */
+.reco-card .look-alike{display:inline-block;font-size:11px;font-weight:600;color:#fff;background:var(--green);border-radius:99px;padding:0 8px;margin-right:6px}
+.eval{margin-top:24px;border:1px solid var(--line);border-radius:20px;background:var(--cream);padding:4px 20px}
+.eval>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;padding:14px 0;font:600 18px "Noto Serif TC",serif}
+.eval>summary::-webkit-details-marker{display:none}
+.eval>summary b{font:600 12px ui-monospace,monospace;color:var(--gold);letter-spacing:.04em}
+.eval .eval-count{margin-left:auto;font:13px system-ui,sans-serif;color:var(--muted)}
+.eval-table{overflow-x:auto;margin:10px 0 14px}
+.eval table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+.eval th,.eval td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.eval thead th{font:600 12px ui-monospace,monospace;color:var(--muted)}
+.eval tbody th{text-align:left;font-weight:600}
+.eval tbody th small,.eval td small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.eval tbody tr:last-child td{font-weight:600;color:var(--green)}
+.eval-per ul{margin:6px 0 14px;padding-left:20px;font-size:14px}
+.eval-per summary{cursor:pointer;font-size:14px;color:var(--muted)}
+.eval .btn{margin:0 0 16px}

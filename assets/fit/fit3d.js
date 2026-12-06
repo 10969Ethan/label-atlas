@@ -1,4 +1,5 @@
 import { analyzeBody, buildOutfit, bodyGeometry, heatColors, fabricMaterial } from './drape.js';
+import { inpaintPatch, pullPush, close as closeMask, dilate as dilateMask } from './inpaint.js';
 // LABEL ATLAS — parametric fit viewer.
 // A mannequin sculpted from body measurements and garments built from a size chart
 // (geometry in sdf-body.js, meshed in mesh-worker.js).
@@ -333,22 +334,44 @@ export function photoGarment(img, kind = 'top', pattern = '') {
       if (th.length) shape.thigh = th.reduce((a, b) => a + b) / th.length / Ww;
     }
   }
-  // texture: background replaced by the nearest garment colour (push outwards a few times), the rest by the average
-  const out = new Uint8ClampedArray(W * H * 4), filled = new Uint8Array(W * H);
+  // texture. Three kinds of pixel:
+  //   garment  copied as is
+  //   hidden   inside the garment but not shown: a hand or an arm the clothes parser cut out of a
+  //            photo of someone wearing it (pure white, or transparent, on a white cut-out), and the
+  //            notches it leaves in the outline. Restored by patch inpainting, so stripes and texture
+  //            carry on instead of a blank patch on the 3D garment.
+  //   outside  the background, filled smoothly with the nearest garment colours (no halo, no flat grey)
+  const out = new Uint8ClampedArray(W * H * 4);
+  for (let p = 0; p < W * H * 4; p++) out[p] = d[p];
   // the outermost 2 px are a blend of garment and background: leave them to the fill
   const core = morph(morph(m, false), false);
-  for (let p = 0; p < W * H; p++) if (core[p]) { out[p * 4] = d[p * 4]; out[p * 4 + 1] = d[p * 4 + 1]; out[p * 4 + 2] = d[p * 4 + 2]; out[p * 4 + 3] = 255; filled[p] = 1; }
-  for (let pass = 0; pass < 14; pass++) {
-    const add = [];
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const p = j * W + i; if (filled[p]) continue;
-      let r = 0, g = 0, b = 0, q = 0;
-      for (const o of [-1, 1, -W, W]) { const t = p + o; if (t < 0 || t >= W * H || (o === -1 && i === 0) || (o === 1 && i === W - 1) || !filled[t]) continue; r += out[t * 4]; g += out[t * 4 + 1]; b += out[t * 4 + 2]; q++; }
-      if (q) add.push(p, r / q, g / q, b / q);
+  const hidden = new Uint8Array(W * H);
+  const whiteGround = bgc[0] > 242 && bgc[1] > 242 && bgc[2] > 242;
+  const gap = p => d[p * 4 + 3] < 128 || (whiteGround && d[p * 4] > 245 && d[p * 4 + 1] > 245 && d[p * 4 + 2] > 245);
+  {
+    // enclosed gaps (the flood fill from the border never reached them, so they sit inside m)
+    const seen = new Uint8Array(W * H);
+    // (skipped for a big graphic print: a pure-white print could look like a gap)
+    if (pattern !== 'graphic') for (let p0 = 0; p0 < W * H; p0++) if (m[p0] && !seen[p0] && gap(p0)) {
+      const comp = [p0]; seen[p0] = 1;
+      for (let k = 0; k < comp.length; k++) { const q = comp[k], i = q % W; for (const t of [i > 0 ? q - 1 : -1, i < W - 1 ? q + 1 : -1, q - W, q + W]) if (t >= 0 && t < W * H && !seen[t] && m[t] && gap(t)) { seen[t] = 1; comp.push(t); } }
+      // a speck is noise; a gap bigger than a quarter of the garment is probably a real white panel
+      if (comp.length >= 12 && comp.length < n * 0.25) for (const q of comp) hidden[q] = 1;
     }
-    for (let q = 0; q < add.length; q += 4) { const p = add[q]; out[p * 4] = add[q + 1]; out[p * 4 + 1] = add[q + 2]; out[p * 4 + 2] = add[q + 3]; out[p * 4 + 3] = 255; filled[p] = 1; }
+    // notches cut into the outline of a parsed cut-out (an arm across the body that reached its edge)
+    if (whiteGround && thr < 26) {
+      const r = Math.max(2, Math.round(Math.max(x1 - x0, y1 - y0) * 0.065)), c = closeMask(m, W, H, r);
+      for (let p = 0; p < W * H; p++) if (c[p] && !m[p]) hidden[p] = 1;
+    }
   }
-  for (let p = 0; p < W * H; p++) if (!filled[p]) { out[p * 4] = ar; out[p * 4 + 1] = ag; out[p * 4 + 2] = ab; out[p * 4 + 3] = 255; }
+  const hiddenWide = dilateMask(hidden, W, H, 3), known = new Uint8Array(W * H), fill = new Uint8Array(W * H);
+  let nHidden = 0;
+  for (let p = 0; p < W * H; p++) { known[p] = core[p] && !hiddenWide[p] ? 1 : 0; if (hiddenWide[p] && !known[p]) { fill[p] = 1; nHidden++; } }
+  if (nHidden) inpaintPatch(out, W, H, fill, known);
+  const solid = new Uint8Array(W * H); for (let p = 0; p < W * H; p++) solid[p] = known[p] || fill[p] ? 1 : 0;
+  pullPush(out, W, H, solid);
+  for (let p = 0; p < W * H; p++) out[p * 4 + 3] = 255;
+  map.restored = nHidden / Math.max(1, n);
   const t = document.createElement('canvas'); t.width = W; t.height = H; t.getContext('2d').putImageData(new ImageData(out, W, H), 0, 0);
   const mkTex = cv => { const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4; return tx; };
   const tex = mkTex(t);
